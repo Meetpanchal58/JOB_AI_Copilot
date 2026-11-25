@@ -77,6 +77,8 @@ class WorkdayAdapter(BaseATSAdapter):
 
     def annotate(self, fields: list[FormField]) -> None:
         for f in fields:
+            if f.sensitivity == "credential":
+                continue
             aid = (f.automation_id or "").lower()
             cont = (f.container or "").lower()
             if aid in AUTOMATION_CATEGORIES and AUTOMATION_CATEGORIES[aid]:

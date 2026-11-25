@@ -61,7 +61,11 @@ If you still have `web/config/base_resume.json` from the static page, it is move
 
 1. **Profile tab**: fill what a resume doesn't say: current and expected CTC, notice period, work authorisation,
    preferred cities, relocation, "how did you hear". Add skills you genuinely have but your resume doesn't show
-   under *approved extra skills* (tailoring only adds skills it can back up).
+   under *approved extra skills* (tailoring only adds skills it can back up). Upload a structured base resume
+   from this tab using the downloadable JSON template. Supply the original PDF separately with
+   `python scripts/init_private.py --resume-pdf path/to/resume.pdf` if you want it used for the Original option.
+   Save a general reason for changing jobs or a general hiring-team message in the profile. Use **Answers**
+   to save other replies or restrict a reply to a company.
 2. **LLM (optional)**: set `LLM_MODEL`, `LLM_BASE_URL` in `.env` and store the key with
    `python scripts/init_private.py --store-api-key` (OS keyring) or `OPENAI_API_KEY` in `.env`. Any
    OpenAI-compatible endpoint works, including a local Ollama or LM Studio. When enabled, the app sends job and
@@ -76,10 +80,12 @@ If you still have `web/config/base_resume.json` from the static page, it is move
    you can watch everything).
 2. If the portal needs a sign-in, an email code or a CAPTCHA, the app pauses. Do it in that window and press
    **Continue**. Passwords and codes are never filled for you; your sign-in persists for next time.
-3. The app fills each page, uploads your tailored resume and moves through the steps. Live progress shows in the
-   panel.
-4. Questions it can't answer from your data (and legal declarations) appear as a short form. Answers you choose to
-   remember are reused next time (CTC and notice period expire after 30 days).
+3. The app prepares a tailored resume from the base resume and the listing's job description before opening
+   the portal. It fills each page, uploads the selected PDF and moves through recognized steps. Live progress
+   shows in the panel. If tailoring fails, the workflow stops so you can fix the resume or explicitly choose Original.
+4. Required questions it can't answer from your data and legal declarations appear as a short form. Answers
+   you choose to remember are reused when the context matches. Company-interest answers collected during an
+   application are scoped to its employer and role. CTC and notice period answers expire after 30 days.
    With an LLM configured, Auto Apply can also match an unfamiliar yes/no question to a reusable saved question.
    It sends the question wording to the model and fills the saved answer locally. These matches are flagged for
    review. Unanswered optional fields can stay blank.
@@ -92,6 +98,8 @@ If you still have `web/config/base_resume.json` from the static page, it is move
 7. The **Tracker** tab lists every application; record interviews, rejections and offers there.
 
 Unsupported portals open in **assisted mode**: recognised fields are filled and you finish in the browser.
+If you submit there, use **I submitted in the portal. Check confirmation** to record the result. The tracker
+shows the workflow outcome and lets you record later hiring stages manually.
 
 ## Resume tailoring
 
@@ -100,6 +108,10 @@ them (or you approved them on your profile); irrelevant ones may be removed; Pro
 everything else stay byte-for-byte identical, and the app checks that before using a tailored resume. Each
 tailored PDF is saved as `<YourName>_<Company>_<DA|BA|DS>.pdf` in `private/generated_resumes/` with a report of
 added, removed and unsupported keywords. You can always choose the original resume instead.
+
+The feed dropdowns cover posting date, status, city, designation, company and specialty. Select **All dates**
+with **Open** to see every saved opening. The local app also offers a **Shortlist priority** filter. That
+estimate compares skills in the base resume and verified employment dates with the listed requirements.
 
 ## Tests, lint, evaluation
 

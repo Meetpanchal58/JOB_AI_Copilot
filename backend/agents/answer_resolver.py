@@ -169,6 +169,9 @@ def from_profile(f: FormField, ctx: Context) -> AnswerProposal | None:
         return _ans(f, txt, "profile", "applicant_profile.preferences.notice_period_days", review=True)
     if cat == "start_date":
         return _fit(f, p.preferences.earliest_start_date, "profile", "applicant_profile.preferences", review=True)
+    if cat in ("reason_for_change", "hiring_team_message") and f.type in ("text", "textarea"):
+        value = getattr(p.preferences, cat)
+        return _fit(f, value, "profile", f"preferences.{cat}", review=True)
     if cat == "work_authorization":
         wa = p.work_authorization
         country = _job_country(ctx.job) or "India"

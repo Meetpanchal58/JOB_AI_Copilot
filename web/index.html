@@ -39,14 +39,14 @@ header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 10px;margin-top:18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-.tab{font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer}
-.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tab .n{font-family:var(--mono);margin-left:6px;opacity:.75}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font:500 12px var(--body);border:1px dashed var(--line);background:transparent;color:var(--muted);padding:4px 10px;border-radius:6px;cursor:pointer}
-.chip[aria-pressed="true"]{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.filters label{display:grid;gap:3px;color:var(--muted);font-size:12px;min-width:0}
+.filters select,.filters summary{width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);padding:6px 7px;font:400 13px var(--body);cursor:pointer}
+.specialties{position:relative;align-self:end}
+.specialty-options{position:absolute;top:100%;left:0;z-index:1;min-width:230px;max-height:240px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.specialty-options label{display:flex;align-items:center;gap:6px;padding:3px}
+@media(max-width:640px){.specialties{grid-column:1/-1}.specialty-options{width:100%;min-width:0}}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .feed{display:flex;flex-direction:column;margin-top:8px}
 .row{display:grid;grid-template-columns:76px 1fr;gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line)}
 .row.is-picked{background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
@@ -123,13 +123,16 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
   <div class="layout">
     <section>
       <div class="bar">
-        <div class="tabs" role="group" aria-label="Which roles">
-          <button class="tab" id="tab-fresh" data-view="fresh" aria-pressed="true">Last 7 days<span class="n" id="n-fresh">0</span></button>
-          <button class="tab" id="tab-open" data-view="open" aria-pressed="false">All open<span class="n" id="n-open">0</span></button>
-          <button class="tab" id="tab-closed" data-view="closed" aria-pressed="false">Closed<span class="n" id="n-closed">0</span></button>
+        <div class="filters" role="group" aria-label="Job filters">
+          <label>Posted<select id="filter-date"><option value="1">Last 1 day</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="">All dates</option></select></label>
+          <label>Status<select id="filter-status"><option value="open">Open</option><option value="closed">Closed</option><option value="">All statuses</option></select></label>
+          <label>City<select id="filter-city"><option value="">All cities</option></select></label>
+          <label>Designation<select id="filter-title"><option value="">All designations</option></select></label>
+          <label>Company<select id="filter-company"><option value="">All companies</option><option value="targets">Target companies</option></select></label>
+          <label class="local-only">Shortlist priority<select id="filter-fit"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="unrated">Unrated</option></select></label>
+          <details class="specialties"><summary id="specialty-summary">All specialties</summary><div class="specialty-options" id="specialty-options"></div></details>
         </div>
-        <div class="chips" id="city-chips" role="group" aria-label="Filter by city"></div>
-        <div class="chips" id="chips" role="group" aria-label="Filter by specialty area"></div>
+        <span class="hint" id="role-count" role="status"></span>
       </div>
       <div class="feed" id="feed" aria-live="polite">
         <p class="empty">Roles will appear here once the first run is saved.</p>
@@ -243,7 +246,7 @@ const AREAS = [
   ["risk","Fraud & risk","App. B"]
 ];
 const AREA = Object.fromEntries(AREAS.map(a=>[a[0],a]));
-let view = "fresh", picked = new Set(), jobs = [], meta = null, targetOnly = false, cityPick = "";
+let picked = new Set(), jobs = [], meta = null;
 const CITIES = [["Mumbai",/mumbai|bombay|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|belapur|bkc|bandra|parel|worli|malad|turbhe/i],["Pune",/\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|viman nagar|hadapsar/i],["Gurugram/Noida",/gurugram|gurgaon|noida|delhi/i],["Bengaluru",/bengaluru|bangalore|\bblr\b/i]];
 const AREA_PATTERNS = {
   exp: /\b(?:a\s*\/\s*b test\w*|ab test\w*|experiment(?:s|ation|al design)?|causal inference|causal impact)\b/i,
@@ -258,7 +261,6 @@ const AREA_PATTERNS = {
   risk: /\b(?:fraud|credit risk|risk (?:analytics|analyst|modelling|modeling|models?|assessment)|aml|anti money laundering)\b/i,
 };
 let openJD = new Set(), pickedJob = null, resume = null, sample = null, db = null, uid = null, result = null, off = new Set();
-try{ const v = localStorage.getItem("feed-view"); if(v) view = v; }catch(e){}
 
 const $ = id => document.getElementById(id);
 const DAY = 86400000;
@@ -276,51 +278,68 @@ function withAreas(j){
 }
 
 /* ---------------- feed ---------------- */
-function buildChips(){
-  const box=$("chips"); box.textContent="";
-  AREAS.forEach(([k,label,ch])=>{
-    const b=el("button","chip",label); b.id="chip-"+k; b.title=ch; b.setAttribute("aria-pressed",picked.has(k)?"true":"false");
-    b.onclick=()=>{ picked.has(k)?picked.delete(k):picked.add(k); b.setAttribute("aria-pressed",picked.has(k)?"true":"false"); render(); };
-    box.appendChild(b);
-  });
-  const t=el("button","chip","Target companies only"); t.id="chip-target"; t.setAttribute("aria-pressed","false");
-  t.onclick=()=>{ targetOnly=!targetOnly; t.setAttribute("aria-pressed",targetOnly?"true":"false"); render(); };
-  box.appendChild(t);
-  const cb=$("city-chips"); cb.textContent="";
-  [["","All cities"]].concat(CITIES.map(c=>[c[0],c[0]])).forEach(([k,label])=>{
-    const b=el("button","chip",label); b.setAttribute("aria-pressed",cityPick===k?"true":"false");
-    b.onclick=()=>{ cityPick=k; cb.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); render(); };
-    cb.appendChild(b);
+function addFilterOption(select,value,label){
+  const option=el("option",null,label);
+  option.value=value;
+  select.appendChild(option);
+}
+function updateListingFilters(){
+  for(const [id,key,fixed,prefix] of [["filter-title","title",1,""],["filter-company","company",2,"company:"]]){
+    const select=$(id), value=select.value;
+    while(select.options.length>fixed) select.remove(fixed);
+    const names=[...new Set(jobs.map(j=>str(j[key]).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    names.forEach(name=>addFilterOption(select,prefix+name,name));
+    if([...select.options].some(option=>option.value===value)) select.value=value;
+  }
+}
+function buildFilters(){
+  for(const [name] of CITIES) addFilterOption($("filter-city"),name,name);
+  for(const [key,title] of AREAS){
+    const label=el("label",null,title), input=el("input");
+    input.type="checkbox";
+    input.onchange=()=>{
+      if(input.checked) picked.add(key); else picked.delete(key);
+      $("specialty-summary").textContent=picked.size?`${picked.size} specialties`:"All specialties";
+      render();
+    };
+    label.prepend(input);
+    $("specialty-options").appendChild(label);
+  }
+  try{
+    const previous=localStorage.getItem("feed-view"), dates=localStorage.getItem("feed-date"), status=localStorage.getItem("feed-status");
+    if(["1","3","7","14",""].includes(dates)) $("filter-date").value=dates;
+    else if(previous==="open"||previous==="closed") $("filter-date").value="";
+    if(["open","closed",""].includes(status)) $("filter-status").value=status;
+    else if(previous==="closed") $("filter-status").value="closed";
+  }catch(e){}
+  document.querySelectorAll(".filters select").forEach(select=>select.onchange=()=>{
+    try{
+      localStorage.setItem("feed-date",$("filter-date").value);
+      localStorage.setItem("feed-status",$("filter-status").value);
+    }catch(e){}
+    render();
   });
 }
-document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ view=t.dataset.view; try{localStorage.setItem("feed-view",view);}catch(e){} render(); });
-
-function inView(j, v){
-  const st=str(j.status)||"open";
-  if(v==="closed") return st==="closed";
-  if(st==="closed") return false;
-  if(v==="fresh"){ const a=ageDays(j); return a!=null && a<=7; }
-  return true;
-}
+const fitFor = j => window.AutoApply?.jobsMeta?.[j.id]?.fit;
+const FIT_LABELS = {high:"High",medium:"Medium",low:"Low",unrated:"Unrated"};
 function render(){
-  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed", t.dataset.view===view?"true":"false"));
-  const cityPattern=CITIES.find(([name])=>name===cityPick)?.[1];
-  const matching=jobs.filter(j=>
-    (!picked.size||j.areas.some(area=>picked.has(area))) &&
-    (!targetOnly||j.target===true) &&
-    (!cityPattern||cityPattern.test(str(j.city)+" "+str(j.location)))
-  );
-  ["fresh","open","closed"].forEach(v=>$("n-"+v).textContent=matching.filter(j=>inView(j,v)).length);
-  const list=matching.filter(j=>inView(j,view));
+  const days=Number($("filter-date").value), status=$("filter-status").value;
+  const title=$("filter-title").value, company=$("filter-company").value, priority=$("filter-fit").value;
+  const cityPattern=CITIES.find(([name])=>name===$("filter-city").value)?.[1];
+  const list=jobs.filter(j=>{
+    const day=ageDays(j), closed=j.status==="closed";
+    return (!status||closed===(status==="closed")) && (!days||(day!==null&&day<days)) &&
+      (!title||str(j.title).trim()===title) && (!company||(company==="targets"?j.target===true:"company:"+str(j.company).trim()===company)) &&
+      (!priority||(fitFor(j)?.level||"unrated")===priority) && (!picked.size||j.areas.some(area=>picked.has(area))) &&
+      (!cityPattern||cityPattern.test(str(j.city)+" "+str(j.location)));
+  });
   list.sort((a,b)=>(freshDate(b)||0)-(freshDate(a)||0));
+  $("role-count").textContent=`${list.length} ${list.length===1?"listing":"listings"}`;
   const feed=$("feed"); feed.textContent="";
   if(!list.length){
     const p=el("p","empty");
     if(!jobs.length) p.textContent="No roles saved yet. The next run fills this page.";
-    else if(picked.size||targetOnly||cityPick) p.textContent="No roles match the selected filters in this tab.";
-    else if(view==="fresh"){ p.append("No new roles posted in the last 7 days. "); const b=el("b",null,"All open"); p.append(b," lists older roles that are still live."); }
-    else if(view==="closed") p.textContent="No roles have been marked closed.";
-    else p.textContent="No open roles saved.";
+    else p.textContent="No roles match these filters.";
     feed.appendChild(p); return;
   }
   list.forEach(j=>feed.appendChild(row(j)));
@@ -341,7 +360,11 @@ function row(j){
   const add=(k,v)=>{ if(!v) return; const s=el("span"); s.append(k+" "); s.appendChild(el("b",null,v)); meta.appendChild(s); };
   add("Location", [str(j.location),str(j.workMode)].filter(Boolean).join(" · "));
   add("Experience", str(j.experience));
-  add("Shortlist chance", str(j.shortlist));
+  const fit=fitFor(j);
+  if(fit&&FIT_LABELS[fit.level]){
+    add("Shortlist estimate",FIT_LABELS[fit.level]);
+    meta.lastElementChild.title=fit.reason;
+  }else if(str(j.shortlist)) add("Saved shortlist priority",j.shortlist);
   add(j.postedDate?"Posted":"First seen", str(j.postedDate)||str(j.firstSeen));
   m.appendChild(meta);
   if(Array.isArray(j.areas)&&j.areas.length){ const t=el("div","tags"); j.areas.forEach(k=>{ if(AREA[k]){ const s=el("span","tag",AREA[k][1]); s.title=AREA[k][2]; t.appendChild(s);} }); m.appendChild(t); }
@@ -755,7 +778,7 @@ $("dl").onclick=async()=>{
 };
 
 /* ---------------- start ---------------- */
-buildChips(); render(); renderPanel();
+buildFilters(); render(); renderPanel();
 // Base resume: config/base_resume.json (your real one, gitignored), else config/base_resume.example.json.
 let builtIn=null;
 async function loadBuiltIn(){
@@ -792,20 +815,21 @@ if(!hostedFeed){
         r=await fetch("data/jobs.json",{cache:"no-store"}); if(!r.ok) throw 0;
       }
       const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>withAreas({...j,id:str(j.id)||("job"+i)}));
+      updateListingFilters();
       try{ const m=await fetch(base==="data/"?"data/meta.json":"api/feed/meta",{cache:"no-store"}); meta=m.ok?await m.json():null; if(meta&&!Object.keys(meta).length) meta=null; }catch(e){}
       render(); renderPanel(); renderRun();
       if(!hostedFeed){
         const requested=new URLSearchParams(window.location.search).get("job");
         if(requested){
           const selected=jobs.find(j=>j.id===requested);
-          if(selected){ view=inView(selected,"closed")?"closed":"open"; pickJob(selected.id); }
+          if(selected){ $("filter-date").value=""; $("filter-status").value=selected.status==="closed"?"closed":"open"; pickJob(selected.id); }
           else $("runline").appendChild(el("span",null,"This job is missing from your local feed. Download the latest jobs.json and start the app with that file."));
         }
       }
     }catch(e){ $("runline").textContent=hostedFeed ? "The job feed is temporarily unavailable. Try refreshing." : "No roles found. Run the collector and tools/build_feed_json.py to create data/jobs.json."; }
     return;
   }
-  db.collection("jobs").onSnapshot(snap=>{ clearTimeout(timer); jobs=snap.docs.map(d=>withAreas({...d.data(),id:d.id})); render(); renderPanel(); }, e=>{ clearTimeout(timer); $("runline").textContent="Couldn't load roles ("+e.code+"). Reload to try again."; });
+  db.collection("jobs").onSnapshot(snap=>{ clearTimeout(timer); jobs=snap.docs.map(d=>withAreas({...d.data(),id:d.id})); updateListingFilters(); render(); renderPanel(); }, e=>{ clearTimeout(timer); $("runline").textContent="Couldn't load roles ("+e.code+"). Reload to try again."; });
   db.doc("meta/lastRun").onSnapshot(s=>{ meta=s.exists?s.data():null; renderRun(); }, ()=>{});
 })();
 </script>

@@ -52,6 +52,7 @@
   async function refreshJobs() {
     try { const list = await api("/api/jobs"); AA.jobsMeta = Object.fromEntries(list.map((j) => [j.id, j])); } catch (e) {}
   }
+  AA.refreshFeed = async () => { await refreshJobs(); if (window.render) window.render(); };
 
   /* ---------- Tailor tab, served by the local app ----------
      The page's original tailoring button needs Claude (claude.ai). Here the backend tailors instead:
@@ -69,6 +70,8 @@
   function setupLocalTailor() {
     const go = $("go"); if (!go) return;
     ["go", "go-status", "result"].forEach((id) => { const n = $(id); if (n) n.style.display = "none"; });
+    $("other").hidden = true;
+    $("resume-status").after(btn("ghost", "Manage base resume", () => showTab("profile")));
     const box = el("div"); box.id = "lt"; box.style.cssText = "display:flex;flex-direction:column;gap:10px";
     const b = el("button", "primary", "Tailor resume to this job"); b.type = "button"; b.disabled = true;
     const st = el("p", "status"); const out = el("div"); out.style.cssText = "display:flex;flex-direction:column;gap:10px";
@@ -138,7 +141,7 @@
   };
 
   function pick(j) {
-    AA.job = j; showTab("apply");
+    AA.job = j; AA.choice = "tailored"; showTab("apply");
     const meta = AA.jobsMeta[j.id];
     if (meta && meta.application && ACTIVE(meta.application.status)) attach(meta.application.id);
     else { detach(); AA.appId = null; AA.app = null; renderApply(); }
@@ -179,6 +182,7 @@
     const active = AA.app && ACTIVE(AA.app.status);
     $("aa-start").hidden = !j || !!active || (AA.app && ["SUBMITTED", "SUBMISSION_UNVERIFIED", "ALREADY_APPLIED"].includes(AA.app.status));
     $("aa-go").disabled = !j || busy;
+    document.querySelectorAll('input[name="aa-choice"]').forEach(input => { input.checked = input.value === AA.choice; });
     $("aa-progwrap").hidden = !AA.appId;
     const foot = $("aa-foot"); foot.textContent = "";
     if (active) foot.appendChild(btn("danger", "Cancel application", cancel));
@@ -262,7 +266,7 @@
       input.id = id; inputs[f.ref] = input; q.appendChild(input);
       if (f.reason) q.appendChild(el("span", "why", f.sensitive ? "Sensitive: only you decide, and it is not reused unless you tick Remember." : f.reason));
       const rl = el("label", "chk"); const rc = el("input"); rc.type = "checkbox"; rc.checked = !f.sensitive && !/salary|ctc|notice/i.test(f.category || ""); remember[f.ref] = rc;
-      rl.appendChild(rc); rl.appendChild(el("span", "hint", "Remember this answer for similar questions")); q.appendChild(rl);
+      rl.appendChild(rc); rl.appendChild(el("span", "hint", f.company_specific ? "Remember for this employer" : "Remember this answer for future applications")); q.appendChild(rl);
       card.appendChild(q);
     });
     (n.declarations || []).forEach((d) => {
@@ -281,6 +285,12 @@
       } catch (e) { setStatus(e.message, "err"); go.disabled = false; }
     });
     card.appendChild(go);
+    if (n.type === "assist") card.appendChild(btn("ghost", "I submitted in the portal. Check confirmation", async () => {
+      try {
+        await post("/api/applications/" + AA.appId + "/answer", { verify_manual_submission: true });
+        setStatus("Checking the portal…");
+      } catch (e) { setStatus(e.message, "err"); }
+    }));
     box.appendChild(card);
   }
 

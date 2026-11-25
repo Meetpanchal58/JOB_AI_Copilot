@@ -63,6 +63,8 @@ class Preferences(BaseModel):
     notice_last_confirmed: str | None = None
     earliest_start_date: str | None = None
     how_did_you_hear: str | None = None
+    reason_for_change: str | None = Field(default=None, max_length=2000)
+    hiring_team_message: str | None = Field(default=None, max_length=2000)
 
 
 class ApplicantProfile(BaseModel):

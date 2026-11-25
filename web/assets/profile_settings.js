@@ -14,6 +14,26 @@
       let p;
       try { p = await AA.api("/api/profile"); } catch (e) { box.appendChild(el("p", "status err", e.message)); return; }
       box.appendChild(el("p", "hint", "Used to fill application forms. Stored only in private/applicant_profile.json on this computer. Verified experience: " + (p.computed.total_experience_years ?? "unknown") + " years (from your employment dates)."));
+      const resumeBox = el("div", "pf");
+      const resumeLabel = el("label", null, "Base resume JSON");
+      const resumeFile = el("input"); resumeFile.type = "file"; resumeFile.accept = ".json,application/json";
+      resumeLabel.appendChild(resumeFile);
+      const resumeMessage = el("p", "status");
+      const template = el("a", "ghost", "Download resume template"); template.href = "/config/base_resume.example.json";
+      template.download = "base_resume.example.json";
+      const saveResume = AA.btn("primary", "Save base resume", async () => {
+        const file = resumeFile.files[0];
+        if (!file || file.size > 512 * 1024) { resumeMessage.textContent = "Choose a resume JSON file up to 512 KB."; return; }
+        saveResume.disabled = true;
+        try {
+          const data = JSON.parse(await file.text());
+          await AA.api("/api/profile/base-resume", { method: "PUT", body: JSON.stringify(data) });
+          window.location.reload();
+        } catch (e) {
+          resumeMessage.textContent = e.message; resumeMessage.className = "status err"; saveResume.disabled = false;
+        }
+      });
+      resumeBox.append(resumeLabel, template, saveResume, resumeMessage); box.appendChild(resumeBox);
       const form = el("div", "pf"); const F = {};
       const field = (key, label, value, type = "text", parent = form) => { const l = el("label", null, label); const i = el("input"); i.type = type; i.value = value ?? ""; F[key] = i; l.appendChild(i); parent.appendChild(l); return l; };
       const select = (key, label, value, opts, parent = form) => { const l = el("label", null, label); const s = el("select"); opts.forEach(([v, t]) => { const o = el("option", null, t); o.value = v; o.selected = v === value; s.appendChild(o); }); F[key] = s; l.appendChild(s); parent.appendChild(l); };
@@ -34,6 +54,12 @@
       r = two(); select("auth", "Authorized to work in India", tri(p.work_authorization.authorized), [["", "Ask me"], ["yes", "Yes"], ["no", "No"]], r);
       select("spons", "Needs visa sponsorship (India)", tri(p.work_authorization.requires_sponsorship), [["", "Ask me"], ["yes", "Yes"], ["no", "No"]], r);
       field("hear", "How did you hear about jobs (default answer)", p.preferences.how_did_you_hear);
+      form.appendChild(el("h3", null, "Reusable application answers"));
+      for (const [key, label] of [["reason_for_change", "Reason for changing jobs"], ["hiring_team_message", "General message to a hiring team"]]) {
+        const l = el("label", null, label); const input = el("textarea");
+        input.rows = 3; input.maxLength = 2000; input.value = p.preferences[key] || "";
+        F[key] = input; l.appendChild(input); form.appendChild(l);
+      }
       form.appendChild(el("h3", null, "Resume tailoring"));
       field("skills", "Skills you approve adding even if the resume text doesn't show them (comma separated)", (p.approved_extra_skills || []).join(", "));
       const llm = el("label", "chk"); const lc = el("input"); lc.type = "checkbox"; lc.checked = p.allow_llm_processing; llm.appendChild(lc);
@@ -49,9 +75,11 @@
           approved_extra_skills: list(v("skills")), allow_llm_processing: lc.checked });
         base.compensation = Object.assign({}, base.compensation, { current_ctc_annual: num(v("cur")), expected_ctc_annual: num(v("exp")), last_confirmed: new Date().toISOString().slice(0, 10) });
         base.preferences = Object.assign({}, base.preferences, { notice_period_days: num(v("notice")), earliest_start_date: v("start") || null, preferred_locations: list(v("locs")),
-          open_to_relocation: untri(F.reloc.value), work_mode: F.mode.value || null, how_did_you_hear: v("hear") || null, notice_last_confirmed: new Date().toISOString().slice(0, 10) });
+          open_to_relocation: untri(F.reloc.value), work_mode: F.mode.value || null, how_did_you_hear: v("hear") || null,
+          reason_for_change: v("reason_for_change") || null, hiring_team_message: v("hiring_team_message") || null,
+          notice_last_confirmed: new Date().toISOString().slice(0, 10) });
         base.work_authorization = Object.assign({}, base.work_authorization, { authorized: untri(F.auth.value), requires_sponsorship: untri(F.spons.value) });
-        try { await AA.api("/api/profile", { method: "PUT", body: JSON.stringify(base) }); st.textContent = "Saved."; st.className = "status ok"; }
+        try { await AA.api("/api/profile", { method: "PUT", body: JSON.stringify(base) }); await AA.refreshFeed(); st.textContent = "Saved."; st.className = "status ok"; }
         catch (e) { st.textContent = e.message; st.className = "status err"; }
       });
       form.appendChild(save); form.appendChild(st); box.appendChild(form);
@@ -63,6 +91,26 @@
       box.appendChild(el("p", "hint", "Answers you approved once. They are reused only for the same kind of question; salary and notice answers expire after 30 days and are always shown for review. Declarations and passwords are never stored."));
       let items = [];
       try { items = await AA.api("/api/answer-memory"); } catch (e) { box.appendChild(el("p", "status err", e.message)); return; }
+      const form = el("form", "pf");
+      const inputs = {};
+      for (const [key, label, maxLength] of [["question", "Question", 500], ["answer", "Answer", 2000], ["company", "Only for this company (optional)", 200]]) {
+        const l = el("label", null, label); const input = el(key === "answer" ? "textarea" : "input");
+        input.maxLength = maxLength; input.required = key !== "company";
+        inputs[key] = input; l.appendChild(input); form.appendChild(l);
+      }
+      const add = el("button", "primary", "Save a new answer");
+      const status = el("p", "status");
+      form.append(add, status);
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        add.disabled = true;
+        const body = Object.fromEntries(Object.entries(inputs).map(([key, input]) => [key, input.value.trim()]));
+        try {
+          await AA.api("/api/answer-memory", { method: "POST", body: JSON.stringify(body) });
+          await this.renderMemory(box);
+        } catch (e) { status.textContent = e.message; status.className = "status err"; add.disabled = false; }
+      };
+      box.appendChild(form);
       if (!items.length) { box.appendChild(el("p", "hint", "Nothing remembered yet.")); return; }
       const wrap = el("div", "mem");
       items.forEach((m) => {

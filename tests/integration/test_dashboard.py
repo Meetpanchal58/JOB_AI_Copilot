@@ -53,10 +53,11 @@ def test_dashboard_distinguishes_empty_from_unreadable_feed(dashboard, tmp_path)
 def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp_path):
     today = datetime.now(UTC).date()
     jobs = [
-        {"id": "growth role", "title": "Growth Analyst", "descriptionText": "Design A/B tests",
+        {"id": "growth role", "company": "Acme", "title": "Growth Analyst", "descriptionText": "Design A/B tests",
          "location": "Mumbai or Pune", "postedDate": today.isoformat(), "target": True},
-        {"id": "reporting", "title": "Reporting Analyst", "descriptionText": "Credit risk dashboards",
-         "areas": ["bi"], "location": "BLR", "postedDate": today.isoformat()},
+        {"id": "reporting", "company": "Globex", "title": "Reporting Analyst", "descriptionText": "Credit risk dashboards",
+         "areas": ["bi"], "location": "BLR", "postedDate": (today - timedelta(days=2)).isoformat()},
+        {"id": "pricing", "title": "Pricing Analyst", "postedDate": (today - timedelta(days=10)).isoformat()},
         {"id": "forecasting", "title": "Forecasting Analyst", "location": "Pune",
          "postedDate": (today - timedelta(days=20)).isoformat()},
     ]
@@ -74,33 +75,38 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         page.goto("https://dashboard.example.run.app/")
         cards = page.locator("#feed article")
         expect(cards).to_have_count(2)
-        expect(page.locator("#n-open")).to_have_text("3")
+        expect(page.locator("#role-count")).to_have_text("2 listings")
         expect(cards.first.get_by_role("link", name="Open in local app")).to_have_attribute(
             "href", "http://localhost:8000/index.html?job=growth+role"
         )
-        page.get_by_role("button", name="Target companies only").click()
+        for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 4)]:
+            page.locator("#filter-date").select_option(value)
+            expect(cards).to_have_count(count)
+        page.locator("#filter-company").select_option("targets")
         expect(cards).to_have_count(1)
-        page.get_by_role("button", name="Target companies only").click()
+        page.locator("#filter-company").select_option("company:Globex")
+        expect(cards.first).to_contain_text("Reporting Analyst")
+        page.locator("#filter-company").select_option("")
+        page.locator("#filter-title").select_option("Growth Analyst")
+        expect(cards).to_have_count(1)
+        page.locator("#filter-title").select_option("")
 
-        page.get_by_role("button", name="Pune", exact=True).click()
-        expect(cards).to_have_count(1)
+        page.locator("#filter-city").select_option("Pune")
+        expect(cards).to_have_count(2)
         expect(cards.first).to_contain_text("Growth Analyst")
-        expect(page.locator("#n-open")).to_have_text("2")
-        page.get_by_role("button", name="Experimentation & causal").click()
+        page.locator("#specialty-summary").click()
+        page.get_by_role("checkbox", name="Experimentation & causal").check()
         expect(cards).to_have_count(1)
-        expect(page.locator("#n-open")).to_have_text("1")
-        page.get_by_role("button", name="Target companies only").click()
-        expect(cards).to_have_count(1)
-
-        page.get_by_role("button", name="All cities").click()
-        page.get_by_role("button", name="Experimentation & causal").click()
-        page.get_by_role("button", name="Target companies only").click()
-        page.get_by_role("button", name="Bengaluru", exact=True).click()
+        page.get_by_role("checkbox", name="Experimentation & causal").uncheck()
+        page.locator("#specialty-summary").click()
+        page.locator("#filter-city").select_option("Bengaluru")
         expect(cards).to_have_count(1)
         expect(cards.first).to_contain_text("Reporting Analyst")
-        page.get_by_role("button", name="Fraud & risk").click()
+        page.locator("#specialty-summary").click()
+        page.get_by_role("checkbox", name="Fraud & risk").check()
         expect(cards).to_have_count(0)
-        expect(page.locator("#feed")).to_contain_text("No roles match the selected filters")
+        expect(page.locator("#feed")).to_contain_text("No roles match these filters")
+        expect(page.locator("#filter-fit")).to_be_hidden()
         browser.close()
 
 
@@ -128,8 +134,12 @@ def test_local_app_preselects_dashboard_listing(env):
         page.route("**/*", serve)
         page.goto("http://localhost:8000/index.html?job=growth+role")
         expect(page.locator("#picked")).to_contain_text("Growth Analyst")
-        expect(page.locator("#tab-open")).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#filter-status")).to_have_value("open")
+        expect(page.locator("#filter-date")).to_have_value("")
         expect(page.locator("#feed article").get_by_role("button", name="Auto Apply")).to_be_visible()
         page.locator("#lt").get_by_role("button", name="Tailor resume to this job").click()
         expect(page.get_by_role("link", name="Download PDF")).to_be_visible()
+        expect(page.locator("#feed article")).to_contain_text("Shortlist estimate")
+        page.locator("#filter-fit").select_option("unrated")
+        expect(page.locator("#feed article")).to_have_count(0)
         browser.close()

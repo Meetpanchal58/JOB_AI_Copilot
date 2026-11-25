@@ -15,6 +15,7 @@ class AnswerRequest(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict)
     remember: list[str] = Field(default_factory=list)
     declarations_confirmed: list[str] = Field(default_factory=list)
+    verify_manual_submission: bool = False
 
 
 class ResumeChoice(BaseModel):

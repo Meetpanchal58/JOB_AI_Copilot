@@ -14,7 +14,7 @@ from backend.schemas.forms import FieldOption, Sensitivity
 # (category, regex, sensitivity). Order matters: first match wins.
 CATEGORY_RULES: list[tuple[str, str, Sensitivity]] = [
     ("password", r"\bpassword\b|\bpasscode\b|verify password", "credential"),
-    ("otp", r"\botp\b|one[- ]time|verification code|security code|\bpin\b", "credential"),
+    ("otp", r"\botp\b|one[- ]time|verification code|security code|(?:security|verification|login) pin\b|^pin(?: pin)?$", "credential"),
     ("declaration", r"i (hereby )?(certify|declare|confirm|acknowledge|agree|consent|understand)|terms (and|&) conditions|"
                     r"privacy (policy|notice|statement)|\bconsent\b|attest|accurate and complete|true and correct|"
                     r"electronic signature|e-?signature|background (check|verification) (consent|authori)",
@@ -29,6 +29,12 @@ CATEGORY_RULES: list[tuple[str, str, Sensitivity]] = [
     ("nationality", r"nationality|citizenship", "sensitive"),
     ("national_id", r"\bpan\b|aadhaa?r|passport|social security|\bssn\b|national id", "sensitive"),
     ("criminal", r"convict|criminal|offen[cs]e", "sensitive"),
+    ("reason_for_change", r"(?:reason|why).{0,35}(?:switch|(?:job|career) change|chang(?:e|ing) (?:jobs|roles)|"
+                          r"leav(?:e|ing) (?:your |the )?(?:current |last |previous )?(?:job|role|company|employer))|reason for leaving",
+     "normal"),
+    ("hiring_team_message", r"(?:message|note).{0,20}(?:hiring (?:team|manager)|recruiter)|message to employer", "normal"),
+    ("company_interest", r"why.{0,35}(?:want to (?:work|join|apply)|interested in|applying (?:for|to))|"
+                         r"what interests you (?:about|in)", "normal"),
     ("salary_current", r"current (ctc|salary|compensation|package|base)|present (ctc|salary)|last drawn", "volatile"),
     ("salary_expected", r"expected (ctc|salary|compensation|package)|salary expectation|desired (salary|pay)|"
                         r"compensation expectation", "volatile"),

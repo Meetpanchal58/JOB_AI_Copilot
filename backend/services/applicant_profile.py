@@ -70,6 +70,27 @@ def base_resume_hash(data: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def save_base_resume(data: dict[str, Any]) -> None:
+    if not isinstance(data.get("name"), str) or not data["name"].strip():
+        raise ValueError("The base resume JSON needs a name.")
+    for section in ("contact", "skills", "experience", "projects", "education"):
+        entries = data.get(section, [])
+        if not isinstance(entries, list) or any(not isinstance(entry, dict) for entry in entries):
+            raise ValueError(f"The resume section {section} must be a list of objects.")
+    skills = data.get("skills")
+    if not skills or any(not isinstance(section.get("items"), list) or
+                         any(not isinstance(item, str) for item in section["items"]) for section in skills):
+        raise ValueError("Add a Technical Skills section using the base resume template.")
+    for entry in data.get("experience", []) + data.get("projects", []):
+        bullets = entry.get("bullets", [])
+        if not isinstance(bullets, list) or any(not isinstance(bullet, dict) for bullet in bullets):
+            raise ValueError("Resume experience and project bullets must be lists of objects.")
+    profile = profile_from_resume(data)
+    _atomic_write(base_resume_path(), json.dumps(data, ensure_ascii=False, indent=2))
+    if not profile_path().exists():
+        save_profile(profile)
+
+
 def load_profile() -> ApplicantProfile:
     p = profile_path()
     if p.exists():

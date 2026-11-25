@@ -34,6 +34,27 @@ def ex_for(page, n=50):
     return RestrictedExecutor(page, URLPolicy("https://jobs.lever.co/acme/1", "lever"), max_actions=n)
 
 
+async def test_generic_verification_pauses_and_postal_pin_does_not(page):
+    adapter = BaseATSAdapter()
+    await page.set_content('<h1>Security check</h1><label>Verification code <input value="123456"></label>')
+    info = await adapter.inspect_fields(page)
+    assert await adapter.detect_login(page, info)
+    assert info["fields"][0].current_value is None
+    await page.set_content('<h1>Your address</h1><label>PIN code <input value="400001"></label>')
+    info = await adapter.inspect_fields(page)
+    assert not await adapter.detect_login(page, info)
+    assert info["fields"][0].current_value == "400001"
+
+
+async def test_apply_entry_cannot_click_native_form_submit(page):
+    await page.set_content('<form><button id="final">Apply</button></form>')
+    adapter = BaseATSAdapter()
+    info = await adapter.inspect_fields(page)
+    assert await adapter.detect_review_page(page, info)
+    with pytest.raises(ActionRefused, match="needs your approval"):
+        await ex_for(page).click_navigation(info["nav"][0]["ref"], "Apply", allow_apply_entry=True)
+
+
 async def test_refuses_submit_and_declarations(page, tmp_path):
     info = await inspect_page(page)
     ex = ex_for(page)

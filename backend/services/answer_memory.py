@@ -16,6 +16,7 @@ from backend.services.jobs import company_key
 from backend.services.normalize import CATEGORY_RULES, classify, normalize_question
 
 VOLATILE_DAYS = 30
+COMPANY_SPECIFIC = {"company_interest", "hiring_team_message", "cover_letter"}
 
 
 def remember(question: str, answer: str, *, company: str | None = None, role: str | None = None,
@@ -28,9 +29,12 @@ def remember(question: str, answer: str, *, company: str | None = None, role: st
     sensitivity = "volatile" if sens == "volatile" else "sensitive" if sens in ("sensitive",) else "normal"
     if sens in ("declaration", "credential"):
         raise ValueError("declarations and credentials are never stored in answer memory")
+    company_scope = company_key(company) if company and scope_company else None
+    if category in COMPANY_SPECIFIC and not company_scope:
+        raise ValueError("Enter the company for this answer. Use Profile for a reusable general message.")
     expires = dt.datetime.utcnow() + dt.timedelta(days=VOLATILE_DAYS) if sensitivity == "volatile" else None
     return repo.upsert_memory(question=question, normalized=normalize_question(question), answer=answer,
-                              category=category, company=company_key(company) if (company and scope_company) else None,
+                              category=category, company=company_scope,
                               role=role, country=country, sensitivity=sensitivity,
                               reuse_allowed=reuse_allowed, expires_at=expires)
 
@@ -40,7 +44,13 @@ def recall(question: str, category: str | None, *, company: str, role: str | Non
     """Best matching reusable answer, or None. Expired and non-reusable answers never match."""
     norm = normalize_question(question)
     best: tuple[int, dict[str, Any]] | None = None
-    for m in _reusable(repo.memory_candidates(norm, category), company, role, country):
+    candidates = repo.memory_candidates(norm, category)
+    if category == "reason_for_change":
+        candidates += [m for m in repo.list_memory() if m["category"] is None
+                       and m["normalized_question"] != norm and classify(m["question"])[0] == category]
+    for m in _reusable(candidates, company, role, country):
+        if category in COMPANY_SPECIFIC and (not m["company"] or m["normalized_question"] != norm):
+            continue  # use the same question for the same employer; profile defaults are separate
         score = (4 if m["normalized_question"] == norm else 0) + (2 if m["company"] else 0) + (1 if m["role"] else 0)
         if m["sensitivity"] == "sensitive" and m["normalized_question"] != norm:
             continue  # sensitive answers need the same question, not just the same category

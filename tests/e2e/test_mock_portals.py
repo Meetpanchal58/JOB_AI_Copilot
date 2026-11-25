@@ -42,6 +42,7 @@ async def test_greenhouse_full_flow_requires_approval(env, mock_portal, runner):
     st = await wait_pause(runner, app["id"])
     needs = st["needs"]
     assert needs["type"] == "approval" and repo.get_application(app["id"])["status"] == "READY_FOR_REVIEW"
+    assert needs["resume"]["kind"] == "tailored"
     got = {a["label"]: a["value"] for a in needs["answers"]}
     assert got["First Name"] == "Asha" and got["Last Name"] == "Tester"
     assert got["Expected CTC (in LPA)"] == "12"
@@ -95,6 +96,16 @@ async def test_lever_apply_entry_radio_and_bands(env, mock_portal, runner):
     await runner.resume(app["id"], {"action": "submit", "token": tok})
     await wait_pause(runner, app["id"])
     assert repo.get_application(app["id"])["status"] == "SUBMITTED"
+
+
+async def test_tailoring_failure_stops_before_portal(env, mock_portal, runner):
+    opening = job("no-jd", mock_portal.base + "/greenhouse/acme/jobs/123", source="greenhouse")
+    env.set_jobs([{**opening, "descriptionText": ""}])
+    app = await runner.start("no-jd")
+    st = await wait_pause(runner, app["id"])
+    assert repo.get_application(app["id"])["status"] == "FAILED"
+    assert not st.get("browser_session_id")
+    assert "Choose Original explicitly" in st["error"]
 
 
 async def test_workday_multipage_login_sections_conditional_declaration(env, mock_portal, runner):
@@ -173,8 +184,13 @@ async def test_unknown_page_switches_to_assisted_mode(env, mock_portal, runner):
     assert st["needs"]["type"] == "assist", events(app["id"])
     filled = {a["label"]: a["value"] for a in st["all_answers"].values() if a.get("value")}
     assert filled.get("First name") == "Asha"
-    await runner.cancel(app["id"])
+    page = manager.page(st["browser_session_id"])
+    await page.set_content("<h1>Application submitted</h1><p>Reference number: REF-MANUAL</p>")
+    await runner.resume(app["id"], {"action": "verify_manual_submission"})
     await wait_pause(runner, app["id"])
+    tracking = repo.get_application(app["id"])
+    assert tracking["status"] == "SUBMITTED" and tracking["outcome"] == "APPLIED"
+    assert tracking["confirmation_ref"] == "REF-MANUAL"
 
 
 async def test_no_false_confirmation(env, mock_portal, runner):

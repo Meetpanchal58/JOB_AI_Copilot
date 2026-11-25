@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -7,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from backend.llm.provider import get_provider
 from backend.schemas.profile import ApplicantProfile
 from backend.security.local_guard import SESSION_TOKEN
-from backend.services.applicant_profile import load_base_resume, load_profile, save_profile
+from backend.services.applicant_profile import load_base_resume, load_profile, save_base_resume, save_profile
 
 router = APIRouter(prefix="/api", tags=["profile"])
 
@@ -48,3 +49,14 @@ def base_resume() -> dict[str, Any]:
     if r is None:
         raise HTTPException(404, "private/base_resume.json not found")
     return r
+
+
+@router.put("/profile/base-resume")
+def update_base_resume(data: dict[str, Any]) -> dict[str, bool]:
+    if len(json.dumps(data, ensure_ascii=False).encode()) > 512 * 1024:
+        raise HTTPException(413, "Base resume JSON is limited to 512 KB")
+    try:
+        save_base_resume(data)
+    except (ValueError, TypeError, AttributeError) as error:
+        raise HTTPException(422, str(error)) from error
+    return {"ok": True}

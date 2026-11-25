@@ -33,6 +33,18 @@ async def until(c, app_id, pred, timeout=60):
     raise TimeoutError(a)
 
 
+async def test_base_resume_upload_validates_before_replacing_and_preserves_profile(client, env):
+    env.update_profile(preferences__reason_for_change="I want to do more analytics work.")
+    url = "/api/profile/base-resume"
+    base = (await client.get(url)).json()
+    assert (await client.put(url, json={**base, "skills": []})).status_code == 422
+    assert (await client.get(url)).json() == base
+    valid = {**base, "headline": "Updated analyst headline"}
+    assert (await client.put(url, json=valid)).status_code == 200
+    assert (await client.get(url)).json() == valid
+    assert (await client.get("/api/profile")).json()["preferences"]["reason_for_change"] == "I want to do more analytics work."
+
+
 async def test_api_end_to_end(client, env, mock_portal):
     env.set_jobs([job("api-1", mock_portal.base + "/greenhouse/acme/jobs/123", source="greenhouse", req="API-1")])
     env.update_profile(compensation__expected_ctc_annual=1500000, work_authorization__authorized=True)

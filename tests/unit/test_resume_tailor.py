@@ -8,6 +8,8 @@ from backend.agents.job_analyzer import deterministic_analysis
 from backend.agents.resume_tailor import TailoringError, tailor_skills, validate_preservation
 from backend.llm.provider import set_provider
 from backend.services.resume_generator import pdf_text, render_pdf
+from backend.services.resume_match import estimate, resume_skills
+from backend.services.resume_service import build_original, build_tailored, is_allowed_upload
 from tests.fakes import FakeLLM
 
 FIX = Path(__file__).parent.parent / "fixtures"
@@ -25,6 +27,24 @@ Preferred:
 
 def items(doc):
     return [i for s in doc["skills"] for i in s["items"]]
+
+
+def test_resume_versions_do_not_overwrite_the_attachment(env):
+    job = {"id": "app-1", "title": "Business Analyst", "company": "Example", "descriptionText": BA_JD}
+    tailored = build_tailored(job, deterministic_analysis(job["title"], BA_JD))
+    original = build_original(job)
+    assert tailored["file_name"] == original["file_name"]
+    assert tailored["file_path"] != original["file_path"]
+    assert is_allowed_upload(tailored["file_path"], tailored["sha256"])
+
+
+def test_resume_match_uses_skills_and_experience():
+    skills = resume_skills(BASE)
+    jd = "Requirements: SQL and Python. At least 3 years of relevant experience."
+    assert estimate("Data Analyst", jd, skills, 36)["level"] == "high"
+    assert estimate("Data Analyst", jd, skills, 35)["level"] == "low"
+    assert estimate("Data Analyst", jd, skills, None)["level"] == "medium"
+    assert estimate("Data Analyst", "Join our team.", skills, 36)["level"] == "unrated"
 
 
 def test_spec_example_business_analyst(env):

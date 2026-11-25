@@ -222,7 +222,10 @@ async def n_tailor(state: ApplicationState) -> dict[str, Any]:
     b = budget_for(state)
     version = None
     report = None
-    if choice == "tailored" and get_settings().enable_resume_tailoring:
+    if choice == "tailored":
+        if not get_settings().enable_resume_tailoring or not str(job.get("descriptionText") or "").strip():
+            return {"route": "fail", "error": "Tailoring needs to be enabled and the listing needs a job description. "
+                    "Choose Original explicitly if you want to continue with your base resume."}
         try:
             version = resume_service.build_tailored(job, JobAnalysis.model_validate(state.get("analysis") or {}),
                                                     budget=b, app_id=state["application_id"])
@@ -233,9 +236,8 @@ async def n_tailor(state: ApplicationState) -> dict[str, Any]:
                  report={k: report[k] for k in ("retained_keywords", "added_keywords", "removed_keywords",
                                                 "unsupported_keywords")})
         except Exception as e:
-            warnings.append(f"Tailoring failed ({type(e).__name__}: {str(e)[:120]}); using your original resume.")
-            emit(state, "skills_tailored", "Tailoring failed, using your original resume instead", "failed")
-            choice = "original"
+            return {"route": "fail", "error": f"Tailoring failed ({type(e).__name__}). Check your base resume or "
+                    "choose Original explicitly."}
     if version is None:
         version = resume_service.build_original(job)
         if state.get("resume_choice") == "original":
@@ -338,6 +340,8 @@ async def n_inspect(state: ApplicationState) -> dict[str, Any]:
         # Maybe still on the job description: try the Apply entry once.
         if await adapter.enter_application(page, ex):
             info = await adapter.inspect_fields(page, state.get("page_index", 0))
+            if info.get("has_captcha") or await adapter.detect_login(page, info):
+                return {"route": "auth", "metrics": m}
     m["browser_actions"] += ex.stats.actions
     fields = info["fields"]
     if state.get("page_index", 0) == 0 and not state.get("fields"):
@@ -380,7 +384,8 @@ async def n_resolve(state: ApplicationState) -> dict[str, Any]:
                  "fields": [{"ref": a.ref, "label": a.label, "type": by_ref[a.ref].type if a.ref in by_ref else "text",
                              "options": [o.label for o in by_ref[a.ref].options] if a.ref in by_ref else [],
                              "required": True, "sensitive": a.sensitive, "reason": a.reason,
-                             "category": a.category} for a in missing],
+                             "category": a.category, "company_specific": a.category in answer_memory.COMPANY_SPECIFIC}
+                            for a in missing],
                  "declarations": [{"key": d["key"], "label": d["label"]} for d in decl_needed]}
         set_status(state, WS.WAITING_FOR_USER, f"{len(missing)} answer(s) and {len(decl_needed)} declaration(s) "
                                                "need you")
@@ -397,23 +402,34 @@ async def n_ask(state: ApplicationState) -> dict[str, Any]:
     m["human_interventions"] += 1
     if not isinstance(value, dict) or value.get("action") == "cancel":
         return {"route": "cancel", "metrics": m}
+    if value.get("action") == "verify_manual_submission" and (state.get("needs") or {}).get("type") == "assist":
+        page = page_of(state)
+        portal_confirmed, ref = False, None
+        if page is not None and policy_for(state).is_allowed(page.url):
+            portal_confirmed, ref = await adapter_of(state).detect_confirmation(page)
+        emit(state, "submitted", "Portal confirmed your manual submission" if portal_confirmed else
+             "Manual submission could not be verified", "done" if portal_confirmed else "warning")
+        return {"route": "finish", "submission_status": "SUBMITTED" if portal_confirmed else "SUBMISSION_UNVERIFIED",
+                "confirmation_ref": ref, "metrics": m}
     explicit = dict(state.get("explicit_answers") or {})
     fields = {f.ref: f for f in fields_from(state)}
     job = job_of(state)
+    country = load_profile().country or "India"
+    remember = set(value.get("remember") or [])
     for ref, v in (value.get("answers") or {}).items():
-        if v in (None, ""):
+        f = fields.get(ref)
+        if v in (None, "") or f is None or f.sensitivity in ("credential", "declaration"):
             continue
         explicit[ref] = str(v)
-        f = fields.get(ref)
-        if f is not None:
-            explicit[normalize_question(f.label)] = str(v)
-            if ref in set(value.get("remember") or []) and f.sensitivity not in ("declaration", "credential"):
-                try:
-                    answer_memory.remember(f.label, str(v), company=job.get("company"), country="India",
-                                           reuse_allowed=True, category=f.category,
-                                           scope_company=f.sensitivity == "sensitive")
-                except ValueError:
-                    pass
+        explicit[normalize_question(f.label)] = str(v)
+        if ref in remember:
+            try:
+                answer_memory.remember(f.label, str(v), company=job.get("company"),
+                                       country=country, reuse_allowed=True, category=f.category,
+                                       role=str(job.get("title") or "") if f.category == "company_interest" else None,
+                                       scope_company=f.sensitivity == "sensitive" or f.category in answer_memory.COMPANY_SPECIFIC)
+            except ValueError:
+                pass
     confirmed = list(dict.fromkeys(list(state.get("confirmed_declarations") or []) +
                                    [str(k) for k in value.get("declarations_confirmed") or []]))
     route = "inspect" if (state.get("needs") or {}).get("type") in ("blocked", "errors", "assist") else "resolve"
@@ -546,11 +562,14 @@ async def n_review(state: ApplicationState) -> dict[str, Any]:
         repo.invalidate_approvals(state["application_id"], "new review snapshot")
     job = job_of(state)
     resume = repo.get_resume_version(rv_id) if (rv_id := state.get("resume_version_id")) else None
+    warnings = review_warnings(state)
+    if not state.get("resume_uploaded_pages"):
+        warnings.append("Check the resume attachment in the portal. No upload was recorded by the assistant.")
     needs = {
         "type": "approval", "snapshot_hash": h, "company": job.get("company"), "title": job.get("title"),
         "current_page": state.get("page_index", 0), "status_url_note": "Your browser window shows the same page.",
         "requisition_id": state.get("requisition_id"), "url": page.url, "destination": snap["destination_domain"],
-        "answers": answer_rows(state), "missing": missing_items(state), "warnings": review_warnings(state),
+        "answers": answer_rows(state), "missing": missing_items(state), "warnings": warnings,
         "declarations": [{"key": d["key"], "label": d["label"], "required": d["required"]}
                          for d in state.get("declarations") or [] if d.get("final")],
         "confirmed_declarations": [d["label"] for d in state.get("declarations") or []

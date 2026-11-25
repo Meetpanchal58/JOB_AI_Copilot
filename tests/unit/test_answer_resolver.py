@@ -38,6 +38,18 @@ def test_priority_and_sources(env):
     assert out["f4-a"].value == "Ash" and out["f4-a"].source == "user", "your explicit answer wins"
 
 
+def test_common_narrative_answers_reuse_local_facts_without_ai(env):
+    env.update_profile(preferences__hiring_team_message="I bring analytics delivery experience.")
+    answer_memory.remember("Reason for leaving your current company", "I want more product analytics work.")
+    fields = [F("reason", "Why are you looking for a job change?", "textarea"),
+              F("message", "Message to the hiring team", "textarea", required=False),
+              F("company", "Why do you want to join Acme?", "textarea")]
+    out = by_ref(resolve_answers(fields, ctx(), use_llm=False))
+    assert out["reason"].value == "I want more product analytics work."
+    assert out["message"].value == "I bring analytics delivery experience."
+    assert out["company"].status == "HUMAN_INPUT_REQUIRED"
+
+
 def test_unknowns_and_sensitive_go_to_you(env):
     fields = [F("f1-a", "Expected CTC (LPA)"), F("f2-a", "Gender", "select", options=("Male", "Female")),
               F("f3-a", "Race / ethnicity", "select", required=False, options=("A", "B")),

@@ -30,8 +30,8 @@ SUBMIT_RX = re.compile(r"\b(submit|send( my)? application|apply( now)?$|finish|c
                        r"place application|submit application)\b", re.I)
 NEXT_RX = re.compile(r"^(next|continue|save (and|&) continue|next step|proceed|save and next|review|continue to "
                      r"review|go to review)\b", re.I)
-APPLY_ENTRY_RX = re.compile(r"^(apply|apply now|apply for this job|apply for job|i'?m interested|apply manually|"
-                            r"start (your )?application|apply to job|easy apply)\b", re.I)
+APPLY_ENTRY_RX = re.compile(r"^(apply|apply now|apply for this (?:job|position|role)|apply for job|i'?m interested|"
+                            r"apply manually|start (?:your )?application|apply to job|easy apply)[.!]?$", re.I)
 
 
 ADD_RX = re.compile(r"^(add|add another|add more|\+ ?add)( (work )?experience| education| another)?$", re.I)
@@ -219,7 +219,13 @@ class RestrictedExecutor:
         """Click a Next/Continue (or, on a job page, Apply-entry) control. Anything submit-like is refused."""
         loc = self.loc(ref)
         live_text = re.sub(r"\s+", " ", (await loc.inner_text(timeout=self.timeout) or
-                                         await loc.get_attribute("value") or "")).strip() or text
+                                         await loc.get_attribute("value") or
+                                         await loc.get_attribute("aria-label") or "")).strip()
+        if not live_text:
+            self._refuse(f"No readable label for proposed {text!r} navigation")
+        if allow_apply_entry and APPLY_ENTRY_RX.match(live_text) and await loc.evaluate(
+                "el => Boolean(el.form && el.type === 'submit')"):
+            self._refuse(f"{live_text!r} belongs to a form submit control and needs your approval")
         if is_submit_like(live_text) and not (allow_apply_entry and APPLY_ENTRY_RX.match(live_text)):
             self._refuse(f"{live_text!r} could submit the application: that needs your approval")
         if not (NEXT_RX.match(live_text) or (allow_apply_entry and APPLY_ENTRY_RX.match(live_text))):

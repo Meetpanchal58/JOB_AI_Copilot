@@ -107,7 +107,12 @@ async def answer(app_id: int, body: AnswerRequest) -> dict[str, Any]:
     needs = st.get("needs") or {}
     if not st.get("_waiting"):
         raise HTTPException(409, "The workflow is not waiting for input")
-    if needs.get("type") == "approval":
+    value: dict[str, Any]
+    if body.verify_manual_submission:
+        if needs.get("type") != "assist":
+            raise HTTPException(409, "Manual submission can be checked from assisted mode")
+        value = {"action": "verify_manual_submission"}
+    elif needs.get("type") == "approval":
         value = {"action": "edit", "answers": body.answers}
     else:
         value = {"answers": body.answers, "remember": body.remember,

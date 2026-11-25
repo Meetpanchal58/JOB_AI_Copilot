@@ -9,9 +9,18 @@
       let list = [];
       try { list = await AA.api("/api/applications"); } catch (e) { box.appendChild(el("p", "status err", e.message)); return; }
       if (!list.length) { box.appendChild(el("p", "hint", "No applications yet. Use Auto Apply on a role to start one.")); return; }
+      const filterLabel = el("label", "hint", "Workflow status ");
+      const filter = el("select");
+      const all = el("option", null, "All attempts"); all.value = ""; filter.appendChild(all);
+      [...new Set(list.map(a => a.status))].sort().forEach(status => {
+        const option = el("option", null, status.replaceAll("_", " ").toLowerCase());
+        option.value = status; filter.appendChild(option);
+      });
+      filterLabel.appendChild(filter); box.appendChild(filterLabel);
       const wrap = el("div", "trk");
       list.forEach((a) => {
         const it = el("div", "it");
+        it.dataset.status = a.status;
         const top = el("div", "row2"); top.appendChild(el("b", null, a.title)); top.appendChild(AA.badge(a.status)); it.appendChild(top);
         it.appendChild(el("span", "hint", a.company + " · started " + a.created_at.slice(0, 10) + (a.confirmation_ref ? " · ref " + a.confirmation_ref : "") + (a.ats_type ? " · " + a.ats_type.replace("_", " ") : "")));
         if (a.status_detail) it.appendChild(el("span", "hint", a.status_detail));
@@ -23,6 +32,7 @@
         row.appendChild(AA.btn("ghost", "Open", () => AA.attach(a.id)));
         it.appendChild(row); wrap.appendChild(it);
       });
+      filter.onchange = () => { for (const row of wrap.children) row.hidden = !!filter.value && row.dataset.status !== filter.value; };
       box.appendChild(wrap);
       function alertless(node, msg) { node.appendChild(el("span", "status err", msg)); }
     },

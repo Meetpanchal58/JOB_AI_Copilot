@@ -27,7 +27,7 @@ CONFIRM_RX = re.compile(r"(thank you for (applying|your application|submitting)|
                         r"successfully applied|you have applied|application complete)", re.I)
 REF_RX = re.compile(r"(application|reference|confirmation|candidate)\s*(id|number|no\.?|#|reference)\s*[:#]?\s*"
                     r"([A-Z0-9][A-Z0-9-]{3,30})", re.I)
-LOGIN_RX = re.compile(r"\b(sign in|log in|login|create (an )?account|verify your email|enter (the )?(code|otp))\b",
+LOGIN_RX = re.compile(r"\b(sign[- ]in|log[- ]in|login|create (an )?account|verify your email|enter (the )?(code|otp))\b",
                       re.I)
 ALREADY_RX = re.compile(r"(you have already applied|already submitted an application|already applied for this)", re.I)
 CLOSED_RX = re.compile(r"(no longer accepting applications|job (is )?(no longer|not) available|position has been "
@@ -180,7 +180,7 @@ class BaseATSAdapter:
         if info.get("has_password"):
             return True
         fields = info["fields"]
-        if any(f.category == "otp" for f in fields):
+        if any(f.sensitivity == "credential" for f in fields):
             return True
         return bool(LOGIN_RX.search(" ".join(info.get("headings", [])))) and len(fields) <= 4
 

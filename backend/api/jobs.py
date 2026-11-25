@@ -5,7 +5,9 @@ from typing import Any
 from fastapi import APIRouter
 
 from backend.database import repositories as repo
+from backend.services.applicant_profile import load_base_resume, load_profile
 from backend.services.jobs import all_jobs, ats_distribution, ats_hint, feed_metadata
+from backend.services.resume_match import estimate, resume_skills
 
 router = APIRouter(prefix="/api", tags=["jobs"])
 
@@ -21,10 +23,18 @@ def list_jobs() -> list[dict[str, Any]]:
     for a in repo.list_applications():
         apps.setdefault(a["job_id"], a)  # newest first
     out = []
+    try:
+        base = load_base_resume()
+        skills = resume_skills(base) if base else frozenset()
+        months = load_profile().total_experience_months() if base else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        skills, months = frozenset(), None
     for j in all_jobs():
         ats = ats_hint(j) or "generic"
         app_row = apps.get(j["id"])
-        out.append({"id": j["id"], "company": j.get("company"), "title": j.get("title"), "ats": ats,
+        fit = estimate(str(j.get("title") or ""), str(j.get("descriptionText") or ""), skills, months) if skills else {
+            "level": "unrated", "reason": "Add a base resume with skills in the local assistant."}
+        out.append({"id": j["id"], "company": j.get("company"), "title": j.get("title"), "ats": ats, "fit": fit,
                     "support": SUPPORT.get(ats, "assisted"), "status": j.get("status") or "open",
                     "application": {"id": app_row["id"], "status": app_row["status"], "outcome": app_row["outcome"]} if app_row else None})
     return out

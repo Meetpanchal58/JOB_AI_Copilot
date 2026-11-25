@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from backend.agents.resume_tailor import tailor_skills
 from backend.config import get_settings
@@ -59,7 +60,7 @@ def build_original(job: dict[str, Any]) -> dict[str, Any]:
         raise FileNotFoundError("private/base_resume.json is missing")
     priv = get_settings().private_path
     supplied = priv / "original_resume.pdf"
-    out = _job_dir(job) / file_name(base, job)
+    out = _job_dir(job) / uuid4().hex / file_name(base, job)
     if supplied.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_bytes(supplied.read_bytes())
@@ -80,7 +81,7 @@ def build_tailored(job: dict[str, Any], analysis: JobAnalysis, *, budget: Budget
     tailored, report = tailor_skills(base, analysis, profile.approved_extra_skills, budget=budget, app_id=app_id,
                                      jd_text=str(job.get("descriptionText") or ""),
                                      use_llm=profile.allow_llm_processing)
-    out = _job_dir(job) / file_name(base, job)
+    out = _job_dir(job) / uuid4().hex / file_name(base, job)
     info = render_pdf(tailored, out)
     report = {**report, "pages": info["pages"], "scale": info["scale"]}
     return repo.add_resume_version(job_id=job.get("id"), kind="tailored", file_name=out.name, file_path=str(out),
