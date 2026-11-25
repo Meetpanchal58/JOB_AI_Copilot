@@ -32,6 +32,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "ats_config.json")
@@ -203,6 +204,12 @@ def workday_detail(base, path):
 def oracle(c):
     host, site = c["host"], c["site"]
     api = f"https://{host}/hcmRestApi/resources/latest"
+
+    @cache
+    def detail(rid):
+        # The same requisition can appear under several city facets.
+        return oracle_detail(api, site, rid)
+
     # Find location facet ids for the four cities, then list each one newest first.
     loc_ids = []
     for term in c.get("search_terms", CITY_TERMS):
@@ -224,7 +231,7 @@ def oracle(c):
                 yield {"title": r.get("Title", ""), "location": r.get("PrimaryLocation", ""), "reqId": rid,
                        "applyLink": f"https://{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{rid}",
                        "postedDate": to_date(r.get("PostedDate")),
-                       "detail": lambda rid=rid: oracle_detail(api, site, rid)}
+                       "detail": lambda rid=rid: detail(rid)}
             offset += len(reqs)
             if not reqs or offset >= item.get("TotalJobsCount", 0):
                 break
@@ -627,8 +634,9 @@ def check_one(link):
 
 
 def check(path):
-    raw = open(path).read().strip()
-    items = json.loads(raw) if raw.startswith("[") else [json.loads(l) for l in raw.splitlines() if l.strip()]
+    with open(path, encoding="utf-8") as source:
+        raw = source.read().strip()
+    items = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.split("\n") if line.strip()]
     for it in items:
         alive, reason = check_one(it["applyLink"])
         if alive is False:

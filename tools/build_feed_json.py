@@ -21,8 +21,10 @@ def key(j):
 
 
 def main(path, out=OUT):
-    raw = open(path).read().strip()
-    run = json.loads(raw) if raw.startswith("[") else [json.loads(l) for l in raw.splitlines() if l.strip()]
+    with open(path, encoding="utf-8") as source:
+        raw = source.read().strip()
+    # Unicode line separators can appear inside a JSON string. JSONL records end at LF.
+    run = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.split("\n") if line.strip()]
     os.makedirs(out, exist_ok=True)
     jobs_path = os.path.join(out, "jobs.json")
     old = {j["id"]: j for j in json.load(open(jobs_path))} if os.path.exists(jobs_path) else {}

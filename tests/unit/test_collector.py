@@ -76,3 +76,27 @@ def test_rate_limit_skips_rest_of_shared_host(tmp_path, monkeypatch):
     assert statuses["Same host"]["error"].startswith("skipped")
     assert statuses["Separate host"]["error"] is None
     assert len(requests) == 2
+
+
+def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):
+    def get_json(url):
+        if "expand=locationsFacet" in url:
+            return {"items": [{"locationsFacet": [{"Name": "Pune", "Id": 1}, {"Name": "Mumbai", "Id": 2}]}]}
+        return {"items": [{"requisitionList": [{"Id": 42, "Title": "Data Analyst"}], "TotalJobsCount": 1}]}
+
+    requested_ids = []
+
+    def detail(api, site, rid):
+        requested_ids.append(rid)
+        return {"open": True, "descriptionText": "One requisition across cities"}
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    monkeypatch.setattr(collector, "oracle_detail", detail)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    company = {"host": "jobs.example.test", "site": "Careers", "search_terms": ["Pune"]}
+
+    jobs = list(collector.oracle(company))
+
+    assert [job["reqId"] for job in jobs] == [42, 42]
+    assert [job["detail"]()["descriptionText"] for job in jobs] == ["One requisition across cities"] * 2
+    assert requested_ids == [42]
