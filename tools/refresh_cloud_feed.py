@@ -14,14 +14,15 @@ from tools.build_feed_json import main as build_feed
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def refresh(bucket: storage.Bucket, days: int) -> None:
+def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
     with TemporaryDirectory() as directory:
         work = Path(directory)
         status_path = work / "status.json"
         listings = work / "listings.jsonl"
         with listings.open("w", encoding="utf-8") as output:
             subprocess.run(
-                [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days), "--status", str(status_path)],
+                [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
+                 "--status", str(status_path), "--workers", str(workers)],
                 stdout=output,
                 check=True,
             )
@@ -48,4 +49,4 @@ def refresh(bucket: storage.Bucket, days: int) -> None:
 
 if __name__ == "__main__":
     bucket = storage.Client().bucket(os.environ["FEED_BUCKET"])
-    refresh(bucket, days=int(os.environ.get("FEED_DAYS", "7")))
+    refresh(bucket, days=int(os.environ.get("FEED_DAYS", "7")), workers=int(os.environ.get("FEED_WORKERS", "4")))

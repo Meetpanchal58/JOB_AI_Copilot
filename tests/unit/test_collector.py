@@ -1,0 +1,78 @@
+import io
+import json
+import threading
+from urllib.error import HTTPError
+
+import pytest
+
+from collector import collector
+
+
+def test_parallel_collection_keeps_shared_hosts_sequential(tmp_path, monkeypatch, capsys):
+    companies = [
+        {"name": "First", "type": "lever", "slug": "first"},
+        {"name": "Other", "type": "workday", "host": "other.example"},
+        {"name": "Second", "type": "lever", "slug": "second"},
+        {"name": "Manual", "type": "none"},
+    ]
+    config = tmp_path / "companies.json"
+    config.write_text(json.dumps({"companies": companies}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    different_hosts = threading.Barrier(2)
+    first_finished = threading.Event()
+
+    def adapter(company):
+        name = company["name"]
+        if name in {"First", "Other"}:
+            different_hosts.wait(timeout=3)
+        else:
+            assert first_finished.is_set()
+        yield {
+            "title": "Data Analyst", "location": "Pune", "reqId": name,
+            "applyLink": f"https://example.test/{name}", "postedDate": collector.today(),
+            "detail": lambda: {"descriptionText": "Role details"},
+        }
+        if name == "First":
+            first_finished.set()
+
+    monkeypatch.setattr(collector, "ADAPTERS", {"lever": adapter, "workday": adapter})
+    status_file = tmp_path / "status.json"
+    statuses = collector.collect(7, status_path=status_file, workers=2)
+
+    assert json.loads(status_file.read_text()) == statuses
+    assert [statuses[name]["kept"] for name in ("First", "Other", "Second")] == [1, 1, 1]
+    assert statuses["Manual"]["error"]
+    assert [json.loads(line)["company"] for line in capsys.readouterr().out.splitlines()] == [
+        "First", "Other", "Second",
+    ]
+
+
+def test_rate_limit_skips_rest_of_shared_host(tmp_path, monkeypatch):
+    config = tmp_path / "companies.json"
+    config.write_text(json.dumps({"companies": [
+        {"name": "Limited", "type": "lever", "slug": "limited"},
+        {"name": "Same host", "type": "lever", "slug": "same"},
+        {"name": "Separate host", "type": "greenhouse", "slug": "separate"},
+    ]}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    requests = []
+
+    def urlopen(request, **_):
+        url = request.full_url
+        requests.append(url)
+        if "limited" in url:
+            raise HTTPError(url, 429, "Too Many Requests", {}, io.BytesIO())
+        if "greenhouse" in url:
+            response = io.BytesIO(b'{"jobs": []}')
+            response.status = 200
+            return response
+        pytest.fail(f"Unexpected request to {url}")
+
+    monkeypatch.setattr(collector.urllib.request, "urlopen", urlopen)
+    statuses = collector.collect(7, workers=4)
+
+    assert "HTTP 429" in statuses["Limited"]["error"]
+    assert statuses["Same host"]["error"].startswith("skipped")
+    assert statuses["Separate host"]["error"] is None
+    assert len(requests) == 2

@@ -6,7 +6,7 @@ ats_config.json next to this file, so titles, posting dates and apply links are
 the company's own. Standard library only.
 
 Usage
-  python3 collector.py [--days 2] [--company NAME] [--status status.json]
+  python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1]
       Prints one JSON line per role in Mumbai MMR, Pune, Gurugram/Noida or Bengaluru whose title fits
       Meet's areas and that was posted in the last N days (by the company's date).
   python3 collector.py check FILE
@@ -31,6 +31,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "ats_config.json")
@@ -66,7 +67,7 @@ class Blocked(Exception):
 
 # ---------------------------------------------------------------- helpers
 def http(url, body=None, accept="application/json", headers=None, timeout=40):
-    """GET (or POST JSON) and return (status, text). Never retries a 429."""
+    """GET (or POST JSON) and return (status, text), stopping on rate limits."""
     h = {"User-Agent": UA, "Accept": accept}
     if body is not None:
         h["Content-Type"] = "application/json"
@@ -77,13 +78,14 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "ignore")
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "ignore")
+        with e:
+            if e.code == 429:
+                raise Blocked(f"HTTP 429 (challenge/rate limit) from {urllib.parse.urlparse(e.url).netloc}") from e
+            return e.code, e.read().decode("utf-8", "ignore")
 
 
 def get_json(url, body=None, **kw):
     status, text = http(url, body, **kw)
-    if status == 429:
-        raise Blocked(f"HTTP 429 (challenge/rate limit) from {urllib.parse.urlparse(url).netloc}")
     if status != 200:
         raise RuntimeError(f"HTTP {status} from {url[:120]}")
     return json.loads(text)
@@ -187,8 +189,6 @@ def workday(c):
 
 def workday_detail(base, path):
     status, text = http(f"{base}{path}")
-    if status == 429:
-        raise Blocked("HTTP 429 from Workday")
     if status in (404, 410):
         return {"open": False, "descriptionText": "", "postedDate": None}
     if status != 200:
@@ -273,8 +273,6 @@ def eightfold(c):
 
 def eightfold_detail(host, domain, pid):
     status, text = http(f"https://{host}/api/pcsx/position_details?position_id={pid}&domain={domain}&hl=en")
-    if status == 429:
-        raise Blocked("HTTP 429 from Eightfold")
     d = json.loads(text).get("data") if status == 200 else None
     if not d:
         return {"open": False, "descriptionText": "", "postedDate": None}
@@ -481,8 +479,6 @@ def bofa(c):
 
 def jsonld_detail(url):
     status, page = http(url, accept="text/html")
-    if status == 429:
-        raise Blocked("HTTP 429")
     if status != 200:
         return {"open": False, "descriptionText": "", "postedDate": None}
     jp = jsonld_posting(page) or {}
@@ -495,54 +491,88 @@ ADAPTERS = {"workday": workday, "oracle": oracle, "eightfold": eightfold, "smart
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa}
 
+# These adapters use a shared URL regardless of the company slug.
+SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",
+                "greenhouse": "boards-api.greenhouse.io", "amazon": "www.amazon.jobs"}
+
 
 # ---------------------------------------------------------------- collect
-def collect(days, only=None, status_path=None):
-    cfg = json.load(open(CONFIG))
-    cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
-    status = {}
-    for c in cfg["companies"]:
-        if only and c["name"].lower() != only.lower():
+def collect_company(c, cutoff, status, roles):
+    for stub in ADAPTERS[c["type"]](c):
+        status["listed"] += 1
+        if not location_ok(stub["location"]):
             continue
-        fn = ADAPTERS.get(c.get("type"))
-        st = status[c["name"]] = {"type": c.get("type"), "listed": 0, "in_cities": 0, "kept": 0, "error": None}
-        if not fn:
-            st["error"] = c.get("reason") or "no machine-readable listing configured"
+        status["in_cities"] += 1
+        if not title_ok(stub["title"]) or (stub["postedDate"] and stub["postedDate"] < cutoff):
             continue
         try:
-            for stub in fn(c):
-                st["listed"] += 1
-                if not location_ok(stub["location"]):
-                    continue
-                st["in_cities"] += 1
-                if not title_ok(stub["title"]) or (stub["postedDate"] and stub["postedDate"] < cutoff):
-                    continue
+            det = stub["detail"]()
+        except Blocked:
+            raise
+        except Exception as e:  # one bad detail page should not stop the company
+            log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
+            continue
+        posted = det.get("postedDate") or stub["postedDate"]
+        if not det.get("open", True) or not posted or posted < cutoff:
+            continue
+        location = det.get("location") or stub["location"]
+        status["kept"] += 1
+        roles.append({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
+                      "location": location, "city": city_of(location), "postedDate": posted,
+                      "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
+                      "descriptionText": det.get("descriptionText", ""), "source": c["type"]})
+        time.sleep(PAUSE / 2)
+
+
+def collect(days, only=None, status_path=None, workers=1):
+    if workers < 1:
+        raise ValueError("workers must be at least 1")
+    with open(CONFIG, encoding="utf-8") as f:
+        companies = json.load(f)["companies"]
+    cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    status, roles, hosts = {}, {}, {}
+    for c in companies:
+        name, kind = c["name"], c.get("type")
+        if only and name.lower() != only.lower():
+            continue
+        status[name] = {"type": kind, "listed": 0, "in_cities": 0, "kept": 0, "error": None}
+        if kind in ADAPTERS:
+            host = SHARED_HOSTS.get(kind) or c.get("host") or kind
+            hosts.setdefault(host.lower().rstrip("."), []).append(c)
+            roles[name] = []
+        else:
+            status[name]["error"] = c.get("reason") or "no machine-readable listing configured"
+
+    def collect_host(group):
+        blocked = None
+        for index, c in enumerate(group):
+            name = c["name"]
+            st = status[name]
+            started = time.monotonic()
+            if blocked is None:
+                if index:
+                    time.sleep(PAUSE)
                 try:
-                    det = stub["detail"]()
-                except Blocked:
-                    raise
-                except Exception as e:  # one bad detail page should not stop the company
-                    log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
-                    continue
-                posted = det.get("postedDate") or stub["postedDate"]
-                if not det.get("open", True) or not posted or posted < cutoff:
-                    continue
-                st["kept"] += 1
-                print(json.dumps({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
-                                  "location": det.get("location") or stub["location"],
-                                  "city": city_of(det.get("location") or stub["location"]), "postedDate": posted,
-                                  "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
-                                  "descriptionText": det.get("descriptionText", ""), "source": c["type"]},
-                                 ensure_ascii=False), flush=True)
-                time.sleep(PAUSE / 2)
-        except Blocked as e:
-            st["error"] = f"blocked: {e}"
-        except Exception as e:
-            st["error"] = f"{type(e).__name__}: {e}"
-        log(f"{c['name']}: {st}")
+                    collect_company(c, cutoff, st, roles[name])
+                except Blocked as e:
+                    blocked = st["error"] = f"blocked: {e}"
+                except Exception as e:
+                    st["error"] = f"{type(e).__name__}: {e}"
+            else:
+                st["error"] = f"skipped after host was {blocked}"
+            log(f"{name} ({time.monotonic() - started:.1f}s): {st}")
+
+    started = time.monotonic()
+    log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(collect_host, hosts.values()))
+    for company_roles in roles.values():
+        for role in company_roles:
+            print(json.dumps(role, ensure_ascii=False), flush=True)
     if status_path:
-        with open(status_path, "w") as f:
+        with open(status_path, "w", encoding="utf-8") as f:
             json.dump(status, f, indent=1)
+    log(f"Finished checking career sites in {time.monotonic() - started:.1f}s")
     return status
 
 
@@ -579,8 +609,6 @@ def check_one(link):
             status, _ = http(f"https://api.lever.co/v0/postings/{slug}/{pid}")
             return status == 200, f"HTTP {status}"
         status, page = http(link, accept="text/html")
-        if status == 429:
-            return None, "blocked (HTTP 429)"
         if status in (404, 410):
             return False, f"HTTP {status}"
         if status != 200:
@@ -616,7 +644,8 @@ def main(argv):
     days = int(argv[argv.index("--days") + 1]) if "--days" in argv else 2
     only = argv[argv.index("--company") + 1] if "--company" in argv else None
     status_path = argv[argv.index("--status") + 1] if "--status" in argv else None
-    collect(days, only, status_path)
+    workers = int(argv[argv.index("--workers") + 1]) if "--workers" in argv else 1
+    collect(days, only, status_path, workers)
 
 
 if __name__ == "__main__":

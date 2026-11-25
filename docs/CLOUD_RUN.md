@@ -57,6 +57,9 @@ In **Cloud Run → Jobs → Deploy container**, paste the collector image URL pr
 select the printed `job-copilot-collector` service account, and set the task timeout to 2700 seconds and retries
 to 0. Leave the container command and arguments blank to use the image defaults. The collector checks the past
 seven days by default. You can set `FEED_DAYS` to a larger number for an initial backfill.
+The job checks up to four career hosts at a time by default. Set `FEED_WORKERS` to adjust concurrency. Companies
+on the same host are checked in sequence, and the collector skips the rest of that host for the run if it returns
+HTTP 429. The execution logs show the duration of each company check and of the full collection.
 
 Click **Create**, then **Execute**. After the execution succeeds, reload the dashboard and check **Last refreshed**.
 The collector merges the new results with the current feed in the bucket.
@@ -70,6 +73,14 @@ On the Cloud Run job's **Triggers** tab, choose **Add Scheduler Trigger**. Name 
 `0 * * * *` for hourly or `0 */2 * * *` for every two hours. Select your time zone and the printed
 `job-copilot-scheduler` service account, then create the trigger. Confirm an execution appears in the job's
 history after the first scheduled time. [Schedule Cloud Run jobs](https://cloud.google.com/run/docs/execute/jobs-on-schedule)
+
+For later collector updates, rerun `scripts/prepare_feed_job.sh` to build the new image. Update the existing job
+with the image URL printed by the script. The schedule targets the same job name.
+
+```bash
+gcloud run jobs update job-ai-feed-refresh --project "$PROJECT_ID" --region "$REGION" \
+  --image "$REGION-docker.pkg.dev/$PROJECT_ID/job-ai-copilot/feed-collector:latest"
+```
 
 ## 4. Roll out code updates
 
