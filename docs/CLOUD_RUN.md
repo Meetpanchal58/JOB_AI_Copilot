@@ -69,5 +69,12 @@ and the feed mount.
 - Keep minimum instances at the default of zero initially. If cold starts are noticeable, you can
   set one minimum instance in Cloud Run. That incurs idle cost.
 
+If the first `gcloud builds submit` says the caller lacks permission to use the project, rerun the
+setup script from the latest checkout. It creates the Google-managed Cloud Build service agent and
+grants that identity `roles/cloudbuild.serviceAgent`. IAM changes may take a few minutes to take
+effect. If the service agent already has the role and the error persists, have the project admin
+verify that your Cloud Shell account has `serviceusage.services.use`.
+[Cloud Build troubleshooting](https://docs.cloud.google.com/build/docs/troubleshooting#build_submit_failure_due_to_missing_service_agent_permissions)
+
 The hosted dashboard needs no OpenAI key. Keep keys in your local keyring or gitignored `.env` for the local
 Auto Apply app.

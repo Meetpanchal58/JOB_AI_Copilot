@@ -23,6 +23,16 @@ source_bucket="${project}-job-ai-build"
 gcloud services enable artifactregistry.googleapis.com cloudbuild.googleapis.com cloudresourcemanager.googleapis.com \
   iap.googleapis.com iam.googleapis.com logging.googleapis.com run.googleapis.com storage.googleapis.com --project "$project"
 
+project_number=$(gcloud projects describe "$project" --format 'value(projectNumber)')
+if [[ ! "$project_number" =~ ^[0-9]+$ ]]; then
+  printf 'Could not resolve the GCP project number for %s.\n' "$project" >&2
+  exit 1
+fi
+gcloud beta services identity create --service cloudbuild.googleapis.com --project "$project" --quiet
+gcloud projects add-iam-policy-binding "$project" \
+  --member "serviceAccount:service-${project_number}@gcp-sa-cloudbuild.iam.gserviceaccount.com" \
+  --role roles/cloudbuild.serviceAgent --condition=None
+
 for account in "$runtime" "$builder"; do
   if ! gcloud iam service-accounts describe "$account" --project "$project" >/dev/null 2>&1; then
     gcloud iam service-accounts create "${account%%@*}" --project "$project"
