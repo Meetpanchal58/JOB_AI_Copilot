@@ -76,5 +76,9 @@ effect. If the service agent already has the role and the error persists, have t
 verify that your Cloud Shell account has `serviceusage.services.use`.
 [Cloud Build troubleshooting](https://docs.cloud.google.com/build/docs/troubleshooting#build_submit_failure_due_to_missing_service_agent_permissions)
 
+If a build reports only that a step failed, open that build in **Cloud Build → History** and expand
+the failed step. This pipeline sends the step output to Cloud Logging.
+[View Cloud Build logs](https://docs.cloud.google.com/build/docs/securing-builds/store-manage-build-logs#view-cloud-build)
+
 The hosted dashboard needs no OpenAI key. Keep keys in your local keyring or gitignored `.env` for the local
 Auto Apply app.
