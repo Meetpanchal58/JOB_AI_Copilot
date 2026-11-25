@@ -18,3 +18,13 @@ backend/services/**
 !web/
 web/**
 !web/index.html
+!collector/
+collector/**
+!collector/Dockerfile
+!collector/ats_config.json
+!collector/collector.py
+!collector/requirements.txt
+!tools/
+tools/**
+!tools/build_feed_json.py
+!tools/refresh_cloud_feed.py

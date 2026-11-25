@@ -1,0 +1,13 @@
+substitutions:
+  _REGION: us-central1
+  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/job-ai-copilot/feed-collector:latest
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "--platform", "linux/amd64", "--file", "collector/Dockerfile", "--tag", "${_IMAGE}", "."]
+
+images: ["${_IMAGE}"]
+timeout: 900s
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY

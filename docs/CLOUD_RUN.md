@@ -43,6 +43,34 @@ gcloud storage cp web/data/jobs.json web/data/meta.json "gs://${PROJECT_ID}-job-
 Upload these two feed files only. The dashboard loads them from the mounted bucket, so feed refreshes
 do not require a new build. Cloud Storage mount caching can delay a refresh briefly.
 
+### Schedule feed refreshes
+
+From your checkout in Cloud Shell, build the collector image and create its service accounts.
+
+```bash
+bash scripts/prepare_feed_job.sh "$PROJECT_ID" "$REGION"
+```
+
+In **Cloud Run → Jobs → Deploy container**, paste the collector image URL printed by the script. Name the job
+`job-ai-feed-refresh`, select the same region as the dashboard, and set the number of tasks to 1. Under
+**Containers, Networking, Security**, set `FEED_BUCKET` to `${PROJECT_ID}-job-ai-feed` (the bucket name only),
+select the printed `job-copilot-collector` service account, and set the task timeout to 2700 seconds and retries
+to 0. Leave the container command and arguments blank to use the image defaults. The collector checks the past
+seven days by default. You can set `FEED_DAYS` to a larger number for an initial backfill.
+
+Click **Create**, then **Execute**. After the execution succeeds, reload the dashboard and check **Last refreshed**.
+The collector merges the new results with the current feed in the bucket.
+
+```bash
+gcloud run jobs add-iam-policy-binding job-ai-feed-refresh --project "$PROJECT_ID" --region "$REGION" \
+  --member "serviceAccount:job-copilot-scheduler@$PROJECT_ID.iam.gserviceaccount.com" --role roles/run.invoker
+```
+
+On the Cloud Run job's **Triggers** tab, choose **Add Scheduler Trigger**. Name it `job-ai-feed-hourly` and use
+`0 * * * *` for hourly or `0 */2 * * *` for every two hours. Select your time zone and the printed
+`job-copilot-scheduler` service account, then create the trigger. Confirm an execution appears in the job's
+history after the first scheduled time. [Schedule Cloud Run jobs](https://cloud.google.com/run/docs/execute/jobs-on-schedule)
+
 ## 4. Roll out code updates
 
 For a manual release from the repo, run:

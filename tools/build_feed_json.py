@@ -20,11 +20,11 @@ def key(j):
     return f"{j.get('company','')}|{j.get('reqId') or j.get('applyLink','')}".lower()
 
 
-def main(path):
+def main(path, out=OUT):
     raw = open(path).read().strip()
     run = json.loads(raw) if raw.startswith("[") else [json.loads(l) for l in raw.splitlines() if l.strip()]
-    os.makedirs(OUT, exist_ok=True)
-    jobs_path = os.path.join(OUT, "jobs.json")
+    os.makedirs(out, exist_ok=True)
+    jobs_path = os.path.join(out, "jobs.json")
     old = {j["id"]: j for j in json.load(open(jobs_path))} if os.path.exists(jobs_path) else {}
     today = dt.date.today().isoformat()
     new = 0
@@ -39,7 +39,7 @@ def main(path):
               open(jobs_path, "w"), indent=1, ensure_ascii=False)
     now = dt.datetime.now()
     json.dump({"ranAt": now.isoformat(timespec="seconds"), "ranAtLocal": now.strftime("%d %b %Y, %I:%M %p"),
-               "newCount": new}, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
+               "newCount": new}, open(os.path.join(out, "meta.json"), "w"), indent=1)
     print(f"{len(old)} roles in feed, {new} new", file=sys.stderr)
 
 
