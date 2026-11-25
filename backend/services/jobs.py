@@ -36,6 +36,15 @@ def all_jobs() -> list[dict[str, Any]]:
     return _load_jobs(str(p), _mtime(p))
 
 
+def feed_metadata() -> dict[str, Any]:
+    path = get_settings().path(get_settings().jobs_file).with_name("meta.json")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def get_job(job_id: str) -> dict[str, Any] | None:
     return next((j for j in all_jobs() if j.get("id") == job_id), None)
 

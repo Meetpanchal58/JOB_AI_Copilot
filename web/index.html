@@ -1,8 +1,10 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Role Feed</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<!-- local-only -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<!-- /local-only -->
 <style>
 /* Layout: a header, then two columns on wide screens: the dated role feed (left) and a sticky
    resume-tailoring panel (right). On phones the panel stacks under the feed. */
@@ -26,6 +28,10 @@
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
 .wrap{max-width:1280px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start}
+.hosted-only{display:none}
+[data-hosted-feed] .hosted-only{display:block}
+[data-hosted-feed] .local-only,[data-hosted-feed] #panel{display:none}
+[data-hosted-feed] .layout{grid-template-columns:minmax(0,1fr)}
 header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.01em;margin:0;text-wrap:balance}
 .sub{color:var(--muted);margin:6px 0 0;max-width:72ch}
 .runline{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px;color:var(--muted)}
@@ -102,12 +108,15 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
 @media (max-width:520px){.row{grid-template-columns:1fr}.age{flex-direction:row;align-items:center}}
 @media (prefers-reduced-motion:no-preference){.row{transition:background .15s}}
 </style>
+<!-- local-only -->
 <link rel="stylesheet" href="assets/auto_apply.css">
+<!-- /local-only -->
 
 <div class="wrap">
   <header>
     <h1>Fresh analytics roles</h1>
-    <p class="sub">Live openings in Mumbai (incl. Navi Mumbai and Thane), Pune, Gurugram/Noida and Bengaluru at the 98 companies on your final list, read straight from each company's own careers portal. Your 15 target companies are badged. Under 5 years' experience, tagged by the specialty areas in your playbook, newest first. Open any role's job description, or tailor your resume to it and download the PDF from the panel on the right.</p>
+    <p class="sub">Live openings in Mumbai (incl. Navi Mumbai and Thane), Pune, Gurugram/Noida and Bengaluru at the 98 companies on your final list, read straight from each company's own careers portal. Your 15 target companies are badged. Under 5 years' experience, tagged by the specialty areas in your playbook, newest first. <span class="local-only">Open any role's job description, or tailor your resume to it and download the PDF from the panel on the right.</span></p>
+    <p class="sub hosted-only">Browse jobs here. Open your local app for resume tailoring, Auto Apply, and application tracking.</p>
     <div class="runline" id="runline"><span>Loading the latest run…</span></div>
   </header>
 
@@ -212,12 +221,15 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
 </div>
 
 <script type="application/json" id="base-data">{}</script>
+<!-- local-only -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<!-- /local-only -->
 <script>
+const hostedFeed = document.documentElement.hasAttribute("data-hosted-feed");
 const AREAS = [
   ["exp","Experimentation & causal","Ch. 24–27"],
   ["mkt","Attribution & MMM","Ch. 28–29"],
@@ -322,15 +334,17 @@ function row(j){
   const box=el("div","jd",jdText); box.id="jd-"+j.id; box.hidden=!openJD.has(j.id); jdBtn.setAttribute("aria-controls",box.id);
   jdBtn.onclick=()=>{ const o=!openJD.has(j.id); o?openJD.add(j.id):openJD.delete(j.id); box.hidden=!o; jdBtn.setAttribute("aria-expanded",o?"true":"false"); jdBtn.textContent=o?"Hide job description":"Job description"; };
   act.appendChild(jdBtn);
-  const tBtn=el("button","ghost", pickedJob===j.id?"Selected for tailoring":"Tailor resume"); tBtn.disabled=!jdText;
-  tBtn.onclick=()=>pickJob(j.id);
-  act.appendChild(tBtn);
-  if(window.AutoApply && window.AutoApply.decorateRow) window.AutoApply.decorateRow(j, act);  // local backend only
+  if(!hostedFeed){
+    const tBtn=el("button","ghost", pickedJob===j.id?"Selected for tailoring":"Tailor resume"); tBtn.disabled=!jdText;
+    tBtn.onclick=()=>pickJob(j.id);
+    act.appendChild(tBtn);
+    if(window.AutoApply && window.AutoApply.decorateRow) window.AutoApply.decorateRow(j, act);
+  }
   m.appendChild(act); m.appendChild(box); r.appendChild(m); return r;
 }
 function renderRun(){
   const box=$("runline"); box.textContent="";
-  if(!meta){ box.appendChild(el("span",null,"No run saved yet.")); return; }
+  if(!meta){ box.appendChild(el("span",null,hostedFeed && !jobs.length ? "No feed uploaded yet. Upload the output of your local collector." : "No run saved yet.")); return; }
   const s1=el("span"); s1.append("Last refreshed "); s1.appendChild(el("b","mono",str(meta.ranAtLocal)||str(meta.ranAt))); box.appendChild(s1);
   if(typeof meta.newCount==="number"){ const s2=el("span"); s2.append("New this run "); s2.appendChild(el("b","mono",String(meta.newCount))); box.appendChild(s2); }
   if(str(meta.note)) box.appendChild(el("span",null,str(meta.note)));
@@ -348,6 +362,7 @@ function pickJob(id){
 }
 function resumeKey(){ return resume? (resume.text.length+":"+resume.text.slice(0,40)) : ""; }
 function renderPanel(){
+  if(hostedFeed) return;
   const p=$("picked"); p.textContent="";
   const j=job();
   if(j){ p.appendChild(el("b",null,str(j.title))); p.appendChild(el("span","hint",str(j.company))); }
@@ -725,13 +740,15 @@ async function loadBuiltIn(){
   return null;
 }
 function useBuiltIn(){ if(!builtIn){ setStatus("No base resume found. Copy config/base_resume.example.json to config/base_resume.json and fill it in.", true); return false; } setResume(flatten(builtIn),"your base resume ("+(str(builtIn.source).split(" (")[0]||"config")+")",false,builtIn); return true; }
-let usedLocal=false;
-try{ const d=JSON.parse(localStorage.getItem("base-resume2")||"null"); if(d && typeof d.text==="string" && d.custom) usedLocal=setResume(d.text,d.name,false,d.data); }catch(e){}
-loadBuiltIn().then(d=>{ builtIn=d; if(!usedLocal) useBuiltIn(); });
-$("back-base").onclick=()=>{ try{ localStorage.removeItem("base-resume2"); }catch(e){} useBuiltIn(); $("other").open=false; };
+if(!hostedFeed){
+  let usedLocal=false;
+  try{ const d=JSON.parse(localStorage.getItem("base-resume2")||"null"); if(d && typeof d.text==="string" && d.custom) usedLocal=setResume(d.text,d.name,false,d.data); }catch(e){}
+  loadBuiltIn().then(d=>{ builtIn=d; if(!usedLocal) useBuiltIn(); });
+  $("back-base").onclick=()=>{ try{ localStorage.removeItem("base-resume2"); }catch(e){} useBuiltIn(); $("other").open=false; };
+}
 (async()=>{
   const timer=setTimeout(()=>{ if(!jobs.length) $("runline").textContent="Still waiting for the saved roles. Reload the page if this stays."; },10000);
-  const use = n => window.claude?.use ? window.claude.use(n) : Promise.resolve(null);
+  const use = n => !hostedFeed && window.claude?.use ? window.claude.use(n) : Promise.resolve(null);
   const [dbNs, userNs, sampleNs, fNs, dNs] = await Promise.all([use("db"), use("user"), use("sample"), use("files"), use("downloads")]);
   sample=sampleNs; sampleState="done"; db=dbNs; filesNs=fNs; downloadsNs=dNs; $("proj").hidden=!fNs;
   if(userNs){ try{ uid=await userNs.id(); }catch(e){} }
@@ -743,19 +760,24 @@ $("back-base").onclick=()=>{ try{ localStorage.removeItem("base-resume2"); }catc
       // With the local backend the feed comes from the API (same data as data/jobs.json); otherwise the static file.
       let r=null, base="data/";
       try{ r=await fetch("api/feed/jobs",{cache:"no-store"}); if(r.ok) base="api/feed/"; else r=null; }catch(e){ r=null; }
-      if(!r){ r=await fetch("data/jobs.json",{cache:"no-store"}); if(!r.ok) throw 0; }
+      if(!r){
+        if(hostedFeed) throw new Error("Hosted feed unavailable");
+        r=await fetch("data/jobs.json",{cache:"no-store"}); if(!r.ok) throw 0;
+      }
       const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>({id:str(j.id)||("job"+i),...j}));
       try{ const m=await fetch(base==="data/"?"data/meta.json":"api/feed/meta",{cache:"no-store"}); meta=m.ok?await m.json():null; if(meta&&!Object.keys(meta).length) meta=null; }catch(e){}
       render(); renderPanel(); renderRun();
-    }catch(e){ $("runline").textContent="No roles found. Run the collector and tools/build_feed_json.py to create data/jobs.json."; }
+    }catch(e){ $("runline").textContent=hostedFeed ? "The job feed is temporarily unavailable. Try refreshing." : "No roles found. Run the collector and tools/build_feed_json.py to create data/jobs.json."; }
     return;
   }
   db.collection("jobs").onSnapshot(snap=>{ clearTimeout(timer); jobs=snap.docs.map(d=>({id:d.id,...d.data()})); render(); renderPanel(); }, e=>{ clearTimeout(timer); $("runline").textContent="Couldn't load roles ("+e.code+"). Reload to try again."; });
   db.doc("meta/lastRun").onSnapshot(s=>{ meta=s.exists?s.data():null; renderRun(); }, ()=>{});
 })();
 </script>
+<!-- local-only -->
 <script src="assets/auto_apply.js"></script>
 <script src="assets/application_tracker.js"></script>
 <script src="assets/profile_settings.js"></script>
+<!-- /local-only -->
 
 </body></html>

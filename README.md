@@ -117,6 +117,7 @@ to use your installed Chrome.
 
 ## Documentation
 
+- [docs/CLOUD_RUN.md](docs/CLOUD_RUN.md): deploy the private, read-only job dashboard on GCP Cloud Run.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, workflow graph, data model, API.
 - [docs/SECURITY.md](docs/SECURITY.md): approval enforcement, declarations, URL policy, LLM safety, privacy.
 - [docs/ATS_COMPATIBILITY.md](docs/ATS_COMPATIBILITY.md): what is supported, mock-tested and live-tested.

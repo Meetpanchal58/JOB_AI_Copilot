@@ -1,0 +1,73 @@
+# Deploy the job dashboard to GCP Cloud Run
+
+The hosted dashboard displays the job feed and links to employers. Run the existing local app for resume
+tailoring, Auto Apply and the application tracker. The dashboard image contains no private data, browser,
+database or LLM client.
+
+## 1. Set up the service
+
+In a billing-enabled project, open [Google Cloud Shell](https://shell.cloud.google.com/). From your checkout
+of this repository, run the following as a user with permission to enable APIs, provision resources, manage
+their IAM policies and deploy Cloud Run services. If Cloud Shell needs to clone the private repo, sign in with
+the GitHub account that can read it.
+
+```bash
+export PROJECT_ID=your-gcp-project-id
+export REGION=us-central1
+bash scripts/setup_cloud_run.sh "$PROJECT_ID" "$REGION"
+```
+
+The script creates a `job-ai-copilot` service, an Artifact Registry repository, separate build and runtime
+service accounts, a private feed bucket and a private Cloud Build staging bucket. It builds the first image
+and mounts the feed bucket read-only. The service requires authentication.
+
+## 2. Give yourself browser access
+
+In the GCP Console, open **Cloud Run → job-ai-copilot → Security**. Select **Require authentication → Identity-Aware Proxy (IAP)** and save.
+Give your Google account **IAP-secured Web App User** access to this service. For a personal project outside a
+Google Cloud organization, follow the console's one-time custom OAuth client setup for IAP. Open the URL
+printed by the setup script and sign in. [Cloud Run IAP setup](https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run)
+
+## 3. Upload and refresh the feed
+
+From a checkout with your generated `web/data/jobs.json` and `web/data/meta.json`, run the upload command below.
+If you need to create or refresh the files first, run the collector and feed builder. Use a GCP identity with
+permission to upload and replace objects in the feed bucket.
+
+```bash
+python3 collector/collector.py --days 7 > /tmp/job-ai-roles.jsonl
+python3 tools/build_feed_json.py /tmp/job-ai-roles.jsonl
+gcloud storage cp web/data/jobs.json web/data/meta.json "gs://${PROJECT_ID}-job-ai-feed/" --project "$PROJECT_ID"
+```
+
+Upload these two feed files only. The dashboard loads them from the mounted bucket, so feed refreshes
+do not require a new build. Cloud Storage mount caching can delay a refresh briefly.
+
+## 4. Roll out code updates
+
+For a manual release from the repo, run:
+
+```bash
+gcloud builds submit . --project "$PROJECT_ID" --region "$REGION" \
+  --config cloudbuild.yaml \
+  --service-account "projects/$PROJECT_ID/serviceAccounts/job-copilot-build@$PROJECT_ID.iam.gserviceaccount.com" \
+  --gcs-source-staging-dir "gs://${PROJECT_ID}-job-ai-build/source" \
+  --substitutions "_REGION=$REGION"
+```
+
+For automatic releases, connect the private GitHub repository in **Cloud Build → Triggers**. Create a
+push-to-`main` trigger for `cloudbuild.yaml` using the `job-copilot-build` service account and set `_REGION`
+to the Cloud Run service region. Cloud Build updates only the image on the existing service, preserving IAP
+and the feed mount.
+
+## Checks after deployment
+
+- Open the URL and confirm it prompts you to sign in, then displays the feed. Open `/healthz` at the same URL
+  to verify the service is responding.
+- If the page opens but has no jobs, check that both JSON files are present at the root of the feed bucket.
+- If opening the URL returns 403, verify IAP is enabled and the signed-in Google account has access.
+- Keep minimum instances at the default of zero initially. If cold starts are noticeable, you can
+  set one minimum instance in Cloud Run. That incurs idle cost.
+
+The hosted dashboard needs no OpenAI key. Keep keys in your local keyring or gitignored `.env` for the local
+Auto Apply app.

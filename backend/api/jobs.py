@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import APIRouter
 
 from backend.database import repositories as repo
-from backend.services.jobs import all_jobs, ats_distribution, ats_hint
+from backend.services.jobs import all_jobs, ats_distribution, ats_hint, feed_metadata
 
 router = APIRouter(prefix="/api", tags=["jobs"])
 
@@ -38,15 +38,7 @@ def feed_jobs() -> list[dict[str, Any]]:
 
 @router.get("/feed/meta")
 def feed_meta() -> dict[str, Any]:
-    import json
-
-    from backend.config import get_settings
-
-    p = get_settings().path(get_settings().jobs_file).with_name("meta.json")
-    try:
-        return json.loads(p.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    return feed_metadata()
 
 
 @router.get("/ats-distribution")

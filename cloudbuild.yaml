@@ -1,0 +1,42 @@
+substitutions:
+  _REGION: us-central1
+  _SERVICE: job-ai-copilot
+  _REPOSITORY: job-ai-copilot
+  _DEPLOY: 'true'
+  _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/dashboard:${BUILD_ID}
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "--platform", "linux/amd64", "--tag", "${_IMAGE}", "."]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "${_IMAGE}"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: sh
+    env:
+      - "DEPLOY=${_DEPLOY}"
+      - "SERVICE=${_SERVICE}"
+      - "REGION=${_REGION}"
+      - "DEPLOY_PROJECT=${PROJECT_ID}"
+      - "DASHBOARD_IMAGE=${_IMAGE}"
+    args:
+      - -eu
+      - -c
+      - |
+        case "$$DEPLOY" in
+          true)
+            gcloud run services update "$$SERVICE" --project "$$DEPLOY_PROJECT" \
+              --region "$$REGION" --image "$$DASHBOARD_IMAGE" --quiet
+            ;;
+          false) printf '%s\n' 'Image built for initial Cloud Run setup.' ;;
+          *) printf '%s\n' '_DEPLOY must be true or false.' >&2; exit 2 ;;
+        esac
+
+timeout: 900s
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
