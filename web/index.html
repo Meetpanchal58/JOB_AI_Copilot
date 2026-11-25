@@ -1,0 +1,761 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Role Feed</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a header, then two columns on wide screens: the dated role feed (left) and a sticky
+   resume-tailoring panel (right). On phones the panel stacks under the feed. */
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --ink:#14213a; --muted:#5b6780; --line:#dde3ec;
+  --accent:#1f4fd1; --accent-soft:#e6edfd; --fresh:#0b7a5c; --fresh-soft:#dcf3ea;
+  --warn:#9a5b00; --warn-soft:#fbefd9; --closed:#8a93a6; --bad:#b4232c; --bad-soft:#fbe3e4;
+  --display:"Manrope",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1420; --surface:#161e2e; --ink:#e7ecf5; --muted:#9aa6bd; --line:#27324a;
+  --accent:#7ea2ff; --accent-soft:#1d2a4a; --fresh:#4fd1a5; --fresh-soft:#123a30;
+  --warn:#f0b75e; --warn-soft:#3a2c12; --closed:#69738a; --bad:#ff8a8f; --bad-soft:#3d1a1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1420; --surface:#161e2e; --ink:#e7ecf5; --muted:#9aa6bd; --line:#27324a;
+  --accent:#7ea2ff; --accent-soft:#1d2a4a; --fresh:#4fd1a5; --fresh-soft:#123a30;
+  --warn:#f0b75e; --warn-soft:#3a2c12; --closed:#69738a; --bad:#ff8a8f; --bad-soft:#3d1a1d; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start}
+header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:6px 0 0;max-width:72ch}
+.runline{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px;color:var(--muted)}
+.runline b{color:var(--ink);font-weight:600}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 10px;margin-top:18px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:999px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .n{font-family:var(--mono);margin-left:6px;opacity:.75}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:500 12px var(--body);border:1px dashed var(--line);background:transparent;color:var(--muted);padding:4px 10px;border-radius:6px;cursor:pointer}
+.chip[aria-pressed="true"]{border-style:solid;border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.feed{display:flex;flex-direction:column;margin-top:8px}
+.row{display:grid;grid-template-columns:76px 1fr;gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line)}
+.row.is-picked{background:linear-gradient(90deg,var(--accent-soft),transparent 70%)}
+.age{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:2px;padding-left:4px}
+.age .d{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.pill{font:600 11px var(--body);letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:4px}
+.pill.fresh{background:var(--fresh-soft);color:var(--fresh)}
+.pill.check{background:var(--warn-soft);color:var(--warn)}
+.pill.closed{background:var(--line);color:var(--closed)}
+.main{min-width:0;display:flex;flex-direction:column;gap:6px}
+.co{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tgt{font:600 10px var(--body);letter-spacing:.05em;padding:1px 6px;border-radius:4px;border:1px solid var(--accent);color:var(--accent);vertical-align:1px}
+.title{font-family:var(--display);font-weight:700;font-size:1.08rem;line-height:1.3;margin:0;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}
+.meta span b{color:var(--ink);font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:4px;background:var(--accent-soft);color:var(--accent)}
+.why{margin:2px 0 0;max-width:68ch}
+.gaps{margin:0;font-size:13px;color:var(--muted);max-width:68ch}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 10px;margin-top:4px}
+.apply{display:inline-block;font:600 13px var(--body);text-decoration:none;background:var(--accent);color:var(--surface);padding:7px 14px;border-radius:6px}
+.row.is-closed .apply{background:var(--line);color:var(--muted)}
+.ghost{font:600 13px var(--body);background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:6px 12px;border-radius:6px;cursor:pointer}
+.ghost[aria-expanded="true"]{border-color:var(--ink)}
+.ghost:disabled{opacity:.5;cursor:not-allowed}
+.src{font-size:12px;color:var(--muted)}
+.jd{margin-top:6px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;max-height:460px;overflow:auto;white-space:pre-wrap;font-size:14px;line-height:1.55;max-width:72ch}
+.empty{padding:40px 0;color:var(--muted);max-width:56ch}
+.empty b{color:var(--ink)}
+footer{margin-top:28px;font-size:13px;color:var(--muted);max-width:72ch}
+
+/* Resume panel */
+.panel{position:sticky;top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow:auto}
+.panel h2{font-family:var(--display);font-weight:800;font-size:1.15rem;margin:0}
+.panel h3{font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.panel p{margin:0}
+.hint{font-size:13px;color:var(--muted)}
+.drop{border:1.5px dashed var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.filebtn{font:600 13px var(--body);background:var(--accent);color:var(--surface);border:0;padding:8px 14px;border-radius:6px;cursor:pointer;align-self:flex-start}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.status{font-size:13px;color:var(--muted)}
+.status.err{color:var(--bad)}
+.status.ok{color:var(--fresh)}
+textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
+.picked{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+.picked b{display:block;font-family:var(--display)}
+.primary{font:600 14px var(--body);background:var(--ink);color:var(--bg);border:0;padding:9px 14px;border-radius:6px;cursor:pointer;width:100%}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.kw{display:flex;flex-wrap:wrap;gap:6px}
+.kwb{font:500 13px var(--body);border-radius:6px;padding:4px 9px;cursor:pointer;border:1px solid transparent}
+.kwb.add{background:var(--fresh-soft);color:var(--fresh)}
+.kwb.rem{background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+.kwb[aria-pressed="false"]{background:transparent;border-color:var(--line);color:var(--muted);text-decoration:none}
+.reasons{font-size:12px;color:var(--muted);margin:6px 0 0;padding-left:18px}
+.out{white-space:pre-wrap;font:13px/1.5 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px}
+.row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media (max-width:1040px){.layout{grid-template-columns:1fr}.panel{position:static;max-height:none}}
+@media (max-width:520px){.row{grid-template-columns:1fr}.age{flex-direction:row;align-items:center}}
+@media (prefers-reduced-motion:no-preference){.row{transition:background .15s}}
+</style>
+<link rel="stylesheet" href="assets/auto_apply.css">
+
+<div class="wrap">
+  <header>
+    <h1>Fresh analytics roles</h1>
+    <p class="sub">Live openings in Mumbai (incl. Navi Mumbai and Thane), Pune, Gurugram/Noida and Bengaluru at the 98 companies on your final list, read straight from each company's own careers portal. Your 15 target companies are badged. Under 5 years' experience, tagged by the specialty areas in your playbook, newest first. Open any role's job description, or tailor your resume to it and download the PDF from the panel on the right.</p>
+    <div class="runline" id="runline"><span>Loading the latest run…</span></div>
+  </header>
+
+  <div class="layout">
+    <section>
+      <div class="bar">
+        <div class="tabs" role="group" aria-label="Which roles">
+          <button class="tab" id="tab-fresh" data-view="fresh" aria-pressed="true">Last 7 days<span class="n" id="n-fresh">0</span></button>
+          <button class="tab" id="tab-open" data-view="open" aria-pressed="false">All open<span class="n" id="n-open">0</span></button>
+          <button class="tab" id="tab-closed" data-view="closed" aria-pressed="false">Closed<span class="n" id="n-closed">0</span></button>
+        </div>
+        <div class="chips" id="city-chips" role="group" aria-label="Filter by city"></div>
+        <div class="chips" id="chips" role="group" aria-label="Filter by specialty area"></div>
+      </div>
+      <div class="feed" id="feed" aria-live="polite">
+        <p class="empty">Roles will appear here once the first run is saved.</p>
+      </div>
+      <footer>
+        Posting dates, descriptions and apply links come from the company's own hiring system, and every link is opened in a browser before it goes on the feed. Shortlist chance is a judgment from the job description against your resume.
+      </footer>
+    </section>
+
+    <aside class="panel" id="panel" aria-label="Tailor resume to a job">
+      <h2>Tailor your resume</h2>
+      <div>
+        <h3>1 · Base resume</h3>
+        <span class="status" id="resume-status" role="status">Loading your base resume…</span>
+        <details id="other" style="margin-top:8px">
+          <summary class="hint" style="cursor:pointer">Use a different resume</summary>
+          <button class="ghost" id="back-base" type="button" style="margin-top:8px">Go back to my built-in base resume</button>
+          <div class="drop" id="drop" style="margin-top:8px">
+            <button class="filebtn" id="pick" type="button">Choose resume file</button>
+            <input class="sr" type="file" id="file" accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" tabindex="-1" aria-hidden="true">
+            <span class="hint">Or drag the file here. PDF, Word (.docx) or text. The file picker may not open inside the Claude app.</span>
+          </div>
+          <div class="drop" id="proj" style="margin-top:8px" hidden>
+            <p class="hint">Attach a resume in the project chat, then load it from there:</p>
+            <button class="ghost" id="proj-find" type="button" style="align-self:flex-start">Load resume from project files</button>
+            <div id="proj-list" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+          <div style="margin-top:8px">
+            <p class="hint" style="margin-bottom:4px">Or paste the resume text:</p>
+            <textarea id="paste" placeholder="Paste your full resume text here"></textarea>
+            <button class="ghost" id="paste-save" style="margin-top:6px">Use this text</button>
+          </div>
+        </details>
+      </div>
+      <div>
+        <h3>2 · Job</h3>
+        <div class="picked" id="picked"><span class="hint">Pick “Tailor resume” on any role.</span></div>
+      </div>
+      <button class="primary" id="go" disabled>Tailor resume to this job</button>
+      <p class="status" id="go-status" aria-live="polite"></p>
+      <div id="result" hidden>
+        <div id="ats" class="picked" style="margin-bottom:14px">
+          <h3>ATS keyword match (estimate)</h3>
+          <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-family:var(--display)">
+            <span><span class="hint">Before</span> <b id="ats-before" style="display:inline;font-size:1.5rem">–</b></span>
+            <span class="hint">→</span>
+            <span><span class="hint">After</span> <b id="ats-after" style="display:inline;font-size:1.5rem;color:var(--fresh)">–</b></span>
+          </div>
+          <p class="hint" id="ats-detail" style="margin-top:6px"></p>
+          <details style="margin-top:4px"><summary class="hint" style="cursor:pointer">Which terms count</summary><ul class="reasons" id="ats-list"></ul></details>
+          <p class="hint" style="margin-top:6px;font-size:12px">This is the share of the job description's key skills and tools that appear in your resume, with must-haves counting double. It works like the keyword screen in ATS tools, but each company's system scores differently, so treat it as a guide, not their real number.</p>
+        </div>
+        <p class="hint" style="margin-bottom:10px">Only your Technical Skills section changes. Your summary, experience, projects, education and headline stay exactly as in your base resume.</p>
+        <h3>Add: you've done this</h3>
+        <div class="kw" id="kw-proven"></div>
+        <h3 style="margin-top:12px">Add: fits your current role</h3>
+        <div class="kw" id="kw-role"></div>
+        <div id="unbacked-box" hidden style="margin-top:12px">
+          <h3>Tools you haven't used</h3>
+          <p class="hint" style="margin-bottom:4px">The job asks for these, but nothing in your resume shows them. They're off. Turn one on only if you've really used it.</p>
+          <div class="kw" id="kw-unbacked"></div>
+        </div>
+        <ul class="reasons" id="why-add"></ul>
+        <div id="ren-box" hidden style="margin-top:12px">
+          <h3>Use the job's wording</h3>
+          <div class="kw" id="kw-ren"></div>
+        </div>
+        <h3 style="margin-top:14px">Remove from Technical Skills</h3>
+        <div class="kw" id="kw-rem"></div>
+        <ul class="reasons" id="why-rem"></ul>
+        <h3 style="margin-top:14px">Preview</h3>
+        <canvas id="preview" style="width:100%;border:1px solid var(--line);border-radius:6px;background:#fff" aria-label="Preview of the tailored resume"></canvas>
+        <p class="hint" id="pages-note"></p>
+        <label class="hint" for="fname" style="display:block;margin-top:10px">File name</label>
+        <input id="fname" class="mono" style="width:100%;font-size:12px;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)">
+        <button class="primary" id="dl" style="margin-top:8px">Download tailored PDF</button>
+        <p class="status" id="dl-status" aria-live="polite"></p>
+        <details style="margin-top:8px">
+          <summary class="hint" style="cursor:pointer">Copy the Technical Skills text instead</summary>
+          <div class="out" id="out" style="margin-top:6px"></div>
+          <div class="row2" style="margin-top:8px">
+            <button class="ghost" id="copy">Copy section</button>
+            <span class="status" id="copy-status"></span>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="application/json" id="base-data">{}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
+<script>
+const AREAS = [
+  ["exp","Experimentation & causal","Ch. 24–27"],
+  ["mkt","Attribution & MMM","Ch. 28–29"],
+  ["cust","Customers & growth","Ch. 10–15"],
+  ["funnel","Funnel & product","Ch. 11"],
+  ["price","Pricing & promotions","Ch. 16–17"],
+  ["fcst","Forecasting & planning","Ch. 21–23"],
+  ["reco","Recommendations","Ch. 18, App. A"],
+  ["genai","GenAI & applied AI","Resume projects"],
+  ["bi","KPIs & insight reporting","Ch. 3–5"],
+  ["risk","Fraud & risk","App. B"]
+];
+const AREA = Object.fromEntries(AREAS.map(a=>[a[0],a]));
+let view = "fresh", picked = new Set(), jobs = [], meta = null, targetOnly = false, cityPick = "";
+const CITIES = [["Mumbai",/mumbai|bombay|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|belapur|bkc|bandra|parel|worli|malad|turbhe/i],["Pune",/\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|hadapsar/i],["Gurugram/Noida",/gurugram|gurgaon|noida|delhi/i],["Bengaluru",/bengaluru|bangalore/i]];
+function jobCity(j){ const t=str(j.city)+" "+str(j.location); const c=CITIES.find(c=>c[1].test(t)); return c?c[0]:""; }
+let openJD = new Set(), pickedJob = null, resume = null, sample = null, db = null, uid = null, result = null, off = new Set();
+try{ const v = localStorage.getItem("feed-view"); if(v) view = v; }catch(e){}
+
+const $ = id => document.getElementById(id);
+const DAY = 86400000;
+function today(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
+function parseDay(s){ if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
+function freshDate(j){ return parseDay(j.postedDate) || parseDay(j.firstSeen); }
+function ageDays(j){ const d=freshDate(j); return d? Math.max(0,Math.round((today()-d)/DAY)) : null; }
+function str(v){ return typeof v==="string"? v : ""; }
+function safeUrl(u){ return typeof u==="string" && u.startsWith("https://") ? u : null; }
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+
+/* ---------------- feed ---------------- */
+function buildChips(){
+  const box=$("chips"); box.textContent="";
+  AREAS.forEach(([k,label,ch])=>{
+    const b=el("button","chip",label); b.id="chip-"+k; b.title=ch; b.setAttribute("aria-pressed",picked.has(k)?"true":"false");
+    b.onclick=()=>{ picked.has(k)?picked.delete(k):picked.add(k); b.setAttribute("aria-pressed",picked.has(k)?"true":"false"); render(); };
+    box.appendChild(b);
+  });
+  const t=el("button","chip","Target companies only"); t.id="chip-target"; t.setAttribute("aria-pressed","false");
+  t.onclick=()=>{ targetOnly=!targetOnly; t.setAttribute("aria-pressed",targetOnly?"true":"false"); render(); };
+  box.appendChild(t);
+  const cb=$("city-chips"); cb.textContent="";
+  [["","All cities"]].concat(CITIES.map(c=>[c[0],c[0]])).forEach(([k,label])=>{
+    const b=el("button","chip",label); b.setAttribute("aria-pressed",cityPick===k?"true":"false");
+    b.onclick=()=>{ cityPick=k; cb.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false")); b.setAttribute("aria-pressed","true"); render(); };
+    cb.appendChild(b);
+  });
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{ view=t.dataset.view; try{localStorage.setItem("feed-view",view);}catch(e){} render(); });
+
+function inView(j, v){
+  const st=str(j.status)||"open";
+  if(v==="closed") return st==="closed";
+  if(st==="closed") return false;
+  if(v==="fresh"){ const a=ageDays(j); return a!=null && a<=7; }
+  return true;
+}
+function render(){
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed", t.dataset.view===view?"true":"false"));
+  ["fresh","open","closed"].forEach(v=>$("n-"+v).textContent=jobs.filter(j=>inView(j,v)).length);
+  let list=jobs.filter(j=>inView(j,view));
+  if(picked.size) list=list.filter(j=>Array.isArray(j.areas)&&j.areas.some(a=>picked.has(a)));
+  if(targetOnly) list=list.filter(j=>j.target===true);
+  if(cityPick) list=list.filter(j=>jobCity(j)===cityPick);
+  list.sort((a,b)=>(freshDate(b)||0)-(freshDate(a)||0));
+  const feed=$("feed"); feed.textContent="";
+  if(!list.length){
+    const p=el("p","empty");
+    if(!jobs.length) p.textContent="No roles saved yet. The next run fills this page.";
+    else if(view==="fresh"){ p.append("No new roles posted in the last 7 days"+(picked.size?" for these areas":"")+". "); const b=el("b",null,"All open"); p.append(b," lists older roles that are still live."); }
+    else p.textContent="Nothing here"+(picked.size?" for these areas":"")+".";
+    feed.appendChild(p); return;
+  }
+  list.forEach(j=>feed.appendChild(row(j)));
+}
+function row(j){
+  const st=str(j.status)||"open", a=ageDays(j);
+  const r=el("article","row"+(st==="closed"?" is-closed":"")+(pickedJob===j.id?" is-picked":""));
+  const age=el("div","age");
+  age.appendChild(el("span","d", a==null?"date n/a": a===0?"today": a+"d ago"));
+  if(st==="closed") age.appendChild(el("span","pill closed","Closed"));
+  else if(a!=null && a<=2) age.appendChild(el("span","pill fresh","Apply early"));
+  else if(st==="check") age.appendChild(el("span","pill check","Check link"));
+  r.appendChild(age);
+  const m=el("div","main");
+  const co=el("div","co",str(j.company)); if(j.target===true){ co.append(" "); co.appendChild(el("span","tgt","Target")); } m.appendChild(co);
+  m.appendChild(el("h2","title",str(j.title)));
+  const meta=el("div","meta");
+  const add=(k,v)=>{ if(!v) return; const s=el("span"); s.append(k+" "); s.appendChild(el("b",null,v)); meta.appendChild(s); };
+  add("Location", [str(j.location),str(j.workMode)].filter(Boolean).join(" · "));
+  add("Experience", str(j.experience));
+  add("Shortlist chance", str(j.shortlist));
+  add(j.postedDate?"Posted":"First seen", str(j.postedDate)||str(j.firstSeen));
+  m.appendChild(meta);
+  if(Array.isArray(j.areas)&&j.areas.length){ const t=el("div","tags"); j.areas.forEach(k=>{ if(AREA[k]){ const s=el("span","tag",AREA[k][1]); s.title=AREA[k][2]; t.appendChild(s);} }); m.appendChild(t); }
+  if(str(j.why)) m.appendChild(el("p","why",str(j.why)));
+  if(str(j.gaps)) m.appendChild(el("p","gaps","To prepare: "+str(j.gaps)));
+  const act=el("div","actions"); const u=safeUrl(j.applyLink);
+  if(u){ const l=el("a","apply",st==="closed"?"View posting":"Apply on company site"); l.href=u; l.target="_blank"; l.rel="noopener"; act.appendChild(l); }
+  const jdText=str(j.descriptionText).trim();
+  const jdBtn=el("button","ghost", jdText? (openJD.has(j.id)?"Hide job description":"Job description") : "No description saved");
+  jdBtn.disabled=!jdText; jdBtn.setAttribute("aria-expanded", openJD.has(j.id)?"true":"false");
+  const box=el("div","jd",jdText); box.id="jd-"+j.id; box.hidden=!openJD.has(j.id); jdBtn.setAttribute("aria-controls",box.id);
+  jdBtn.onclick=()=>{ const o=!openJD.has(j.id); o?openJD.add(j.id):openJD.delete(j.id); box.hidden=!o; jdBtn.setAttribute("aria-expanded",o?"true":"false"); jdBtn.textContent=o?"Hide job description":"Job description"; };
+  act.appendChild(jdBtn);
+  const tBtn=el("button","ghost", pickedJob===j.id?"Selected for tailoring":"Tailor resume"); tBtn.disabled=!jdText;
+  tBtn.onclick=()=>pickJob(j.id);
+  act.appendChild(tBtn);
+  if(window.AutoApply && window.AutoApply.decorateRow) window.AutoApply.decorateRow(j, act);  // local backend only
+  m.appendChild(act); m.appendChild(box); r.appendChild(m); return r;
+}
+function renderRun(){
+  const box=$("runline"); box.textContent="";
+  if(!meta){ box.appendChild(el("span",null,"No run saved yet.")); return; }
+  const s1=el("span"); s1.append("Last refreshed "); s1.appendChild(el("b","mono",str(meta.ranAtLocal)||str(meta.ranAt))); box.appendChild(s1);
+  if(typeof meta.newCount==="number"){ const s2=el("span"); s2.append("New this run "); s2.appendChild(el("b","mono",String(meta.newCount))); box.appendChild(s2); }
+  if(str(meta.note)) box.appendChild(el("span",null,str(meta.note)));
+}
+
+/* ---------------- resume panel ---------------- */
+const BASE_PATH = "job-tracker/resume/base_resume.json";
+let filesNs = null, downloadsNs = null, sampleState = "pending";
+function job(){ return jobs.find(x=>x.id===pickedJob)||null; }
+function pickJob(id){
+  pickedJob=id; result=null; off=new Set(); $("result").hidden=true; $("go-status").textContent="";
+  try{ const c=JSON.parse(localStorage.getItem("tailor4-"+id)||"null"); if(c && resume && c.resumeKey===resumeKey()) { result=c.result; initOff(); } }catch(e){}
+  render(); renderPanel();
+  if(window.matchMedia("(max-width:1040px)").matches) $("panel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function resumeKey(){ return resume? (resume.text.length+":"+resume.text.slice(0,40)) : ""; }
+function renderPanel(){
+  const p=$("picked"); p.textContent="";
+  const j=job();
+  if(j){ p.appendChild(el("b",null,str(j.title))); p.appendChild(el("span","hint",str(j.company))); }
+  else p.appendChild(el("span","hint","Pick “Tailor resume” on any role."));
+  $("go").disabled=!(j && resume && sample);
+  const gs=$("go-status"); gs.classList.remove("err");
+  if(sampleState!=="pending" && !sample) gs.textContent="Tailoring needs Claude, which isn't available in this view. Open the page on claude.ai while signed in and allow Claude when asked.";
+  else if(!resume) gs.textContent = j ? "Load your base resume in step 1 first." : "";
+  else if(!j) gs.textContent = "Now pick “Tailor resume” on a role.";
+  else if(!result) gs.textContent = "";
+  if(result) renderResult();
+}
+function flatten(d){
+  const L=[d.name,d.headline,(d.contact||[]).map(c=>c.text).join(" · "),"SUMMARY",d.summary,"EXPERIENCE"];
+  (d.experience||[]).forEach(e=>{ L.push(e.heading+"  "+(e.dates||"")); (e.bullets||[]).forEach(b=>L.push("• "+(b.lead?b.lead+": ":"")+b.text)); });
+  L.push("PROJECTS"); (d.projects||[]).forEach(p=>{ L.push(p.name+" — "+(p.stack||"")); (p.bullets||[]).forEach(b=>L.push("• "+(b.lead?b.lead+": ":"")+b.text)); });
+  L.push("TECHNICAL SKILLS"); (d.skills||[]).forEach(s=>L.push(s.category+": "+s.items.join(", ")));
+  L.push("EDUCATION"); (d.education||[]).forEach(e=>L.push(e.left+"  "+(e.right||"")));
+  if(d.certifications){ L.push("CERTIFICATIONS", d.certifications); }
+  return L.filter(Boolean).join("\n");
+}
+function validDoc(d){ return d && typeof d.name==="string" && Array.isArray(d.skills) && Array.isArray(d.experience); }
+function setResume(text, name, save, data){
+  text=(text||"").replace(/\u0000/g,"").trim();
+  if(text.length<200){ setStatus(name&&name!=="Pasted text" ? "Only "+text.length+" characters of text came out of that file, so it may be a scanned image. Paste the text instead." : "That's too short to be a full resume. Paste the whole resume text.", true); return false; }
+  resume={text:text.slice(0,60000), name:name||"Pasted text", data:validDoc(data)?data:null, savedAt:new Date().toISOString()};
+  setStatus("✓ Using "+resume.name+".", false, true);
+  if(save) saveResume();
+  result=null; $("result").hidden=true;
+  renderPanel();
+  return true;
+}
+function setStatus(t, err, ok){ const s=$("resume-status"); s.textContent=t; s.classList.toggle("err",!!err); s.classList.toggle("ok",!!ok); }
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]); }
+function saveResume(){ try{ localStorage.setItem("base-resume2", JSON.stringify({...resume,custom:true})); }catch(e){} }
+async function loadBaseFromProject(){
+  if(!filesNs) return false;
+  try{
+    const {bytes}=await filesNs.read(BASE_PATH);
+    const d=JSON.parse(new TextDecoder().decode(bytes));
+    if(!validDoc(d)) return false;
+    setResume(flatten(d), "your base resume "+(str(d.source).split(" (")[0]||"from project files"), false, d);
+    return true;
+  }catch(e){
+    if(e && e.code==="not_granted") setStatus("Access to project files was declined, so your base resume can't load automatically. Use “Use a different resume” below.", true);
+    return false;
+  }
+}
+async function pdfText(bytes){
+  if(!window.pdfjsLib) throw new Error("the PDF reader didn't load; check your connection and reload, or paste the text");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const pdf=await withTimeout(pdfjsLib.getDocument({data:bytes, isEvalSupported:false}).promise, 30000); let out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const tc=await (await pdf.getPage(i)).getTextContent(); let line=[], lastY=null;
+    tc.items.forEach(it=>{ const y=Math.round(it.transform[5]); if(lastY!==null && Math.abs(y-lastY)>3){ out.push(line.join(" ")); line=[]; } line.push(it.str); lastY=y; });
+    out.push(line.join(" "));
+  }
+  return {text:out.join("\n").replace(/[ \t]+/g," "), pages:pdf.numPages};
+}
+async function bytesText(bytes){
+  if(bytes[0]===0x25&&bytes[1]===0x50&&bytes[2]===0x44&&bytes[3]===0x46) return pdfText(bytes);
+  if(bytes[0]===0x50&&bytes[1]===0x4b){ if(!window.mammoth) throw new Error("the Word reader didn't load"); return {text:(await mammoth.extractRawText({arrayBuffer:bytes.slice().buffer})).value, pages:0}; }
+  return null;
+}
+async function readFile(f){
+  const name=(f.name||"").toLowerCase(), type=f.type||"";
+  if(name.endsWith(".pdf") || type==="application/pdf") return (await pdfText(new Uint8Array(await f.arrayBuffer()))).text;
+  if(name.endsWith(".docx") || type.includes("wordprocessingml")){
+    if(!window.mammoth) throw new Error("the Word reader didn't load; check your connection and reload, or use PDF or paste");
+    return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+  }
+  if(name.endsWith(".doc")) throw new Error("old .doc files can't be read; save it as .docx or PDF");
+  if(name.endsWith(".txt")||name.endsWith(".md")||type.startsWith("text/")) return await f.text();
+  throw new Error("this file type isn't supported; use PDF, .docx or text");
+}
+async function handleFile(f){
+  if(!f) return;
+  setStatus("Reading "+f.name+"…");
+  try{ setResume(await readFile(f), f.name, true); }
+  catch(err){ setStatus("Couldn't read "+f.name+": "+(err&&err.message||"unknown error")+". You can paste the text instead.", true); }
+}
+$("pick").onclick=()=>{ try{ $("file").click(); }catch(e){ setStatus("This view can't open a file picker. Paste the text instead.", true); } };
+$("file").onchange=e=>{ const f=e.target.files&&e.target.files[0]; handleFile(f).finally(()=>{ e.target.value=""; }); };
+const drop=$("drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop",e=>{ const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]; handleFile(f); });
+$("proj-find").onclick=async()=>{
+  const box=$("proj-list"), btn=$("proj-find"); box.textContent=""; btn.disabled=true; btn.textContent="Looking…";
+  try{
+    let entries=[], cursor;
+    do{ const r=await filesNs.list({path:"uploads",recursive:true,cursor}); entries.push(...r.entries); cursor=r.cursor; }while(cursor && entries.length<2000);
+    entries=entries.filter(e=>!e.isDirectory && e.size>500 && e.size<15e6).sort((a,b)=>str(b.createdAt).localeCompare(str(a.createdAt))).slice(0,15);
+    let found=0;
+    for(const e of entries){
+      try{
+        const {bytes}=await filesNs.read(e.path); const r=await bytesText(bytes); if(!r || r.text.trim().length<200 || r.pages>4) continue;
+        found++;
+        const first=r.text.trim().split("\n").find(l=>l.trim())||"Untitled";
+        const item=el("div","picked");
+        item.appendChild(el("b",null,first.slice(0,60)));
+        item.appendChild(el("span","hint",(e.createdAt?"Added "+e.createdAt.slice(0,10)+" · ":"")+(r.pages?r.pages+" page PDF":"Word file")+" "));
+        const use=el("button","ghost","Use this"); use.style.marginTop="6px";
+        use.onclick=()=>{ setResume(r.text,"project file ("+first.slice(0,30)+")",true); $("other").open=false; };
+        item.appendChild(use); box.appendChild(item);
+      }catch(err){}
+    }
+    if(!found) box.appendChild(el("span","status err","No resume found in the project yet. Attach your resume PDF in the project chat, wait a few seconds, then try again."));
+  }catch(e){
+    box.appendChild(el("span","status err", e&&e.code==="not_granted" ? "Access to project files was declined. Reload the page to be asked again, or paste the text." : "Couldn't read project files ("+(e&&e.code||"error")+"). Try again in a moment."));
+  }
+  btn.disabled=false; btn.textContent="Load resume from project files";
+};
+$("paste-save").onclick=()=>{ if(setResume($("paste").value,"Pasted text",true)){ $("paste").value=""; $("other").open=false; } };
+
+/* ---- tailoring ---- */
+function slug(s){ return str(s).replace(/&/g,"and").replace(/[^A-Za-z0-9]+/g," ").trim().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join("").slice(0,40); }
+const CO_SHORT={"jpmorganchase":"JPMC","jpmorgan chase":"JPMC","jpmorgan":"JPMC","morgan stanley":"MS","s&p global":"SPGlobal","procter & gamble":"PG","p&g":"PG","colgate-palmolive":"Colgate","general mills":"GeneralMills","nielseniq":"NIQ","johnson & johnson":"JNJ","jio platforms":"Jio","jiostar":"JioStar","reliance retail":"Reliance","media.net":"MediaNet","netcore cloud":"Netcore","american express":"Amex","goldman sachs":"GS","bank of america":"BofA","deutsche bank":"DB","bnp paribas":"BNP","standard chartered":"StanChart","hdfc bank":"HDFC","icici bank":"ICICI","kotak mahindra bank":"Kotak","axis bank":"Axis","bajaj finance":"BajajFin","idfc first bank":"IDFC","hindustan unilever":"HUL","godrej consumer products":"GCPL","asian paints":"AsianPaints","diageo india":"Diageo","l'oreal india":"LOreal","mahindra & mahindra":"Mahindra","bajaj finserv":"BajajFinserv","tata consumer products":"TCPL","aditya birla capital":"ABCL","ab inbev":"ABInBev","walmart global tech":"Walmart","zomato & blinkit (eternal)":"Zomato","info edge (naukri)":"InfoEdge","optum (unitedhealth)":"Optum","policybazaar (pb fintech)":"Policybazaar","bajaj allianz (general & life)":"BajajAllianz","tata digital (tata neu)":"TataNeu","transunion cibil":"TransUnion","kotak mahindra bank (incl. kotak securities)":"Kotak","reliance retail (jiomart, ajio)":"Reliance","l'oréal india":"LOreal","hdfc ergo":"HDFCErgo","hdfc life":"HDFCLife","icici lombard":"ICICILombard","icici prudential life":"ICICIPru","axis max life":"AxisMaxLife","sbi card":"SBICard","l&t finance":"LTFinance","marks & spencer":"MandS","h&m":"HM","dbs bank":"DBS","wells fargo":"WellsFargo","bharti airtel":"Airtel","urban company":"UrbanCompany","tata capital":"TataCapital","angel one":"AngelOne","pernod ricard":"PernodRicard","ralph lauren":"RalphLauren","novo nordisk":"NovoNordisk","coca-cola":"CocaCola","sainsbury's":"Sainsburys","lowe's":"Lowes","makemytrip":"MakeMyTrip"};
+function coShort(c){ const k=str(c).toLowerCase().trim(); if(CO_SHORT[k]) return CO_SHORT[k]; const w=str(c).replace(/[^A-Za-z0-9 ]+/g,"").trim().split(/\s+/)[0]||"Company"; return w; }
+function roleShort(t){
+  t=str(t).toLowerCase();
+  if(/business analy/.test(t)) return "BA";
+  if(/data scien|machine learning|\bml\b|decision scien|applied ai|genai|\bai\b|\bllm/.test(t)) return "DS";
+  return "DA";
+}
+function namePrefix(){ const n=(resume&&resume.data&&str(resume.data.name))||"My"; return n.toLowerCase().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join("").replace(/[^A-Za-z0-9]/g,"")||"My"; }
+function fileName(j){ return namePrefix()+"_"+coShort(j.company)+"_"+roleShort(j.title)+".pdf"; }
+const SCHEMA='{"name":"string","headline":"string","contact":[{"text":"string","url":"string or omit"}],"summary":"string","experience":[{"heading":"Role · Company, City","dates":"string","bullets":[{"lead":"short bold label or empty","text":"string"}]}],"projects":[{"name":"string","link":{"text":"string","url":"string"} or null,"stack":"string","bullets":[{"lead":"string","text":"string"}]}],"skills":[{"category":"string","items":["string"]}],"education":[{"left":"string","right":"dates"}],"certifications":"string"}';
+async function ensureStructured(){
+  if(resume.data) return resume.data;
+  $("go-status").textContent="Reading the layout of your resume…";
+  const d=await sample.json(["Convert this resume text into JSON with exactly this shape. Copy every word exactly as written; do not rewrite, shorten or add anything. Split bullets that start with a bold label like 'Funnel Analysis:' into lead and text.",SCHEMA,"","=== RESUME ===",resume.text].join("\n"),{modelTier:"default"});
+  if(!validDoc(d)) throw {message:"couldn't read the resume's sections"};
+  resume.data=d; saveResume(); return d;
+}
+$("go").onclick=async()=>{
+  const j=job(); if(!j||!resume||!sample) return;
+  $("go").disabled=true; $("result").hidden=true; $("go-status").classList.remove("err");
+  try{
+    const base=await ensureStructured();
+    $("go-status").textContent="Reading the job description and tailoring your resume… (about 20 seconds)";
+    const indexed={skills:base.skills,
+      experience:base.experience.map(e=>({heading:e.heading,bullets:e.bullets.map(b=>(b.lead?b.lead+": ":"")+b.text)})),
+      projects:(base.projects||[]).map(p=>({name:p.name,stack:p.stack,bullets:p.bullets.map(b=>(b.lead?b.lead+": ":"")+b.text)})),
+      certifications:base.certifications||"", education:(base.education||[]).map(e=>e.left)};
+    const prompt=[
+      "You tailor ONE section of a candidate's resume, the Technical Skills section, to one job description, so it passes ATS keyword screens. Everything else in the resume (summary, experience, projects, headline, education) is fixed and must not change; do not suggest edits to it.",
+      "The candidate: "+(str(base.headline)||"analyst")+". "+str(base.summary)+" Use the resume below as the only source of what they have done.",
+      "Work in this order and be consistent: the same resume and job must always give the same answer.",
+      "1. KEYWORDS. List the 12 to 25 hard skills, tools, platforms, methods and analytics domains this job screens for (no soft skills, degrees or years). must:true if required, false if nice to have. Give aliases a resume might use instead (e.g. \"A/B Testing\": [\"A/B tests\",\"experimentation\"]). Judge from the job only.",
+      "2. ADD. For every keyword not already in the skills section (by name or alias), decide one kind and add it in the job's exact wording, placed in the best existing skills category (or a short new one):",
+      "   kind \"proven\": the experience, projects or certifications show it, even in other words. evidence = a short exact quote from the resume.",
+      "   kind \"role\": not named in the resume, but a normal, everyday part of this candidate's current analyst work or projects that they could explain in an interview (e.g. Regression Analysis, Predictive Modelling, Statistical Modelling, Data Cleaning, Data Wrangling, KPI Dashboards, Business Insights, Customer Analytics, Marketing Analytics, Product Analytics, Cohort Analysis, Customer Lifetime Value, Data Storytelling, Stakeholder Reporting, Root Cause Analysis). evidence = the resume line it follows from.",
+      "   kind \"missing\": a specific tool, platform, language, cloud or domain the resume does not show (e.g. Power BI, Looker, Snowflake, BigQuery, Spark, Databricks, R, SAS, GA4, Azure, credit risk). A different tool is never evidence: Tableau is not Power BI, Redshift is not Snowflake, AWS is not GCP. evidence = null.",
+      "   At most 15 adds. reason = one short line citing the job.",
+      "3. RENAME. Where an existing skills item means the same thing as a job keyword but is worded differently, rename it to the job's wording (e.g. \"Data Visualisation\" to \"Data Visualization\"). Only true synonyms.",
+      "4. REMOVE. Remove skills items this job does not need, so the section stays focused and at most about 40 items after adds. Never remove an item that matches a job keyword or alias, and never remove Python or SQL. Prefer removing niche tools over core ones. reason = one short line.",
+      "Return JSON only, exactly this shape:",
+      '{"jdKeywords":[{"keyword":"string","must":true,"aliases":["string"]}],"add":[{"keyword":"string","kind":"proven|role|missing","category":"string","reason":"string","evidence":"string or null"}],"rename":[{"from":"existing item","to":"job wording","reason":"string"}],"remove":[{"keyword":"existing item","reason":"string"}]}',
+      "", "=== RESUME (JSON) ===", JSON.stringify(indexed), "", "=== JOB: "+str(j.title)+" at "+str(j.company)+" ===", str(j.descriptionText).slice(0,18000)
+    ].join("\n");
+    const r=await sample.json(prompt,{modelTier:"default"});
+    if(!r || !Array.isArray(r.add) || !Array.isArray(r.remove)) throw {message:"unexpected answer"};
+    r.rename=Array.isArray(r.rename)?r.rename:[];
+    r.add.forEach(x=>{ if(!["proven","role","missing"].includes(x.kind)) x.kind=str(x.evidence)?"proven":"missing"; if(x.kind==="missing") x.evidence=null; });
+    result=r; initOff();
+    try{ localStorage.setItem("tailor4-"+j.id, JSON.stringify({resumeKey:resumeKey(), result:r})); }catch(e){}
+    $("go-status").textContent=""; $("fname").value=fileName(j); renderResult();
+  }catch(e){
+    $("go-status").classList.add("err");
+    $("go-status").textContent = e && e.code==="not_granted" ? "Claude access was declined for this page, so tailoring is off." :
+      e && e.code==="rate_limited" ? "Too many requests just now. Try again in a minute." : "Couldn't tailor it ("+(e&&e.message||"error")+"). Try again.";
+  }
+  $("go").disabled=!(job()&&resume&&sample);
+};
+function kindOf(x){ return ["proven","role","missing"].includes(x.kind) ? x.kind : (str(x.evidence)?"proven":"missing"); }
+function initOff(){ off=new Set(); (result.add||[]).forEach(x=>{ if(kindOf(x)==="missing") off.add("add:"+str(x.keyword)); }); }
+function kwButtons(box, items, cls){
+  box.textContent="";
+  if(!items.length){ box.appendChild(el("span","hint", cls==="rem"?"Nothing to remove.":"None for this job.")); return; }
+  items.forEach(it=>{
+    const k=str(it.keyword)||(cls==="ren"?str(it.from):""); if(!k) return; const key=cls+":"+k;
+    const b=el("button","kwb "+(cls==="ren"?"add":cls), cls==="ren"? str(it.from)+" → "+str(it.to) : k); b.setAttribute("aria-pressed", off.has(key)?"false":"true");
+    b.title=(off.has(key)?"Left out. Tap to include.":"Tap to leave out.");
+    b.onclick=()=>{ off.has(key)?off.delete(key):off.add(key); renderResult(); };
+    box.appendChild(b);
+  });
+}
+function reasons(box, items){
+  box.textContent="";
+  items.forEach(it=>{ const k=str(it.keyword); if(!k) return; const li=el("li"); li.appendChild(el("b",null,k+": ")); li.append(str(it.reason)); if(str(it.evidence)){ li.append(". Your resume: “"+str(it.evidence)+"”"); } box.appendChild(li); });
+}
+const norm=s=>str(s).toLowerCase().replace(/\s+/g," ").trim();
+function finalSkills(base){
+  const rem=new Set((result.remove||[]).filter(x=>!off.has("rem:"+str(x.keyword))).map(x=>norm(x.keyword)));
+  const ren=new Map((result.rename||[]).filter(x=>str(x.from)&&str(x.to)&&!off.has("ren:"+str(x.from))).map(x=>[norm(x.from),str(x.to)]));
+  const secs=base.skills.map(s=>({category:str(s.category), items:(Array.isArray(s.items)?s.items:[]).map(str).filter(i=>i && !rem.has(norm(i))).map(i=>ren.get(norm(i))||i)}));
+  (result.add||[]).filter(x=>!off.has("add:"+str(x.keyword))).forEach(x=>{
+    const k=str(x.keyword), c=str(x.category)||"Other"; if(!k) return;
+    let s=secs.find(s=>norm(s.category)===norm(c)); if(!s){ s={category:c,items:[]}; secs.push(s); }
+    if(!s.items.some(i=>norm(i)===norm(k))) s.items.push(k);
+  });
+  return secs.filter(s=>s.items.length);
+}
+function order(arr, idx){
+  if(!Array.isArray(idx)) return arr.slice();
+  const seen=new Set(), out=[];
+  idx.forEach(i=>{ if(Number.isInteger(i) && i>=0 && i<arr.length && !seen.has(i)){ seen.add(i); out.push(arr[i]); } });
+  arr.forEach((x,i)=>{ if(!seen.has(i)) out.push(x); });
+  return out;
+}
+function tailoredDoc(){
+  // Only the Technical Skills section changes; everything else is the base resume as written.
+  const base=resume.data, d=JSON.parse(JSON.stringify(base));
+  d.skills=finalSkills(base);
+  return d;
+}
+function kwHit(text, k){
+  const e=str(k).toLowerCase().trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"[\\s-]+");
+  return e && new RegExp("(^|[^a-z0-9])"+e+"([^a-z0-9]|$)").test(text);
+}
+function atsScore(doc){
+  const kws=(result.jdKeywords||[]).filter(k=>str(k.keyword));
+  if(!kws.length) return null;
+  const text=flatten(doc).toLowerCase(); let got=0, tot=0; const rows=[];
+  kws.forEach(k=>{ const w=k.must?2:1; tot+=w; const hit=[k.keyword,...(Array.isArray(k.aliases)?k.aliases:[])].some(a=>kwHit(text,a)); if(hit) got+=w; rows.push({k:str(k.keyword),must:!!k.must,hit}); });
+  return {pct:Math.round(100*got/tot), rows, n:kws.length, hits:rows.filter(r=>r.hit).length};
+}
+function renderAts(){
+  const b=atsScore(resume.data);
+  if(!b){ $("ats-before").textContent="–"; $("ats-after").textContent="–"; $("ats-detail").textContent="Tap “Tailor resume to this job” again to see the score."; $("ats-list").textContent=""; return; }
+  const a=atsScore(tailoredDoc());
+  $("ats-before").textContent=b.pct+"%"; $("ats-after").textContent=a.pct+"%";
+  const nm=(result.add||[]).filter(x=>kindOf(x)==="missing" && off.has("add:"+str(x.keyword))).length;
+  $("ats-detail").textContent="Your resume covers "+b.hits+" of "+b.n+" key terms before tailoring and "+a.hits+" after."+(nm?" The rest are tools you haven't used ("+nm+" left off).":"");
+  const ul=$("ats-list"); ul.textContent="";
+  const before=new Map(b.rows.map(r=>[r.k,r.hit]));
+  a.rows.forEach(r=>{ const li=el("li"); li.appendChild(el("b",null,(r.hit?"✓ ":"✗ ")+r.k)); li.append((r.must?" (must-have)":"")+(r.hit&&!before.get(r.k)?" · added by tailoring":"")+(!r.hit?" · missing":"")); ul.appendChild(li); });
+}
+function renderResult(){
+  if(!result || !resume || !resume.data) return;
+  $("result").hidden=false;
+  const adds=result.add||[], by=k=>adds.filter(x=>kindOf(x)===k);
+  kwButtons($("kw-proven"), by("proven"), "add");
+  kwButtons($("kw-role"), by("role"), "add");
+  $("unbacked-box").hidden=!by("missing").length; kwButtons($("kw-unbacked"), by("missing"), "add");
+  reasons($("why-add"), adds);
+  $("ren-box").hidden=!(result.rename||[]).length; kwButtons($("kw-ren"), result.rename||[], "ren");
+  kwButtons($("kw-rem"), result.remove||[], "rem"); reasons($("why-rem"), result.remove||[]);
+  $("out").textContent=finalSkills(resume.data).map(s=>s.category+": "+s.items.join(", ")).join("\n");
+  if(!$("fname").value && job()) $("fname").value=fileName(job());
+  renderAts();
+  schedulePreview();
+}
+$("copy").onclick=async()=>{
+  try{ await navigator.clipboard.writeText($("out").textContent); $("copy-status").textContent="Copied."; }
+  catch(e){ const r=document.createRange(); r.selectNodeContents($("out")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $("copy-status").textContent="Selected. Press Ctrl/Cmd+C to copy."; }
+  setTimeout(()=>$("copy-status").textContent="",3000);
+};
+
+/* ---- PDF in the resume's own layout (A4, Carlito = Calibri metrics) ---- */
+let fontBytes=null;
+async function loadFonts(){
+  if(fontBytes!==null) return fontBytes;
+  try{
+    const get=async n=>{ const r=await fetch("fonts/"+n); if(!r.ok) throw 0; return new Uint8Array(await r.arrayBuffer()); };
+    const [R,B,I]=await Promise.all([get("Carlito-Regular.ttf"),get("Carlito-Bold.ttf"),get("Carlito-Italic.ttf")]);
+    fontBytes={R,B,I};
+  }catch(e){ fontBytes=false; }
+  return fontBytes;
+}
+async function makePdf(d){
+  const {PDFDocument, rgb, StandardFonts, PDFName, PDFString}=PDFLib;
+  const pdf=await PDFDocument.create();
+  pdf.setTitle(str(d.name).replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())+" - Resume"); pdf.setAuthor(str(d.name)); pdf.setCreator("Resume"); pdf.setProducer("Resume");
+  const fb=await loadFonts(); let F, safe=t=>t;
+  if(fb && window.fontkit){ pdf.registerFontkit(fontkit); F={R:await pdf.embedFont(fb.R,{subset:false}),B:await pdf.embedFont(fb.B,{subset:false}),I:await pdf.embedFont(fb.I,{subset:false})}; }
+  else { F={R:await pdf.embedFont(StandardFonts.Helvetica),B:await pdf.embedFont(StandardFonts.HelveticaBold),I:await pdf.embedFont(StandardFonts.HelveticaOblique)}; safe=t=>t.replace(/[^\x20-\x7E -ÿ–—‘’“”•…×]/g,"-"); }
+  const W=595.32, H=841.92, ML=42, MR=W-41, BOT=34;
+  const NAVY=rgb(0x1f/255,0x3a/255,0x64/255), INK=rgb(0x22/255,0x22/255,0x22/255), GRAY=rgb(0.4,0.4,0.4), RULE=rgb(0.2,0.2,0.2);
+  const tryLayout=(s, draw)=>{
+    let page=draw?pdf.addPage([W,H]):null, y=0, pages=1;
+    const newPage=()=>{ pages++; if(draw) page=pdf.addPage([W,H]); y=40; };
+    const width=(t,f,sz)=>F[f].widthOfTextAtSize(safe(t),sz);
+    const text=(t,x,base,f,sz,color,link)=>{ t=safe(t); if(!t) return; if(draw){ page.drawText(t,{x,y:H-base,size:sz,font:F[f],color}); if(link){ const w=width(t,f,sz); page.drawLine({start:{x,y:H-base-1.2},end:{x:x+w,y:H-base-1.2},thickness:0.6,color}); const a=pdf.context.obj({Type:"Annot",Subtype:"Link",Rect:[x,H-base-2,x+w,H-base+sz*0.8],Border:[0,0,0],A:{Type:"Action",S:"URI",URI:PDFString.of(link)}}); const ref=pdf.context.register(a); const annots=page.node.lookup(PDFName.of("Annots")); if(annots) annots.push(ref); else page.node.set(PDFName.of("Annots"),pdf.context.obj([ref])); } } };
+    // runs: [{t,f,c,sz,link}] wrapped between x0 (first line) / xi (later lines) and xr
+    const para=(runs, x0, xi, xr, lh)=>{
+      const words=[]; runs.forEach(r=>{ if(r.link){ words.push({...r}); return; } str(r.t).split(/(\s+)/).forEach(w=>{ if(w) words.push({...r,t:w}); }); });
+      let lines=[[]], cx=x0, lineStart=x0;
+      words.forEach(w=>{
+        const ww=width(w.t,w.f,w.sz), isSp=/^\s+$/.test(w.t);
+        if(!isSp && cx+ww>xr && lines[lines.length-1].some(p=>!/^\s+$/.test(p.t))){ lines.push([]); cx=xi; }
+        if(isSp && cx===(lines.length===1?x0:xi)) return;
+        lines[lines.length-1].push({...w,x:cx}); cx+=ww;
+      });
+      lines.forEach(l=>{ while(l.length && /^\s+$/.test(l[l.length-1].t)) l.pop(); if(y+lh>H-BOT) newPage(); y+=lh; l.forEach(p=>{ if(!/^\s+$/.test(p.t)) text(p.t,p.x,y,p.f,p.sz,p.c,p.link); }); });
+    };
+    const body=9.5*s, small=9*s, lh=12*s, gap=4*s;
+    const section=(title)=>{
+      if(y+40*s>H-BOT) newPage();
+      y+=gap+12*s; let x=ML; const sz=10*s;
+      for(const ch of title.toUpperCase()){ text(ch,x,y,"B",sz,NAVY); x+=width(ch,"B",sz)+1.1*s; }
+      if(draw) page.drawLine({start:{x:ML-1.4,y:H-y-4.5*s},end:{x:MR,y:H-y-4.5*s},thickness:0.6,color:RULE});
+      y+=4.5*s;
+    };
+    const bullet=(b)=>{
+      const runs=[]; if(str(b.lead)) runs.push({t:str(b.lead)+": ",f:"B",c:INK,sz:body}); runs.push({t:str(b.text),f:"R",c:INK,sz:body});
+      const y0=y; para(runs, ML+15, ML+15, MR, lh);
+      const firstBase=y0+lh; if(y>=firstBase) text("•",ML+7,firstBase,"B",body,INK);
+    };
+    const leftRight=(lt,lf,rt,rf,sz)=>{ if(y+lh>H-BOT) newPage(); y+=lh; text(lt,ML,y,lf,sz,INK); const w=width(rt,rf,sz); text(rt,MR-w,y,rf,sz,INK); };
+    // header
+    y=56*s+1; const nsz=22*s; text(d.name, (W-width(d.name,"B",nsz))/2, y, "B", nsz, NAVY);
+    y+=16*s; const hs=11*s; text(d.headline,(W-width(str(d.headline),"B",hs))/2,y,"B",hs,NAVY);
+    y+=12*s; const cs=body, sep=" · ";
+    const cw=(d.contact||[]).reduce((a,c,i)=>a+width(c.text,"R",cs)+(i?width(sep,"R",cs):0),0); let cx=(W-cw)/2;
+    (d.contact||[]).forEach((c,i)=>{ if(i){ text(sep,cx,y,"R",cs,INK); cx+=width(sep,"R",cs); } const u=safeUrl(c.url)||(str(c.url).startsWith("mailto:")?c.url:null); text(c.text,cx,y,"R",cs,u?NAVY:INK,u); cx+=width(c.text,"R",cs); });
+    if(str(d.summary)){ section("Summary"); para([{t:d.summary,f:"R",c:INK,sz:body}],ML,ML,MR,lh); }
+    if((d.experience||[]).length){ section("Experience");
+      d.experience.forEach((e,i)=>{ if(i) y+=3*s; leftRight(e.heading,"B",str(e.dates),"I",body); y+=1*s; e.bullets.forEach(bullet); }); }
+    if((d.projects||[]).length){ section("Projects");
+      d.projects.forEach((p,i)=>{ if(i) y+=2*s; const runs=[{t:p.name,f:"B",c:INK,sz:body}]; const u=p.link&&safeUrl(p.link.url); if(u){ runs.push({t:" — ",f:"B",c:INK,sz:body}); runs.push({t:str(p.link.text)||"Link",f:"B",c:NAVY,sz:body,link:u}); } if(str(p.stack)) runs.push({t:"  "+p.stack,f:"R",c:GRAY,sz:small});
+        para(runs,ML,ML,MR,lh); p.bullets.forEach(bullet); }); }
+    if((d.skills||[]).length){ section("Technical Skills"); y+=1*s; d.skills.forEach(sk=>para([{t:sk.category+": ",f:"B",c:INK,sz:small},{t:sk.items.join(", "),f:"R",c:INK,sz:small}],ML,ML,MR,11.4*s)); }
+    if((d.education||[]).length){ section("Education"); y+=1*s; d.education.forEach(e=>leftRight(e.left,"R",str(e.right),"I",body)); }
+    if(str(d.certifications)){ section("Certifications"); y+=1*s; para([{t:d.certifications,f:"R",c:INK,sz:body}],ML,ML,MR,lh); }
+    return {pages, y};
+  };
+  let s=1; while(s>0.86 && tryLayout(s,false).pages>1) s-=0.01;
+  const res=tryLayout(s,true);
+  return {bytes:await pdf.save(), pages:res.pages, scale:s};
+}
+let previewTimer=null, lastPdf=null, previewSeq=0;
+function schedulePreview(){ clearTimeout(previewTimer); lastPdf=null; previewTimer=setTimeout(drawPreview,350); }
+async function buildPdf(){
+  if(lastPdf) return lastPdf;
+  if(!window.PDFLib) throw new Error("the PDF writer didn't load; reload the page");
+  lastPdf=await makePdf(tailoredDoc()); return lastPdf;
+}
+async function drawPreview(){
+  const seq=++previewSeq;
+  try{
+    const out=await buildPdf(); if(seq!==previewSeq) return;
+    $("pages-note").textContent = out.pages>1 ? "This runs to "+out.pages+" pages. Leave out a few skills to fit one page." : (out.scale<0.995 ? "Fits on one page (text "+Math.round((1-out.scale)*100)+"% smaller to fit)." : "Fits on one page.");
+    if(!window.pdfjsLib) return;
+    const doc=await pdfjsLib.getDocument({data:out.bytes.slice(), isEvalSupported:false}).promise; const pg=await doc.getPage(1);
+    const c=$("preview"), vw=Math.max(300,c.clientWidth||360), vp0=pg.getViewport({scale:1}), scale=(vw*2)/vp0.width, vp=pg.getViewport({scale});
+    c.width=vp.width; c.height=vp.height; await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+  }catch(e){ $("pages-note").textContent="Preview unavailable ("+(e&&e.message||"error")+")."; }
+}
+$("dl").onclick=async()=>{
+  const st=$("dl-status"); st.classList.remove("err"); st.textContent="Preparing the PDF…";
+  let name=$("fname").value.trim()||(namePrefix()+"_Resume.pdf"); if(!/\.pdf$/i.test(name)) name+=".pdf";
+  try{
+    const out=await buildPdf();
+    if(downloadsNs){
+      try{ await downloadsNs.save({filename:name, data:out.bytes.slice()}); st.textContent="Saved "+name+". Upload it on the company site."; return; }
+      catch(e){ if(e && e.code==="declined"){ st.textContent="Download cancelled."; return; } if(e && e.code==="rate_limited"){ st.textContent="A save prompt is already open."; return; } }
+    }
+    const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([out.bytes],{type:"application/pdf"})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+    st.textContent="Download started: "+name+".";
+  }catch(e){ st.classList.add("err"); st.textContent="Couldn't make the PDF ("+(e&&e.message||"error")+")."; }
+};
+
+/* ---------------- start ---------------- */
+buildChips(); render(); renderPanel();
+// Base resume: config/base_resume.json (your real one, gitignored), else config/base_resume.example.json.
+let builtIn=null;
+async function loadBuiltIn(){
+  // With the local backend your base resume comes from private/ via the API; config/base_resume.json is the v1 location.
+  for(const u of ["api/profile/base-resume","config/base_resume.json","config/base_resume.example.json"]){
+    try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ const d=await r.json(); if(validDoc(d)) return d; } }catch(e){}
+  }
+  try{ const d=JSON.parse($("base-data").textContent); if(validDoc(d)) return d; }catch(e){}
+  return null;
+}
+function useBuiltIn(){ if(!builtIn){ setStatus("No base resume found. Copy config/base_resume.example.json to config/base_resume.json and fill it in.", true); return false; } setResume(flatten(builtIn),"your base resume ("+(str(builtIn.source).split(" (")[0]||"config")+")",false,builtIn); return true; }
+let usedLocal=false;
+try{ const d=JSON.parse(localStorage.getItem("base-resume2")||"null"); if(d && typeof d.text==="string" && d.custom) usedLocal=setResume(d.text,d.name,false,d.data); }catch(e){}
+loadBuiltIn().then(d=>{ builtIn=d; if(!usedLocal) useBuiltIn(); });
+$("back-base").onclick=()=>{ try{ localStorage.removeItem("base-resume2"); }catch(e){} useBuiltIn(); $("other").open=false; };
+(async()=>{
+  const timer=setTimeout(()=>{ if(!jobs.length) $("runline").textContent="Still waiting for the saved roles. Reload the page if this stays."; },10000);
+  const use = n => window.claude?.use ? window.claude.use(n) : Promise.resolve(null);
+  const [dbNs, userNs, sampleNs, fNs, dNs] = await Promise.all([use("db"), use("user"), use("sample"), use("files"), use("downloads")]);
+  sample=sampleNs; sampleState="done"; db=dbNs; filesNs=fNs; downloadsNs=dNs; $("proj").hidden=!fNs;
+  if(userNs){ try{ uid=await userNs.id(); }catch(e){} }
+  renderPanel();
+  if(!db){
+    // Self-hosted mode: no claude.ai database, so read static files written by tools/build_feed_json.py.
+    clearTimeout(timer);
+    try{
+      // With the local backend the feed comes from the API (same data as data/jobs.json); otherwise the static file.
+      let r=null, base="data/";
+      try{ r=await fetch("api/feed/jobs",{cache:"no-store"}); if(r.ok) base="api/feed/"; else r=null; }catch(e){ r=null; }
+      if(!r){ r=await fetch("data/jobs.json",{cache:"no-store"}); if(!r.ok) throw 0; }
+      const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>({id:str(j.id)||("job"+i),...j}));
+      try{ const m=await fetch(base==="data/"?"data/meta.json":"api/feed/meta",{cache:"no-store"}); meta=m.ok?await m.json():null; if(meta&&!Object.keys(meta).length) meta=null; }catch(e){}
+      render(); renderPanel(); renderRun();
+    }catch(e){ $("runline").textContent="No roles found. Run the collector and tools/build_feed_json.py to create data/jobs.json."; }
+    return;
+  }
+  db.collection("jobs").onSnapshot(snap=>{ clearTimeout(timer); jobs=snap.docs.map(d=>({id:d.id,...d.data()})); render(); renderPanel(); }, e=>{ clearTimeout(timer); $("runline").textContent="Couldn't load roles ("+e.code+"). Reload to try again."; });
+  db.doc("meta/lastRun").onSnapshot(s=>{ meta=s.exists?s.data():null; renderRun(); }, ()=>{});
+})();
+</script>
+<script src="assets/auto_apply.js"></script>
+<script src="assets/application_tracker.js"></script>
+<script src="assets/profile_settings.js"></script>
+
+</body></html>

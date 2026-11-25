@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply - Acme (mock Lever)</title></head><body>
+<!-- Mock modelled on Lever's hosted application form (.application-form, name="urls[LinkedIn]"). Not the real site. -->
+<form class="application-form" onsubmit="return send(event)">
+  <h4>Submit your application</h4>
+  <ul>
+  <li class="application-question"><label><div class="application-label">Resume/CV ✱</div><input type="file" name="resume" id="resume-upload-input" required></label></li>
+  <li class="application-question"><label><div class="application-label">Full name ✱</div><input type="text" name="name" required></label></li>
+  <li class="application-question"><label><div class="application-label">Email ✱</div><input type="email" name="email" required></label></li>
+  <li class="application-question"><label><div class="application-label">Phone</div><input type="text" name="phone"></label></li>
+  <li class="application-question"><label><div class="application-label">Current company</div><input type="text" name="org"></label></li>
+  <li class="application-question"><label><div class="application-label">LinkedIn URL</div><input type="text" name="urls[LinkedIn]"></label></li>
+  <li class="application-question"><label><div class="application-label">GitHub URL</div><input type="text" name="urls[GitHub]"></label></li>
+  <li class="application-question custom-question"><div class="application-label">Total years of experience ✱</div>
+     <select name="cards[q1]" aria-label="Total years of experience" required><option value="">Select...</option><option>0-1 years</option><option>1-3 years</option><option>3-5 years</option><option>5+ years</option></select></li>
+  <li class="application-question custom-question"><fieldset><legend>Are you willing to work hybrid from our Mumbai office? ✱</legend>
+     <label><input type="radio" name="cards[q2]" value="Yes" required> Yes</label><label><input type="radio" name="cards[q2]" value="No"> No</label></fieldset></li>
+  </ul>
+  <div class="error" role="alert" id="err"></div>
+  <button type="submit" id="btn-submit" class="template-btn-submit">Submit application</button>
+</form>
+<script>
+function send(e){ e.preventDefault(); const f=e.target; if(!f.checkValidity()){ document.getElementById('err').textContent='Missing required fields'; return false; }
+  fetch('/api/submit/lever',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.name.value})}).then(r=>r.json()).then(d=>{ location.href='/lever/acme/ba-1/thanks?ref='+d.ref; }); return false; }
+</script></body></html>

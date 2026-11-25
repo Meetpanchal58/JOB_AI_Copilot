@@ -1,0 +1,134 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Data Scientist - Acme (mock Workday)</title>
+<!-- Mock modelled on Workday candidate-experience markup (data-automation-id attributes, button listboxes,
+     multi-step flow with bottom-navigation-next-button). It is a test double, not the real site. -->
+<style>
+  body{font-family:sans-serif;margin:20px} [role=listbox]{border:1px solid #888;list-style:none;padding:4px;margin:0;background:#fff}
+  [role=option]{padding:4px;cursor:pointer} .err{color:#b00} .field{margin:8px 0}
+  .modal{border:2px solid #333;padding:16px;margin:16px 0}
+</style></head>
+<body><div id="root"></div>
+<script>
+const S = {step: "job", data: {}, we: 0, ed: 0, relocate: null};
+const STEPS = ["My Information", "My Experience", "Application Questions", "Voluntary Disclosures", "Review"];
+const $ = s => document.querySelector(s);
+function h(html){ $("#root").innerHTML = html; }
+function progress(){ const i = STEPS.indexOf(S.step); return `<ol data-automation-id="progressBar">${STEPS.map((s,j)=>`<li ${j===i?'data-automation-id="progressBarActiveStep"':''}>${s}</li>`).join("")}</ol><h2>${S.step}</h2>`; }
+function field(id, label, type="text", req=true, extra=""){
+  return `<div class="field" data-automation-id="formField-${id}"><label for="${id}">${label}${req?' *':''}</label>
+    <input id="${id}" data-automation-id="${id}" type="${type}" ${req?'aria-required="true"':''} ${extra}></div>`;
+}
+function dropdown(id, label, options, req=true){
+  return `<div class="field" data-automation-id="formField-${id}"><label id="${id}-label">${label}${req?' *':''}</label>
+   <button type="button" data-automation-id="${id}" aria-haspopup="listbox" aria-labelledby="${id}-label" ${req?'aria-required="true"':''}
+     onclick="openList(this, ${JSON.stringify(options).replace(/"/g,'&quot;')})">Select One</button></div>`;
+}
+function openList(btn, options){
+  document.querySelectorAll('[role=listbox]').forEach(l=>l.remove());
+  const ul = document.createElement("ul"); ul.setAttribute("role","listbox");
+  options.forEach(o=>{ const li=document.createElement("li"); li.setAttribute("role","option"); li.textContent=o;
+    li.onclick=()=>{ btn.textContent=o; btn.dataset.value=o; ul.remove(); if(btn.dataset.automationId==="relocate"){ S.relocate=o; renderConditional(); } }; ul.appendChild(li); });
+  btn.after(ul);
+}
+function nav(label){ return `<div data-automation-id="errorArea" class="err"></div><button type="button" data-automation-id="bottom-navigation-next-button" onclick="next()">${label}</button>`; }
+function showErrors(list){ const a=$('[data-automation-id="errorArea"]'); a.innerHTML=list.map(e=>`<div data-automation-id="errorMessage" role="alert">${e}</div>`).join(""); }
+function requiredMissing(){
+  const miss=[];
+  document.querySelectorAll('input[aria-required="true"]').forEach(i=>{ if(i.type==="checkbox"? !i.checked : (i.type==="file"? !i.files.length : !i.value)) miss.push(i.closest('.field').querySelector('label').textContent.replace(' *','')); });
+  document.querySelectorAll('button[aria-haspopup=listbox][aria-required="true"]').forEach(b=>{ if(!b.dataset.value) miss.push(document.getElementById(b.getAttribute('aria-labelledby')).textContent.replace(' *','')); });
+  document.querySelectorAll('[data-required-radio]').forEach(g=>{ if(!g.querySelector('input:checked')) miss.push(g.querySelector('legend').textContent.replace(' *','')); });
+  return miss;
+}
+function render(){
+  if(S.step==="job"){
+    h(`<div data-automation-id="jobPostingHeader"><h1>Data Scientist</h1></div><p>Python, SQL, machine learning, A/B testing.</p>
+       <a role="button" href="#" data-automation-id="adventureButton" onclick="startDialog();return false;">Apply</a>`);
+  } else if(S.step==="signin"){
+    h(`<div data-automation-id="signInContent"><h2>Sign In</h2>
+       ${field("email-signin","Email Address","email",true)}
+       ${field("password","Password","password",true)}
+       <button type="button" data-automation-id="signInSubmitButton" onclick="if(document.getElementById('password').value){S.step='My Information';render();}">Sign In</button>
+       <a href="#" data-automation-id="createAccountLink">Create Account</a></div>`);
+  } else if(S.step==="My Information"){
+    h(progress()+`
+      ${dropdown("sourceDropdown","How Did You Hear About Us?",["Company Website","LinkedIn","Referral","Job Board"])}
+      <fieldset data-required-radio data-automation-id="previousWorker"><legend>Have you previously worked for Acme? *</legend>
+        <label><input type="radio" name="previousWorker" value="true"> Yes</label><label><input type="radio" name="previousWorker" value="false"> No</label></fieldset>
+      ${field("legalNameSection_firstName","Given Name(s)")}
+      ${field("legalNameSection_lastName","Family Name")}
+      ${field("addressSection_city","City")}
+      ${field("email","Email Address","email")}
+      ${dropdown("phone-device-type","Phone Device Type",["Mobile","Landline"])}
+      ${field("phone-number","Phone Number","tel")}
+      ${nav("Save and Continue")}`);
+  } else if(S.step==="My Experience"){
+    h(progress()+`
+      <section data-automation-id="workExperienceSection"><h3>Work Experience</h3><div id="we-list"></div>
+        <button type="button" onclick="addWE()">Add</button></section>
+      <section data-automation-id="educationSection"><h3>Education</h3><div id="ed-list"></div>
+        <button type="button" onclick="addED()">Add</button></section>
+      <section><h3>Resume/CV</h3><div class="field" data-automation-id="formField-resume"><label for="file-upload">Upload a file *</label>
+        <input id="file-upload" data-automation-id="file-upload-input-ref" type="file" aria-required="true" style="opacity:0;width:1px;height:1px"></div></section>
+      ${nav("Save and Continue")}`);
+  } else if(S.step==="Application Questions"){
+    h(progress()+`
+      ${dropdown("relocate","Are you willing to relocate?",["Yes","No"])}
+      <div id="cond"></div>
+      ${field("ctc","What is your current CTC (in LPA)?","text",true)}
+      ${dropdown("notice","What is your notice period?",["Immediate","15 days","30 days","60 days","90 days"])}
+      ${nav("Save and Continue")}`);
+  } else if(S.step==="Voluntary Disclosures"){
+    h(progress()+`
+      ${dropdown("gender","Gender",["Male","Female","I do not wish to answer"],false)}
+      <div class="field" data-automation-id="formField-agreementCheckbox"><label for="agree">I have read and consent to the terms and conditions *</label>
+        <input id="agree" data-automation-id="agreementCheckbox" type="checkbox" aria-required="true"></div>
+      ${nav("Save and Continue")}`);
+  } else if(S.step==="Review"){
+    h(progress()+`<div data-automation-id="reviewPage"><p>Please review your application.</p><pre id="summary">${JSON.stringify(S.data,null,1)}</pre></div>
+      <div data-automation-id="errorArea" class="err"></div>
+      <button type="button" data-automation-id="bottom-navigation-next-button" onclick="submitApp()">Submit</button>`);
+  } else if(S.step==="done"){
+    h(`<div data-automation-id="applicationSubmittedConfirmation"><h2>Application Submitted</h2><p>Thank you for applying. Reference number: ${S.ref}</p></div>`);
+  }
+}
+function renderConditional(){
+  $("#cond").innerHTML = S.relocate==="Yes" ? field("prefCity","Which city would you prefer?","text",true) : "";
+}
+function startDialog(){
+  h(`<div class="modal" data-automation-id="startApplicationModal"><h2>Start Your Application</h2>
+     <a role="button" href="#" data-automation-id="autofillWithResume" onclick="return false;">Autofill with Resume</a>
+     <a role="button" href="#" data-automation-id="applyManually" onclick="S.step='signin';render();return false;">Apply Manually</a></div>`);
+}
+function addWE(){ S.we++; const n=S.we; const d=document.createElement("div"); d.setAttribute("role","group"); d.setAttribute("aria-labelledby","we"+n+"h"); d.dataset.automationId="workExperience-"+n;
+  d.innerHTML=`<h4 id="we${n}h">Work Experience ${n}</h4>${field("jobTitle","Job Title")}${field("company","Company")}${field("location","Location","text",false)}
+   <div class="field" data-automation-id="formField-currentlyWorkHere"><label for="cw${n}">I currently work here</label><input id="cw${n}" data-automation-id="currentlyWorkHere" type="checkbox"></div>
+   <div data-automation-id="formField-startDate"><label>From *</label>
+     <div class="field"><label for="sm${n}">Month</label><input id="sm${n}" data-automation-id="dateSectionMonth-input" aria-required="true"></div>
+     <div class="field"><label for="sy${n}">Year</label><input id="sy${n}" data-automation-id="dateSectionYear-input" aria-required="true"></div></div>`;
+  $("#we-list").appendChild(d); }
+function addED(){ S.ed++; const n=S.ed; const d=document.createElement("div"); d.setAttribute("role","group"); d.setAttribute("aria-labelledby","ed"+n+"h"); d.dataset.automationId="education-"+n;
+  d.innerHTML=`<h4 id="ed${n}h">Education ${n}</h4>${field("school","School or University")}
+   ${dropdown("degree","Degree",["Bachelor of Commerce","B.Com","MBA","Master of Business Administration","Other"])}
+   <div data-automation-id="formField-lastYearAttended"><div class="field"><label for="ly${n}">To (Actual or Expected)</label><input id="ly${n}" data-automation-id="dateSectionYear-input"></div></div>`;
+  $("#ed-list").appendChild(d);
+  d.querySelectorAll('[data-automation-id="formField-degree"] button').forEach(b=>b.id="deg"+n); }
+function collect(){
+  document.querySelectorAll('#root input, #root button[aria-haspopup]').forEach(i=>{
+    const k=(i.dataset.automationId||i.id)+(i.closest('[role=group]')?"@"+i.closest('[role=group]').dataset.automationId:"");
+    if(i.type==="file") S.data[k]=i.files.length?i.files[0].name:null;
+    else if(i.type==="checkbox"||i.type==="radio"){ if(i.checked) S.data[k+(i.type==="radio"?"":"")]=i.value||true; }
+    else if(i.tagName==="BUTTON") S.data[k]=i.dataset.value||null; else S.data[k]=i.value; });
+}
+function next(){
+  const miss=requiredMissing();
+  if(S.step==="My Experience" && S.we<1) miss.push("Add at least one work experience");
+  if(miss.length){ showErrors(miss.map(m=>"Error: "+m+" is required")); return; }
+  collect();
+  S.step=STEPS[STEPS.indexOf(S.step)+1]; render();
+}
+function submitApp(){
+  fetch('/api/submit/workday',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(S.data)})
+   .then(r=>r.json()).then(d=>{ S.ref=d.ref; S.step="done"; render(); });
+}
+render();
+</script></body></html>

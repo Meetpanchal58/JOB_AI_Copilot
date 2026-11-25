@@ -1,0 +1,30 @@
+{
+  "source": "example (replace with your own)",
+  "name": "YOUR NAME",
+  "headline": "Data Analyst | Data Science & ML",
+  "contact": [
+    {"text": "City, Country"},
+    {"text": "+00 0000000000"},
+    {"text": "you@example.com", "url": "mailto:you@example.com"},
+    {"text": "GitHub", "url": "https://github.com/your-handle"},
+    {"text": "LinkedIn", "url": "https://www.linkedin.com/in/your-handle/"}
+  ],
+  "summary": "Data Analyst with N years in e-commerce analytics: SQL, Python, experimentation, funnel and customer analytics.",
+  "experience": [
+    {"heading": "Data Analyst · Company, City", "dates": "Month YYYY – Present",
+     "bullets": [
+       {"lead": "Experimentation", "text": "Ran A/B tests on ... lifting ... by ~X%."},
+       {"lead": "Funnel Analysis", "text": "Mapped the ... funnel and found ..."}
+     ]}
+  ],
+  "projects": [
+    {"name": "Project name", "link": {"text": "Live Demo", "url": "https://example.com"}, "stack": "Python · FastAPI",
+     "bullets": [{"lead": "Outcome", "text": "What it achieved."}]}
+  ],
+  "skills": [
+    {"category": "Analytics & Experimentation", "items": ["A/B Testing", "Statistics"]},
+    {"category": "Languages & Libraries", "items": ["Python", "SQL", "Pandas"]}
+  ],
+  "education": [{"left": "Degree — College", "right": "YYYY – YYYY"}],
+  "certifications": "Certification — Issuer"
+}

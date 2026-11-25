@@ -1,0 +1,33 @@
+[project]
+name = "meet-role-feed"
+version = "2.0.0"
+description = "Local-first job feed with an Auto Apply assistant that always waits for your approval"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["e2e: drives headless Chromium against local mock portals"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["private", "web", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S"]
+ignore = ["S101", "S311", "B008", "E501", "UP042", "S603", "S607", "B904", "S110", "S112"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"collector/**" = ["ALL"]
+"tools/build_feed_json.py" = ["ALL"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = false
+exclude = ["private/", "tests/fixtures/", "collector/", "tools/build_feed_json.py"]

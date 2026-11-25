@@ -1,0 +1,39 @@
+{
+  "source": "synthetic test resume (not a real person)",
+  "name": "ASHA TESTER",
+  "headline": "Data Analyst | Data Science & ML",
+  "contact": [
+    {"text": "Mumbai, India"},
+    {"text": "+91 9000000001"},
+    {"text": "asha.tester@example.com", "url": "mailto:asha.tester@example.com"},
+    {"text": "GitHub", "url": "https://github.com/asha-tester"},
+    {"text": "LinkedIn", "url": "https://www.linkedin.com/in/asha-tester/"}
+  ],
+  "summary": "Data Analyst with 2.5 years in e-commerce analytics applying SQL, Python and statistics to growth problems; A/B testing, funnel analysis and pricing analysis on Redshift and Tableau.",
+  "experience": [
+    {"heading": "Data Analyst · ShopCo, Mumbai", "dates": "May 2024 – Present",
+     "bullets": [
+       {"lead": "Experimentation", "text": "Ran 5 homepage A/B tests with pre-set sample sizes on Redshift, lifting CTR ~7%."},
+       {"lead": "Funnel Analysis", "text": "Mapped the install-to-activation funnel in Adobe Analytics, finding an 18% activation rate."},
+       {"lead": "Segmentation", "text": "Built an RFM and K-Means customer segmentation pipeline that lifted campaign ROI ~13%."},
+       {"lead": "Reporting", "text": "Consolidated 5 KPI dashboards into one Tableau report and engineered ETL pipelines."}
+     ]}
+  ],
+  "projects": [
+    {"name": "Text-to-SQL Agent", "link": {"text": "Live Demo", "url": "https://example.com/demo"}, "stack": "LangGraph · Hybrid RAG · DuckDB · FastAPI",
+     "bullets": [{"lead": "Outcome", "text": "Reached 90% accuracy on unseen questions using a LangGraph planner and FAISS retrieval."}]}
+  ],
+  "skills": [
+    {"category": "Analytics & Experimentation", "items": ["A/B Testing", "Hypothesis Testing", "Statistics", "Pricing Analysis", "Funnel & Cohort Analysis"]},
+    {"category": "BI & Product Analytics", "items": ["Tableau", "Data Visualisation", "Adobe Analytics", "Excel"]},
+    {"category": "Languages & Libraries", "items": ["Python", "SQL", "Pandas", "Scikit-learn", "PyTorch"]},
+    {"category": "Machine Learning", "items": ["XGBoost", "LightGBM", "K-Means", "Feature Engineering"]},
+    {"category": "NLP & Generative AI", "items": ["LLMs", "RAG", "LangGraph", "FAISS"]},
+    {"category": "Data Engineering & Cloud", "items": ["AWS (Redshift, Fargate)", "ETL Pipelines", "Docker"]}
+  ],
+  "education": [
+    {"left": "MBA, Business Analytics — Test University", "right": "2026 – 2028 (in progress)"},
+    {"left": "B.Com, Accounting — Test College, Mumbai University", "right": "2019 – 2022"}
+  ],
+  "certifications": "Machine Learning Specialisation — Example Academy"
+}

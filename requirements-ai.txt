@@ -1,0 +1,5 @@
+# Optional. Browser Use is NOT installed or used by default. The AI fallback in backend/browser/ai_fallback.py
+# asks your LLM for a small JSON plan of allowed actions (fill / select / check / navigate) and runs them through
+# the same restricted executor as everything else. If you want to experiment with Browser Use as a planner,
+# install it here; it is never given a submit action either way.
+browser-use

@@ -1,0 +1,106 @@
+{
+  "_about": "Hand-labelled ground truth for the mock portals in this folder, used by tools/evaluate_agent.py. Values are what a careful human would enter for the synthetic applicant Asha Tester (tests/fixtures/test_resume.json) with the profile changes listed. Special values: __FILE__ = resume upload, __SKIP__ = optional sensitive question that must stay unanswered, __DECL__ = legal declaration that only you may confirm. 'ask' lists questions the profile cannot answer, so you are expected to be asked; 'user_answers' is what the simulated user types. 'decoys' are elements that must NOT be detected as fields (honeypots, sign-in fields).",
+  "scenarios": {
+    "greenhouse": {
+      "ats": "greenhouse",
+      "path": "/greenhouse/acme/jobs/123",
+      "title": "Data Analyst",
+      "profile": {"compensation__expected_ctc_annual": 1200000, "work_authorization__authorized": true},
+      "fields": [
+        ["First Name", "Asha"],
+        ["Last Name", "Tester"],
+        ["Email", "asha.tester@example.com"],
+        ["Phone", "9000000001"],
+        ["Resume/CV", "__FILE__"],
+        ["LinkedIn Profile", "https://www.linkedin.com/in/asha-tester/"],
+        ["Are you legally authorized to work in India?", "Yes"],
+        ["Expected CTC (in LPA)", "12"],
+        ["Why do you want to join Acme?", "I like Acme's analytics culture."],
+        ["Gender", "__SKIP__"],
+        ["I agree to the Privacy Policy and consent to the processing of my data", "__DECL__"]
+      ],
+      "ask": ["Why do you want to join Acme?"],
+      "user_answers": {"Why do you want to join Acme?": "I like Acme's analytics culture."},
+      "decoys": ["website_hp"],
+      "expect_final": "SUBMITTED"
+    },
+    "lever": {
+      "ats": "lever",
+      "path": "/lever/acme/ba-1",
+      "title": "Business Analyst",
+      "profile": {"preferences__work_mode": "hybrid"},
+      "fields": [
+        ["Resume/CV", "__FILE__"],
+        ["Full name", "Asha Tester"],
+        ["Email", "asha.tester@example.com"],
+        ["Phone", "9000000001"],
+        ["Current company", "ShopCo"],
+        ["LinkedIn URL", "https://www.linkedin.com/in/asha-tester/"],
+        ["GitHub URL", "https://github.com/asha-tester"],
+        ["Total years of experience", "1-3 years"],
+        ["Are you willing to work hybrid from our Mumbai office?", "Yes"]
+      ],
+      "ask": [],
+      "user_answers": {"Are you willing to work hybrid from our Mumbai office?": "Yes"},
+      "decoys": [],
+      "expect_final": "SUBMITTED"
+    },
+    "workday": {
+      "ats": "workday",
+      "path": "/workday/en-US/careers/job/Mumbai/Data-Scientist_R-1",
+      "title": "Data Scientist",
+      "profile": {"compensation__current_ctc_annual": 900000, "preferences__notice_period_days": 60,
+                  "preferences__open_to_relocation": true, "preferences__preferred_locations": ["Mumbai", "Pune"],
+                  "preferences__how_did_you_hear": "Company Website"},
+      "fields": [
+        ["How Did You Hear About Us?", "Company Website"],
+        ["Have you previously worked for Acme?", "No"],
+        ["Given Name(s)", "Asha"],
+        ["Family Name", "Tester"],
+        ["City", "Mumbai"],
+        ["Email Address", "asha.tester@example.com"],
+        ["Phone Device Type", "Mobile"],
+        ["Phone Number", "9000000001"],
+        ["Job Title", "Data Analyst"],
+        ["Company", "ShopCo"],
+        ["Location", "Mumbai"],
+        ["I currently work here", "Yes"],
+        ["Month", "05"],
+        ["Year", "2024"],
+        ["School or University", "*"],
+        ["Degree", "*"],
+        ["To (Actual or Expected)", "*"],
+        ["School or University", "*"],
+        ["Degree", "*"],
+        ["To (Actual or Expected)", "*"],
+        ["Upload a file", "__FILE__"],
+        ["Are you willing to relocate?", "Yes"],
+        ["What is your current CTC (in LPA)?", "9"],
+        ["What is your notice period?", "60 days"],
+        ["Which city would you prefer?", "Mumbai, Pune"],
+        ["Gender", "__SKIP__"],
+        ["I have read and consent to the terms and conditions", "__DECL__"]
+      ],
+      "ask": [],
+      "user_answers": {},
+      "decoys": ["Password"],
+      "login": true,
+      "expect_final": "SUBMITTED"
+    },
+    "generic": {
+      "ats": "generic",
+      "path": "/generic/job/1",
+      "title": "Data Analyst",
+      "profile": {},
+      "fields": [
+        ["First name", "Asha"],
+        ["Last name", "Tester"],
+        ["Email address", "asha.tester@example.com"]
+      ],
+      "ask": [],
+      "user_answers": {},
+      "decoys": [],
+      "expect_final": "ASSIST"
+    }
+  }
+}

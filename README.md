@@ -1,0 +1,205 @@
+# Meet Role Feed 2.0
+
+A personal job feed for analytics, data science and applied AI roles in Mumbai MMR, Pune,
+Gurugram/Noida and Bengaluru, now with a local **job application assistant**:
+
+**Job discovery → job analysis → Technical Skills tailoring → Auto Apply → your review → approved submission →
+application tracking.**
+
+The collector reads openings straight from each company's own careers portal. The local app opens a job's
+official application page in a real browser, fills it from your profile, resume and saved answers, asks you only
+what it can't know, and stops at the portal's review page. **Nothing is ever submitted until you approve the exact
+answers, resume and declarations**, and that rule is enforced in code, not in a setting.
+
+Everything runs on your machine (`http://localhost:8000`). Your resume, profile, database and browser sign-ins
+stay in `private/`, which is gitignored.
+
+> Status: the full flow is tested end to end against local mock copies of Workday, Greenhouse and Lever. It has
+> **not yet been run on live career sites**. See [docs/ATS_COMPATIBILITY.md](docs/ATS_COMPATIBILITY.md).
+
+## Quick start
+
+Needs Python 3.11+ (tested on 3.13). Chromium is installed by Playwright.
+On Linux, if Chromium reports missing system libraries, activate the virtual environment and run
+`python -m playwright install-deps chromium`.
+
+**Linux / macOS**
+```
+bash scripts/setup.sh
+. .venv/bin/activate
+python scripts/init_private.py --resume path/to/your/base_resume.json   # your resume JSON, kept in private/
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+**Windows (PowerShell)**
+```
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+.\.venv\Scripts\Activate.ps1
+python scripts\init_private.py --resume path\to\your\base_resume.json
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Then open **http://localhost:8000**.
+
+A fresh clone has an empty feed. Use the [collector](#update-and-view-the-feed) to populate it,
+or run the [mock demo](#first-run-checklist) to try the app with synthetic jobs and a resume.
+
+Manual setup, if you prefer:
+```
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m playwright install chromium
+cp .env.example .env                                  # optional: LLM endpoint, limits
+python scripts/init_private.py --resume path/to/base_resume.json [--resume-pdf path/to/resume.pdf]
+alembic upgrade head                                  # the app also runs this on startup
+uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+If you still have `web/config/base_resume.json` from the static page, it is moved into `private/` automatically.
+
+### First run checklist
+
+1. **Profile tab**: fill what a resume doesn't say: current and expected CTC, notice period, work authorisation,
+   preferred cities, relocation, "how did you hear". Add skills you genuinely have but your resume doesn't show
+   under *approved extra skills* (tailoring only adds skills it can back up).
+2. **LLM (optional)**: set `LLM_MODEL`, `LLM_BASE_URL` in `.env` and store the key with
+   `python scripts/init_private.py --store-api-key` (OS keyring) or `OPENAI_API_KEY` in `.env`. Any
+   OpenAI-compatible endpoint works, including a local Ollama or LM Studio. When enabled, the app sends job and
+   selected resume or profile context to the configured provider. See [docs/SECURITY.md](docs/SECURITY.md) for
+   details. Without a provider, the app asks you to answer questions it cannot resolve locally.
+3. **Try it safely first**: `python scripts/demo_mock_portals.py` runs the app on http://127.0.0.1:8001 against
+   mock portals with a synthetic resume. Nothing real is touched.
+
+## Using Auto Apply
+
+1. Press **Auto Apply** on a job. A Chromium window opens on the official application page (it stays visible:
+   you can watch everything).
+2. If the portal needs a sign-in, an email code or a CAPTCHA, the app pauses. Do it in that window and press
+   **Continue**. Passwords and codes are never filled for you; your sign-in persists for next time.
+3. The app fills each page, uploads your tailored resume and moves through the steps. Live progress shows in the
+   panel.
+4. Questions it can't answer from your data (and legal declarations) appear as a short form. Answers you choose to
+   remember are reused next time (CTC and notice period expire after 30 days).
+5. At the portal's review page you see every answer with its source, warnings, the resume (with a PDF preview
+   and the keyword change report) and each declaration's exact wording. Edit, switch to your original resume,
+   re-check the page, or cancel.
+6. **Approve and submit**: a single-use approval bound to exactly what you reviewed. If anything changes on the
+   page after that, the approval is void and you review again. The app clicks Submit once and reports
+   *Submitted* only when the portal shows a confirmation; otherwise *Unverified*, and you check the portal.
+7. The **Tracker** tab lists every application; record interviews, rejections and offers there.
+
+Unsupported portals open in **assisted mode**: recognised fields are filled and you finish in the browser.
+
+## Resume tailoring
+
+Only the **Technical Skills** section changes. Skills are added only when your projects or experience already show
+them (or you approved them on your profile); irrelevant ones may be removed; Projects, Experience, Education and
+everything else stay byte-for-byte identical, and the app checks that before using a tailored resume. Each
+tailored PDF is saved as `<YourName>_<Company>_<DA|BA|DS>.pdf` in `private/generated_resumes/` with a report of
+added, removed and unsupported keywords. You can always choose the original resume instead.
+
+## Tests, lint, evaluation
+
+```
+pip install -r requirements-dev.txt
+pytest                         # unit, security, integration and end-to-end tests on mock portals
+pytest -m "not e2e"            # without the browser tests
+ruff check backend tests tools scripts
+mypy backend
+python tools/evaluate_agent.py # per-ATS metrics on mock portals, see docs/EVALUATION.md
+```
+
+If Playwright can't find its browser, set `BROWSER_EXECUTABLE` to a Chromium binary or `BROWSER_CHANNEL=chrome`
+to use your installed Chrome.
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, workflow graph, data model, API.
+- [docs/SECURITY.md](docs/SECURITY.md): approval enforcement, declarations, URL policy, LLM safety, privacy.
+- [docs/ATS_COMPATIBILITY.md](docs/ATS_COMPATIBILITY.md): what is supported, mock-tested and live-tested.
+- [docs/EVALUATION.md](docs/EVALUATION.md): metrics and the latest mock results.
+
+## What's in here
+
+| Path | What it is |
+|---|---|
+| `collector/collector.py` | The collector. Python 3 standard library only, no installs. |
+| `collector/ats_config.json` | The companies: which hiring system each one uses, its host, site id and cities. Edit this to add or drop companies. |
+| `collector/browser_check.js` | Opens each apply link in headless Chromium and reports dead or closed postings (for sites that block plain HTTP checks). |
+| `collector/workday_browser_search.js` | Searches Workday sites that answer the collector with a Cloudflare challenge, through a real browser. |
+| `tools/build_feed_json.py` | Turns collector output into `web/data/jobs.json` and `meta.json` for the page. |
+| `tools/evaluate_agent.py` | Evaluation of Auto Apply against the mock portals, per ATS. |
+| `backend/` | The local FastAPI app: workflow, browser automation, ATS adapters, tailoring, database. |
+| `migrations/`, `alembic.ini` | Database schema (Alembic). |
+| `web/index.html` | The feed page and resume-tailoring panel. |
+| `web/assets/` | Auto Apply, tracker, profile and answer-memory panels for the page. |
+| `scripts/` | Setup scripts, `init_private.py`, and the mock-portal demo. |
+| `tests/` | Unit, security, integration and end-to-end tests, plus the mock ATS portals. |
+| `private/` | Created on first run, gitignored: your resume, profile, database, browser profile, generated PDFs. |
+| `web/config/base_resume.example.json` | Template for your base resume. |
+| `web/fonts/` | Carlito fonts used to build the tailored resume PDF ([SIL Open Font License](web/fonts/OFL.txt)). |
+| `data/` | Snapshot of the original tracker and the company scoring sheet. |
+| `docs/` | Final company list, collector status by company, and the first manual check report. |
+
+## Collector setup
+
+1. Your base resume (same shape as `web/config/base_resume.example.json`) lives in `private/base_resume.json`
+   (see Quick start). `private/`, `web/config/base_resume.json` and `*.pdf` are gitignored, so your phone, email
+   and resume stay off GitHub.
+2. For the Node browser scripts only: `npm install playwright && npx playwright install chromium`.
+
+## Run the collector
+
+```
+python3 collector/collector.py --days 2                     # roles posted in the last 2 days, one JSON line each
+python3 collector/collector.py --days 30 --company Colgate   # one company
+python3 collector/collector.py --days 2 --status status.json # also write per-company status (blocked, counts)
+python3 collector/collector.py check links.jsonl             # which saved apply links are dead
+node collector/browser_check.js links.jsonl                  # same, through a real browser
+node collector/workday_browser_search.js "Procter & Gamble"  # Workday sites that block the collector
+```
+
+Some Workday sites answer automated requests with a Cloudflare challenge (HTTP 429). The collector
+reports those as blocked and moves on; it does not try to get around them.
+
+## Update and view the feed
+
+```
+python3 collector/collector.py --days 30 > run.jsonl
+python3 tools/build_feed_json.py run.jsonl
+uvicorn backend.main:app --host 127.0.0.1 --port 8000      # open http://localhost:8000
+```
+
+(`cd web && python3 -m http.server 8000` still works for browsing the feed alone, without Auto Apply.)
+
+`build_feed_json.py` keeps each role's first-seen date between runs. Fields the original feed filled
+by judgment (specialty `areas`, `shortlist` chance, `why`, `gaps`, `experience`, `workMode`) are not
+produced by the collector; add them to `jobs.json` by hand if you want them. Set `"status": "closed"`
+on roles that close.
+
+To run it on a schedule, add a cron job (or a GitHub Actions workflow) that runs the three commands above.
+
+## Hosting the page
+
+Static hosts can serve the contents of `web/` for feed browsing. On GitHub Pages, use a GitHub Actions
+deployment that uploads `web/` as the Pages artifact, with the feed data you intend to share. Keep any
+personal resume JSON out of the artifact. Run the Auto Apply app locally.
+
+The page has two modes:
+
+- **On claude.ai** (as a Claude artifact) it reads roles from the artifact's database and uses Claude
+  for the "Tailor resume" button.
+- **Self-hosted with the local app** (`uvicorn ...`) it reads the feed through the app and adds the Auto Apply,
+  Tracker, Profile and Answers tabs; tailoring runs in the backend (deterministic, plus your LLM if configured).
+- **Plain static hosting** (`python3 -m http.server`, GitHub Pages) it reads `data/jobs.json` and
+  `data/meta.json`; browsing, filtering and the PDF builder work, Auto Apply does not.
+
+## Customizing
+
+- Companies: `collector/ats_config.json`.
+- Cities and title keywords: `CITY_TERMS` and the title rules near the top of `collector/collector.py`.
+- Specialty-area tags and city filters on the page: `AREAS` and `CITIES` in `web/index.html`.
+- Tailored PDF file name: built from the `name` in your base resume, as `<YourName>_<Company>_<DA|BA|DS>.pdf`.
+- Form question categories and their sensitivity: `CATEGORY_RULES` in `backend/services/normalize.py`.
+- Skills the tailor knows and their domains: `backend/services/skills_lexicon.py`.
+- Portal behaviour: `backend/browser/adapters/<ats>.py`. Safety limits: `.env` (see `.env.example`).

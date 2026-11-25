@@ -1,0 +1,33 @@
+# Personal data: never commit
+web/config/base_resume.json
+*.pdf
+.env
+.env.*
+!.env.example
+private/
+applicant_profile.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+browser_profile/
+generated_resumes/
+checkpoints/
+screenshots/
+*.log
+
+# Generated feed data (remove these lines if you want to publish your feed on GitHub Pages)
+web/data/jobs.json
+web/data/meta.json
+status.json
+*.jsonl
+
+# Python / Node
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+node_modules/
+.DS_Store

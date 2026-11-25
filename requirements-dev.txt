@@ -1,0 +1,7 @@
+# Tests, lint and type checks.
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pypdf==7.1.1
+ruff==0.17.6
+mypy==2.4.1
