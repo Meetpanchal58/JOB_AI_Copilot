@@ -1,0 +1,78 @@
+name: Release to Cloud Run
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a running release finish before the next one can promote its images.
+concurrency:
+  group: cloud-run-release
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.GCP_RELEASE_PROVIDER != ''
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_RELEASE_PROJECT }}
+      REGION: ${{ vars.GCP_RELEASE_REGION }}
+    steps:
+      - id: revision
+        name: Check that this commit is still at the tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" = "$GITHUB_SHA" ]]; then
+            printf '%s\n' 'deploy=true' >> "$GITHUB_OUTPUT"
+          else
+            printf '%s\n' 'A newer commit is already on main.'
+          fi
+      - if: steps.revision.outputs.deploy == 'true'
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - if: steps.revision.outputs.deploy == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ vars.GCP_RELEASE_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_RELEASE_PROVIDER }}
+          service_account: ${{ vars.GCP_RELEASE_ACCOUNT }}
+      - if: steps.revision.outputs.deploy == 'true'
+        uses: google-github-actions/setup-gcloud@v3
+      - if: steps.revision.outputs.deploy == 'true'
+        name: Build, deploy and start a feed refresh
+        run: |
+          gcloud builds submit . --project "$PROJECT_ID" --region "$REGION" \
+            --config cloudbuild.yaml \
+            --service-account "projects/$PROJECT_ID/serviceAccounts/job-copilot-build@$PROJECT_ID.iam.gserviceaccount.com" \
+            --gcs-source-staging-dir "gs://$PROJECT_ID-job-ai-build/source" \
+            --substitutions "_REGION=$REGION,_REFRESH_FEED=true" --suppress-logs

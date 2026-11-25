@@ -93,6 +93,33 @@ gcloud run jobs update job-ai-feed-refresh --project "$PROJECT_ID" --region "$RE
 
 ## 4. Roll out code updates
 
+### Automatic releases from GitHub
+
+Run this once from your repository checkout in Cloud Shell, after both the dashboard service and the
+`job-ai-feed-refresh` job exist. Sign in to `gh` with a GitHub account that can manage repository variables.
+The script creates the Google Cloud identity for this repository's release workflow and sets its GitHub
+configuration variables. GitHub exchanges an OIDC token for temporary access on each release.
+
+```bash
+bash scripts/setup_release.sh "$PROJECT_ID" "$REGION"
+```
+
+If you previously enabled a separate Cloud Build push trigger for `main`, disable that trigger to avoid two
+deployment pipelines. Leave the Cloud Scheduler trigger for `job-ai-feed-refresh` enabled.
+
+Open GitHub **Actions → Release to Cloud Run → Run workflow**, select `main`, and run it once for the latest
+commit. Thereafter a push to `main` tests the repo, builds and publishes both images through Cloud Build, updates
+the existing dashboard and collector in the same GCP project, and starts a feed refresh. A newer commit can
+supersede an older queued deployment. Once a deployment starts, the next deployment waits for it.
+
+After a release, check the dashboard's latest revision in Cloud Run and the collector execution in
+**Cloud Run → Jobs → job-ai-feed-refresh → Executions**. The GitHub run waits for the deployment and the launch
+of the refresh. The collector publishes the feed after its execution completes, and the dashboard reads it when
+opened or reloaded. Scheduled refreshes continue between releases. The local assistant follows the code in your
+local checkout.
+
+### Manual release
+
 For a manual release from the repo, run:
 
 ```bash
@@ -103,10 +130,8 @@ gcloud builds submit . --project "$PROJECT_ID" --region "$REGION" \
   --substitutions "_REGION=$REGION"
 ```
 
-For automatic releases, connect the private GitHub repository in **Cloud Build → Triggers**. Create a
-push-to-`main` trigger for `cloudbuild.yaml` using the `job-copilot-build` service account and set `_REGION`
-to the Cloud Run service region. Cloud Build updates only the image on the existing service, preserving IAP
-and the feed mount.
+The manual command updates the dashboard image on the existing service. IAP and the feed mount are part of
+the service configuration.
 
 ## Checks after deployment
 

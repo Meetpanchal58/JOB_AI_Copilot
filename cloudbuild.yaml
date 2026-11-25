@@ -3,16 +3,51 @@ substitutions:
   _SERVICE: job-ai-copilot
   _REPOSITORY: job-ai-copilot
   _DEPLOY: 'true'
+  _REFRESH_FEED: 'false'
+  _FEED_JOB: job-ai-feed-refresh
   _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/dashboard:${BUILD_ID}
+  _COLLECTOR_IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/feed-collector:${BUILD_ID}
 
 steps:
   - id: build
     name: gcr.io/cloud-builders/docker
     args: ["build", "--platform", "linux/amd64", "--tag", "${_IMAGE}", "."]
+    waitFor: ["-"]
 
-  - id: push
+  - id: build-collector
     name: gcr.io/cloud-builders/docker
-    args: ["push", "${_IMAGE}"]
+    entrypoint: sh
+    env:
+      - "DEPLOY=${_DEPLOY}"
+      - "REFRESH_FEED=${_REFRESH_FEED}"
+      - "COLLECTOR_IMAGE=${_COLLECTOR_IMAGE}"
+    args:
+      - -eu
+      - -c
+      - |
+        case "$$DEPLOY:$$REFRESH_FEED" in
+          true:true)
+            docker build --platform linux/amd64 --file collector/Dockerfile --tag "$$COLLECTOR_IMAGE" .
+            docker run --rm --entrypoint python "$$COLLECTOR_IMAGE" -c 'from tools.refresh_cloud_feed import refresh'
+            docker push "$$COLLECTOR_IMAGE"
+            ;;
+          true:false|false:false) ;;
+          *) printf '%s\n' 'Feed refresh requires _DEPLOY=true and _REFRESH_FEED=true.' >&2; exit 2 ;;
+        esac
+    waitFor: ["-"]
+
+  - id: check-and-push-dashboard
+    name: gcr.io/cloud-builders/docker
+    entrypoint: sh
+    env:
+      - "DASHBOARD_IMAGE=${_IMAGE}"
+    args:
+      - -eu
+      - -c
+      - |
+        docker run --rm --entrypoint python "$$DASHBOARD_IMAGE" -c 'from backend.dashboard import health; assert health() == {"ok": True}'
+        docker push "$$DASHBOARD_IMAGE"
+    waitFor: [build]
 
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
@@ -23,6 +58,9 @@ steps:
       - "REGION=${_REGION}"
       - "DEPLOY_PROJECT=${PROJECT_ID}"
       - "DASHBOARD_IMAGE=${_IMAGE}"
+      - "COLLECTOR_IMAGE=${_COLLECTOR_IMAGE}"
+      - "FEED_JOB=${_FEED_JOB}"
+      - "REFRESH_FEED=${_REFRESH_FEED}"
     args:
       - -eu
       - -c
@@ -31,10 +69,19 @@ steps:
           true)
             gcloud run services update "$$SERVICE" --project "$$DEPLOY_PROJECT" \
               --region "$$REGION" --image "$$DASHBOARD_IMAGE" --quiet
+            if [ "$$REFRESH_FEED" = true ]; then
+              gcloud run jobs update "$$FEED_JOB" --project "$$DEPLOY_PROJECT" \
+                --region "$$REGION" --image "$$COLLECTOR_IMAGE" --quiet
+              gcloud run services update-traffic "$$SERVICE" --project "$$DEPLOY_PROJECT" \
+                --region "$$REGION" --to-latest --quiet
+              gcloud run jobs execute "$$FEED_JOB" --project "$$DEPLOY_PROJECT" \
+                --region "$$REGION" --async --quiet
+            fi
             ;;
           false) printf '%s\n' 'Image built for initial Cloud Run setup.' ;;
           *) printf '%s\n' '_DEPLOY must be true or false.' >&2; exit 2 ;;
         esac
+    waitFor: [check-and-push-dashboard, build-collector]
 
 timeout: 900s
 options:
