@@ -78,7 +78,8 @@ def build_tailored(job: dict[str, Any], analysis: JobAnalysis, *, budget: Budget
         raise FileNotFoundError("private/base_resume.json is missing")
     profile = load_profile()
     tailored, report = tailor_skills(base, analysis, profile.approved_extra_skills, budget=budget, app_id=app_id,
-                                     jd_text=str(job.get("descriptionText") or ""))
+                                     jd_text=str(job.get("descriptionText") or ""),
+                                     use_llm=profile.allow_llm_processing)
     out = _job_dir(job) / file_name(base, job)
     info = render_pdf(tailored, out)
     report = {**report, "pages": info["pages"], "scale": info["scale"]}

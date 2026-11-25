@@ -14,6 +14,7 @@ workflow re-opens the application from its saved state.
 """
 from __future__ import annotations
 
+import asyncio
 import functools
 import logging
 import re
@@ -193,8 +194,8 @@ async def n_start_check(state: ApplicationState) -> dict[str, Any]:
 async def n_analyze(state: ApplicationState) -> dict[str, Any]:
     job = job_of(state)
     b = budget_for(state)
-    a = analyze_job(str(job.get("title") or ""), str(job.get("descriptionText") or ""), budget=b,
-                    app_id=state["application_id"])
+    a = await asyncio.to_thread(analyze_job, str(job.get("title") or ""), str(job.get("descriptionText") or ""),
+                                budget=b, app_id=state["application_id"], use_llm=load_profile().allow_llm_processing)
     must = [s.keyword for s in a.skills if s.mandatory]
     emit(state, "job_analyzed", f"Job description analyzed: {len(a.skills)} technical skills found "
                                 f"({len(must)} required)", skills=[s.keyword for s in a.skills][:30])
@@ -361,7 +362,7 @@ async def n_resolve(state: ApplicationState) -> dict[str, Any]:
     fields = fields_from(state)
     ctx = Context(load_profile(), load_base_resume(), job, state.get("explicit_answers") or {})
     b = budget_for(state)
-    answers = resolve_answers(fields, ctx, budget=b, app_id=state["application_id"])
+    answers = await asyncio.to_thread(resolve_answers, fields, ctx, budget=b, app_id=state["application_id"])
     pi = state.get("page_index", 0)
     all_answers = {k: v for k, v in (state.get("all_answers") or {}).items() if not k.startswith(f"{pi}:")}
     for a in answers:
@@ -370,7 +371,7 @@ async def n_resolve(state: ApplicationState) -> dict[str, Any]:
     confirmed = set(state.get("confirmed_declarations") or [])
     decl_needed = [d for d in state.get("declarations") or []
                    if d["page_index"] == pi and d["required"] and not d.get("final") and d["key"] not in confirmed]
-    out = {"answers": [a.model_dump() for a in answers], "all_answers": all_answers,
+    out = {"fields": [f.model_dump() for f in fields], "answers": [a.model_dump() for a in answers], "all_answers": all_answers,
            "metrics": merge_budget(metrics(state), b)}
     if missing or decl_needed:
         by_ref = {f.ref: f for f in fields}
@@ -516,11 +517,12 @@ async def n_route_page(state: ApplicationState) -> dict[str, Any]:
         emit(state, "next_page", "Moved to the next page", "done")
         return {"route": "auth", "page_index": state.get("page_index", 0) + 1, "page_attempts": 0, "fields": [],
                 "answers": [], "metrics": m}
-    if get_settings().enable_ai_browser_fallback:
+    m = metrics(state)
+    if get_settings().enable_ai_browser_fallback and load_profile().allow_llm_processing:
         ex = executor_for(state, page)
-        res = await plan_and_act(ex, info, answers_from(state), budget=budget_for(state),
-                                 app_id=state["application_id"])
-        m = metrics(state)
+        b = budget_for(state)
+        res = await plan_and_act(ex, info, answers_from(state), budget=b, app_id=state["application_id"])
+        m = merge_budget(m, b)
         m["browser_actions"] += ex.stats.actions
         if res["acted"] and not res["stopped"]:
             emit(state, "ai_fallback", f"AI planner took {res['acted']} permitted action(s) on an unfamiliar page")
@@ -528,7 +530,7 @@ async def n_route_page(state: ApplicationState) -> dict[str, Any]:
     set_status(state, WS.WAITING_FOR_USER, "Unfamiliar page")
     emit(state, "waiting_user", "This page isn't one I can handle safely. Continue it yourself in the browser, then "
                                 "press Continue (assisted manual mode)", "waiting")
-    return {"route": "ask", "needs": {"type": "assist", "message": "I couldn't find a safe Next button or a review "
+    return {"route": "ask", "metrics": m, "needs": {"type": "assist", "message": "I couldn't find a safe Next button or a review "
             "step here. Do this step yourself in the browser, then press Continue. If the next step is the final "
             "submit, you can submit it yourself there.", "fields": [], "declarations": []}}
 

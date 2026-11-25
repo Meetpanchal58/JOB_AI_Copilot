@@ -30,7 +30,7 @@ from backend.browser.form_inspector import inspect_page
 from backend.database import repositories as repo
 from backend.database.models import WorkflowStatus
 from backend.security.url_policy import URLPolicy, host_of
-from backend.services.normalize import classify
+from backend.services.normalize import checkbox_checked, classify
 from backend.services.resume_service import is_allowed_upload
 
 log = logging.getLogger(__name__)
@@ -80,7 +80,11 @@ class SubmissionGuard:
                     if k.startswith(f"{page_index}:") and a.get("status") == "RESOLVED"}
         for f in info["fields"]:
             a = approved.get(f.ref)
-            if not a or f.type in ("file", "checkbox") or a.get("value") in (None, ""):
+            if not a or f.type == "file" or a.get("value") in (None, ""):
+                continue
+            if f.type == "checkbox":
+                if not f.options and checkbox_checked(str(a["value"])) != (f.current_value == "checked"):
+                    return f.label
                 continue
             if f.current_value is None or not _same(f.current_value, str(a["value"])):
                 return f.label

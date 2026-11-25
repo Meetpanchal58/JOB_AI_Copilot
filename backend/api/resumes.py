@@ -12,6 +12,7 @@ from backend.database import repositories as repo
 from backend.schemas.api import TailorRequest
 from backend.security.local_guard import require_safe_job_id
 from backend.services import resume_service
+from backend.services.applicant_profile import load_profile
 from backend.services.jobs import get_job
 
 router = APIRouter(prefix="/api/resumes", tags=["resumes"])
@@ -26,7 +27,8 @@ def tailor(req: TailorRequest) -> dict[str, Any]:
     job = get_job(require_safe_job_id(req.job_id))
     if job is None:
         raise HTTPException(404, "Unknown job")
-    analysis = analyze_job(str(job.get("title") or ""), str(job.get("descriptionText") or ""))
+    analysis = analyze_job(str(job.get("title") or ""), str(job.get("descriptionText") or ""),
+                           use_llm=load_profile().allow_llm_processing)
     try:
         v = resume_service.build_tailored(job, analysis)
     except Exception as e:

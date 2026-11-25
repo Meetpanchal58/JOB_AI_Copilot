@@ -177,7 +177,6 @@ def redacted_profile_for_llm(profile: ApplicantProfile) -> dict[str, Any]:
         "employment": [{"employer": e.employer, "title": e.title, "start": e.start, "end": e.end, "current": e.current}
                        for e in profile.employment],
         "education": [e.model_dump(exclude={"grade"}) for e in profile.education],
-        "work_authorization": profile.work_authorization.model_dump(),
         "preferred_locations": profile.preferences.preferred_locations,
         "open_to_relocation": profile.preferences.open_to_relocation,
         "work_mode": profile.preferences.work_mode,

@@ -30,6 +30,16 @@ FIELD_CLASSIFIER = f"""You label application form fields with a semantic categor
 answer them. Allowed categories: {{categories}}. Use null when none fits. Never answer the question.
 {UNTRUSTED_RULE}"""
 
+SAVED_QUESTION_MATCHER_V = "saved_question_matcher/1"
+SAVED_QUESTION_MATCHER = f"""Match yes/no job application questions to previously answered questions.
+- Return a match only if the same yes or no would answer both questions. Require the same meaning, polarity,
+  subject, scope, and conditions. For example, nights and weekends are different and willing is different
+  from able. Skip ambiguous questions, declarations, consent, sensitive information, and employer- or
+  role-specific questions whose equivalence depends on context outside their wording.
+- Return the current field ref and saved question ID. Never supply or infer an answer.
+{UNTRUSTED_RULE}"""
+
+
 ANSWER_RESOLVER_V = "answer_resolver/1"
 ANSWER_RESOLVER = f"""You propose answers for job application questions using ONLY the verified applicant facts and
 approved answers provided. Rules:
@@ -51,12 +61,12 @@ SKILLS_TAILOR = f"""You tailor ONLY the Technical Skills section of a resume to 
 - Do not touch any other section. Do not rename employers, titles or projects.
 {UNTRUSTED_RULE}"""
 
-BROWSER_PLANNER_V = "browser_planner/1"
+BROWSER_PLANNER_V = "browser_planner/2"
 BROWSER_PLANNER = f"""You look at structured metadata of one job-application web page and propose a short list of
 permitted actions for a deterministic executor.
-- Allowed actions: fill, select, check, uncheck (only for non-declaration fields), click_navigation (only for a
-  control listed in nav_controls), scroll, wait, stop.
-- Use only refs that appear in the metadata. Use only values from the verified answers provided.
+- Allowed actions: fill, select, click_navigation (only for a control listed in nav_controls), scroll, wait, stop.
+- Use fill only on fields with has_verified_answer=true, including routine checkboxes. Omit value.
+  The executor reads the saved value locally and decides what to enter or select.
 - Never submit an application, never accept terms or declarations, never enter passwords or codes, never solve or
   bypass CAPTCHAs, never navigate to another site. If the page needs any of that, return a single stop action.
 {UNTRUSTED_RULE}"""

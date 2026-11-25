@@ -21,7 +21,7 @@ from playwright.async_api import TimeoutError as PWTimeout
 from backend.config import get_settings
 from backend.schemas.forms import FormField
 from backend.security.url_policy import URLNotAllowed, URLPolicy
-from backend.services.normalize import match_option
+from backend.services.normalize import checkbox_checked, match_option
 from backend.services.resume_service import is_allowed_upload
 
 log = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ class ExecutorStats:
 
 def is_submit_like(text: str) -> bool:
     t = (text or "").strip()
-    return bool(SUBMIT_RX.search(t)) and not NEXT_RX.match(t)
+    return bool(SUBMIT_RX.search(t))
 
 
 class RestrictedExecutor:
@@ -166,7 +166,7 @@ class RestrictedExecutor:
                 if o.label in wanted:
                     await self._with_retry("check", lambda loc=loc: loc.check(timeout=self.timeout, force=True))
             return
-        on = str(value).strip().lower() in ("yes", "true", "checked", "1", "on", "y")
+        on = checkbox_checked(str(value))
         self._tick(f"checkbox {f.ref}")
         loc = self.loc(f.ref)
         if on:

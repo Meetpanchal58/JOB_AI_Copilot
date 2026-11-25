@@ -33,6 +33,15 @@ class FieldClassificationBatch(BaseModel):
     items: list[FieldClassification]
 
 
+class SavedQuestionMatch(BaseModel):
+    ref: str
+    saved_id: int
+
+
+class SavedQuestionBatch(BaseModel):
+    matches: list[SavedQuestionMatch] = Field(default_factory=list, max_length=40)
+
+
 class ProposedAnswer(BaseModel):
     ref: str
     status: Literal["RESOLVED", "HUMAN_INPUT_REQUIRED"]

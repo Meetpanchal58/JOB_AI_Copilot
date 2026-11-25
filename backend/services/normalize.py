@@ -218,3 +218,7 @@ def yes_no(flag: bool | None) -> str | None:
     if flag is None:
         return None
     return "Yes" if flag else "No"
+
+
+def checkbox_checked(value: str) -> bool:
+    return value.strip().lower() in ("yes", "true", "checked", "1", "on", "y")

@@ -5,6 +5,7 @@
   -> verified base resume
   -> approved contextual answer memory
   -> deterministic transformation (dates, phone, currency units, experience bands)
+  -> approved yes/no answer to an equivalent question (LLM matches the wording)
   -> LLM proposal (validated, flagged for review, never for sensitive or legal questions)
   -> ask you
 
@@ -12,15 +13,19 @@ Nothing is guessed: if a value can't be matched to the form's options exactly, t
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
+from collections import Counter
 from typing import Any
 
 from backend.agents import prompts
+from backend.database import repositories as repo
 from backend.llm.provider import Budget, LLMBudgetExceeded, LLMUnavailable, get_provider
-from backend.llm.schemas import AnswerBatch, FieldClassificationBatch
+from backend.llm.schemas import AnswerBatch, FieldClassificationBatch, SavedQuestionBatch
 from backend.schemas.forms import AnswerProposal, FormField
 from backend.schemas.profile import ApplicantProfile
+from backend.security.redact import redact
 from backend.services import answer_memory
 from backend.services.applicant_profile import redacted_profile_for_llm
 from backend.services.normalize import (
@@ -175,7 +180,13 @@ def from_profile(f: FormField, ctx: Context) -> AnswerProposal | None:
             return None
         return _fit(f, yes_no(p.work_authorization.requires_sponsorship), "profile", "work_authorization")
     if cat == "relocation":
-        return _fit(f, yes_no(p.preferences.open_to_relocation), "profile", "preferences.open_to_relocation")
+        value = yes_no(p.preferences.open_to_relocation)
+        if value is not None and f.type == "checkbox" and not f.options and re.fullmatch(
+            r"(?:(?:are you|i am) )?(?:willing|open) to relocate",
+            normalize_question(f.label),
+        ):
+            return _ans(f, value, "profile", "preferences.open_to_relocation", review=True)
+        return _fit(f, value, "profile", "preferences.open_to_relocation")
     if cat == "work_mode":
         if p.preferences.work_mode and f.type in CHOICE_TYPES:
             return _fit(f, p.preferences.work_mode, "profile", "preferences.work_mode")
@@ -279,14 +290,12 @@ def from_resume(f: FormField, ctx: Context) -> AnswerProposal | None:
 
 
 def from_memory(f: FormField, ctx: Context, sensitive: bool) -> AnswerProposal | None:
-    m = answer_memory.recall(f.label, f.category, company=ctx.company, role=None, country=ctx.country)
+    m = answer_memory.recall(f.label, f.category, company=ctx.company, role=ctx.title, country=ctx.country)
     if not m:
         return None
     out = _fit(f, m["answer"], "memory", f"answer memory #{m['id']} (approved {m['approved_at'][:10]})",
                review=m["sensitivity"] != "normal", sensitive=sensitive or m["sensitivity"] == "sensitive")
     if out:
-        from backend.database import repositories as repo
-
         repo.bump_memory_use(m["id"])
     return out
 
@@ -298,13 +307,13 @@ def classify_fields(fields: list[FormField], *, budget: Budget | None = None, ap
         if f.category is None:
             cat, sens = classify(f.label, f.name or f.automation_id, f.type)
             f.category, f.sensitivity = cat, sens
-        if f.category is None and f.type not in ("file",):
+        if f.category is None and f.sensitivity == "normal" and f.type not in ("file", "password"):
             unknown.append(f)
     p = get_provider()
     if not unknown or not p.available():
         return
     cats = sorted({c for c, _, _ in CATEGORY_RULES})
-    items = [{"ref": f.ref, "label": f.label, "type": f.type, "options": [o.label for o in f.options][:15]}
+    items = [{"ref": f.ref, "label": redact(f.label), "type": f.type, "options": [redact(o.label) for o in f.options][:15]}
              for f in unknown]
     try:
         out = p.structured(FieldClassificationBatch, prompts.FIELD_CLASSIFIER.replace("{categories}", ", ".join(cats)),
@@ -326,6 +335,7 @@ def classify_fields(fields: list[FormField], *, budget: Budget | None = None, ap
 
 def resolve_answers(fields: list[FormField], ctx: Context, *, budget: Budget | None = None,
                     app_id: int | None = None, use_llm: bool = True) -> list[AnswerProposal]:
+    use_llm = use_llm and ctx.p.allow_llm_processing
     if use_llm:
         classify_fields(fields, budget=budget, app_id=app_id)
     else:
@@ -376,9 +386,71 @@ def resolve_answers(fields: list[FormField], ctx: Context, *, budget: Budget | N
             continue
         llm_queue.append(f)
         out.append(_need(f, "no verified answer"))
-    if llm_queue and use_llm and ctx.p.allow_llm_processing:
-        _llm_proposals(llm_queue, ctx, out, budget, app_id)
+    if llm_queue and use_llm:
+        matched = _match_saved_questions(llm_queue, ctx, out, budget, app_id)
+        narrative = [f for f in llm_queue if f.ref not in matched and f.category is None and f.sensitivity == "normal"
+                     and f.type in {"text", "textarea"} and re.match(
+                         r"^(?:summari[sz]e|describe|explain|tell us|why|what interests|how would)\b",
+                         normalize_question(f.label),
+                     )]
+        if narrative:
+            _llm_proposals(narrative, ctx, out, budget, app_id)
     return out
+
+
+def _saved_yes_no(field: FormField, answer: str) -> str | None:
+    positive = answer.strip().casefold() in {"yes", "true"}
+    if field.type in {"text", "textarea"} and not field.options:
+        return "Yes" if positive else "No"
+    if field.type not in {"radio", "select", "combobox"}:
+        return None
+    yes = [o.label for o in field.options if o.label.strip().casefold() in {"yes", "true"}]
+    no = [o.label for o in field.options if o.label.strip().casefold() in {"no", "false"}]
+    if len(yes) != 1 or len(no) != 1:
+        return None
+    return yes[0] if positive else no[0]
+
+
+def _match_saved_questions(queue: list[FormField], ctx: Context, out: list[AnswerProposal],
+                           budget: Budget | None, app_id: int | None) -> set[str]:
+    p = get_provider()
+    if not p.available():
+        return set()
+    fields = {f.ref: f for f in queue if f.category is None and f.sensitivity == "normal"
+              and _saved_yes_no(f, "Yes") is not None and len(f.label) <= 200 and redact(f.label) == f.label}
+    if not fields:
+        return set()
+    saved = {m["id"]: m for m in answer_memory.paraphrase_candidates(
+        company=ctx.company, role=ctx.title, country=ctx.country)}
+    if not saved:
+        return set()
+    fields = dict(list(fields.items())[:40])
+    payload = {
+        "current_questions": [{"ref": ref, "question": f.label} for ref, f in fields.items()],
+        "saved_questions": [{"id": mid, "question": m["question"]} for mid, m in saved.items()],
+    }
+    try:
+        batch = p.structured(SavedQuestionBatch, prompts.SAVED_QUESTION_MATCHER,
+                             prompts.untrusted(json.dumps(payload, ensure_ascii=False), 40000),
+                             purpose="saved_question_match", prompt_version=prompts.SAVED_QUESTION_MATCHER_V,
+                             budget=budget, app_id=app_id)
+    except Exception as e:  # no verified match when the provider is unavailable or returns invalid output
+        log.info("saved-question matching skipped: %s", type(e).__name__)
+        return set()
+    counts = Counter(match.ref for match in batch.matches)
+    positions = {a.ref: i for i, a in enumerate(out)}
+    matched = set()
+    for match in batch.matches:
+        f, m = fields.get(match.ref), saved.get(match.saved_id)
+        if f is None or m is None or counts[match.ref] != 1:
+            continue
+        value = _saved_yes_no(f, str(m["answer"]))
+        if value is None:
+            continue
+        out[positions[f.ref]] = _ans(f, value, "memory", f"Matched saved question: {m['question']}", review=True)
+        repo.bump_memory_use(m["id"])
+        matched.add(f.ref)
+    return matched
 
 
 def _llm_proposals(queue: list[FormField], ctx: Context, out: list[AnswerProposal], budget: Budget | None,
@@ -387,8 +459,8 @@ def _llm_proposals(queue: list[FormField], ctx: Context, out: list[AnswerProposa
     if not p.available():
         return
     facts = redacted_profile_for_llm(ctx.p)
-    questions = [{"ref": f.ref, "label": f.label, "type": f.type, "required": f.required,
-                  "options": [o.label for o in f.options][:30]} for f in queue]
+    questions = [{"ref": f.ref, "label": redact(f.label), "type": f.type, "required": f.required,
+                  "options": [redact(o.label) for o in f.options][:30]} for f in queue]
     try:
         batch = p.structured(AnswerBatch, prompts.ANSWER_RESOLVER,
                              f"Verified applicant facts: {facts}\nJob: {ctx.title} at {ctx.company}\n"

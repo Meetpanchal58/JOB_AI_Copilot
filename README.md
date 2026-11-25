@@ -80,6 +80,9 @@ If you still have `web/config/base_resume.json` from the static page, it is move
    panel.
 4. Questions it can't answer from your data (and legal declarations) appear as a short form. Answers you choose to
    remember are reused next time (CTC and notice period expire after 30 days).
+   With an LLM configured, Auto Apply can also match an unfamiliar yes/no question to a reusable saved question.
+   It sends the question wording to the model and fills the saved answer locally. These matches are flagged for
+   review. Unanswered optional fields can stay blank.
 5. At the portal's review page you see every answer with its source, warnings, the resume (with a PDF preview
    and the keyword change report) and each declaration's exact wording. Edit, switch to your original resume,
    re-check the page, or cancel.

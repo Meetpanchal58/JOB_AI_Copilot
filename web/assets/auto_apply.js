@@ -311,7 +311,9 @@
         td.title = "Click to edit"; td.style.cursor = "text";
         td.onclick = () => { if (td.querySelector("input")) return; const i = el("input"); i.type = "text"; i.value = a.value; i.style.width = "100%"; td.textContent = ""; td.appendChild(i); i.focus(); edits[String(a.key).split(":")[1]] = i; saveBtn.hidden = false; };
       }
-      tr.appendChild(td); tr.appendChild(el("td", "src", a.source + (a.review_required ? " · check" : ""))); t.appendChild(tr);
+      const source = el("td", "src", a.source + (a.review_required ? " · check" : ""));
+      if (a.evidence) source.title = a.evidence;
+      tr.appendChild(td); tr.appendChild(source); t.appendChild(tr);
     });
     card.appendChild(t);
     const saveBtn = btn("ghost", "Save edited answers", async () => {

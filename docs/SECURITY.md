@@ -59,12 +59,18 @@ is accepted only when `ALLOW_LOCAL_TEST_PORTALS=true`, which the tests and the d
 - The LLM never acts directly. Its outputs are JSON validated against Pydantic schemas, then checked again:
   job keywords must quote the job description, answers must match the field's options, categories must be
   known, browser plans may only use allowed actions on refs that exist on the page.
+- When matching a yes/no paraphrase, the LLM receives eligible question labels and IDs. Answer values stay
+  local. The matcher excludes sensitive, changing, expired and out-of-scope records and flags reused answers
+  for review.
+- The browser planner receives field references and whether a verified answer exists. The executor resolves
+  values locally, including the checked state for routine checkboxes.
 - No LLM-generated JavaScript, CSS selectors or shell commands are executed, ever.
 - Page text and job descriptions are passed as delimited untrusted data with an instruction to ignore any
   instructions inside them (prompt injection). Even a fully compromised model can only propose fills and
   navigation clicks, which still go through the restricted executor and your review.
-- The profile sent to the LLM has no name, email, phone, address, links or compensation, and you can switch
-  LLM processing off on the profile (`allow_llm_processing`). Calls and tokens are budgeted per application.
+- The profile context for drafted answers excludes contact information, work authorization and compensation.
+  The profile toggle (`allow_llm_processing`) disables the workflow's LLM features. Calls and tokens are
+  budgeted per application.
 
 ## Local-only server
 
