@@ -43,6 +43,15 @@ gcloud storage cp web/data/jobs.json web/data/meta.json "gs://${PROJECT_ID}-job-
 Upload these two feed files only. The dashboard loads them from the mounted bucket, so feed refreshes
 do not require a new build. Cloud Storage mount caching can delay a refresh briefly.
 
+### Use hosted listings in the local assistant
+
+Download `jobs.json` from the feed bucket in the Cloud Storage console, or use `gcloud storage cp` on the
+computer running the assistant. Set `JOBS_FILE` to the downloaded file's absolute path and start the local
+app as shown in the [README](../README.md#quick-start). With the assistant running at `localhost:8000`, click
+**Open in local app** on a dashboard listing to select it for tailoring or Auto Apply. Download a newer
+copy of `jobs.json` if a recently discovered role is missing locally. You can download `meta.json` alongside
+it to show the refresh time in the local app.
+
 ### Schedule feed refreshes
 
 From your checkout in Cloud Shell, build the collector image and create its service accounts.

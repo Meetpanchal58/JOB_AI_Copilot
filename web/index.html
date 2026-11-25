@@ -115,8 +115,8 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
 <div class="wrap">
   <header>
     <h1>Fresh analytics roles</h1>
-    <p class="sub">Live openings in Mumbai (incl. Navi Mumbai and Thane), Pune, Gurugram/Noida and Bengaluru at the 98 companies on your final list, read straight from each company's own careers portal. Your 15 target companies are badged. Under 5 years' experience, tagged by the specialty areas in your playbook, newest first. <span class="local-only">Open any role's job description, or tailor your resume to it and download the PDF from the panel on the right.</span></p>
-    <p class="sub hosted-only">Browse jobs here. Open your local app for resume tailoring, Auto Apply, and application tracking.</p>
+    <p class="sub">Analytics openings from company career sites in Mumbai, Pune, Gurugram/Noida and Bengaluru. <span class="local-only">Select a job to tailor your resume or start Auto Apply.</span></p>
+    <p class="sub hosted-only">For resume tailoring and Auto Apply, run the local assistant with a copy of this feed. Use “Open in local app” on a job to select it there.</p>
     <div class="runline" id="runline"><span>Loading the latest run…</span></div>
   </header>
 
@@ -135,7 +135,7 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
         <p class="empty">Roles will appear here once the first run is saved.</p>
       </div>
       <footer>
-        Posting dates, descriptions and apply links come from the company's own hiring system, and every link is opened in a browser before it goes on the feed. Shortlist chance is a judgment from the job description against your resume.
+        For listings without saved specialty tags, the dashboard suggests tags from the job title and description.
       </footer>
     </section>
 
@@ -244,8 +244,19 @@ const AREAS = [
 ];
 const AREA = Object.fromEntries(AREAS.map(a=>[a[0],a]));
 let view = "fresh", picked = new Set(), jobs = [], meta = null, targetOnly = false, cityPick = "";
-const CITIES = [["Mumbai",/mumbai|bombay|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|belapur|bkc|bandra|parel|worli|malad|turbhe/i],["Pune",/\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|hadapsar/i],["Gurugram/Noida",/gurugram|gurgaon|noida|delhi/i],["Bengaluru",/bengaluru|bangalore/i]];
-function jobCity(j){ const t=str(j.city)+" "+str(j.location); const c=CITIES.find(c=>c[1].test(t)); return c?c[0]:""; }
+const CITIES = [["Mumbai",/mumbai|bombay|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|belapur|bkc|bandra|parel|worli|malad|turbhe/i],["Pune",/\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|viman nagar|hadapsar/i],["Gurugram/Noida",/gurugram|gurgaon|noida|delhi/i],["Bengaluru",/bengaluru|bangalore|\bblr\b/i]];
+const AREA_PATTERNS = {
+  exp: /\b(?:a\s*\/\s*b test\w*|ab test\w*|experiment(?:s|ation|al design)?|causal inference|causal impact)\b/i,
+  mkt: /\b(?:attribution|mmm|(?:marketing|media) mix modell?ing|media measurement|incrementality)\b/i,
+  cust: /\b(?:customer (?:analytics|insights|segmentation|retention|growth|lifetime value)|growth (?:analytics|analyst|data scientist|marketing)|churn|cohort analysis|crm analytics)\b/i,
+  funnel: /\b(?:funnel(?:s| analysis)?|product (?:analytics|analyst|metrics)|conversion (?:rate|optimization|optimisation)|user journey)\b/i,
+  price: /\b(?:pricing|price elasticity|promotional effectiveness|promotion (?:analysis|analytics|optimization|optimisation)|markdown optimization)\b/i,
+  fcst: /\b(?:forecast(?:s|ing)?|time series|demand planning|capacity planning|inventory planning)\b/i,
+  reco: /\b(?:recommend(?:ation|er) (?:systems?|models?|engines?)|collaborative filtering|personali[sz]ation)\b/i,
+  genai: /\b(?:gen\s*ai|generative ai|applied ai|llms?|large language models?|retrieval augmented generation|machine learning|prompt engineering|ai agents?)\b/i,
+  bi: /\b(?:kpis?|business intelligence|bi (?:analyst|analytics|reporting)|reporting analyst|dashboards?|tableau|power bi|looker)\b/i,
+  risk: /\b(?:fraud|credit risk|risk (?:analytics|analyst|modelling|modeling|models?|assessment)|aml|anti money laundering)\b/i,
+};
 let openJD = new Set(), pickedJob = null, resume = null, sample = null, db = null, uid = null, result = null, off = new Set();
 try{ const v = localStorage.getItem("feed-view"); if(v) view = v; }catch(e){}
 
@@ -258,6 +269,11 @@ function ageDays(j){ const d=freshDate(j); return d? Math.max(0,Math.round((toda
 function str(v){ return typeof v==="string"? v : ""; }
 function safeUrl(u){ return typeof u==="string" && u.startsWith("https://") ? u : null; }
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function withAreas(j){
+  if(Array.isArray(j.areas)) return j;
+  const text=[str(j.title),str(j.descriptionText)].join(" ").replace(/[-‐‑–—]/g," ").replace(/\s+/g," ");
+  return {...j, areas:AREAS.map(([key])=>key).filter(key=>AREA_PATTERNS[key].test(text))};
+}
 
 /* ---------------- feed ---------------- */
 function buildChips(){
@@ -288,18 +304,23 @@ function inView(j, v){
 }
 function render(){
   document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-pressed", t.dataset.view===view?"true":"false"));
-  ["fresh","open","closed"].forEach(v=>$("n-"+v).textContent=jobs.filter(j=>inView(j,v)).length);
-  let list=jobs.filter(j=>inView(j,view));
-  if(picked.size) list=list.filter(j=>Array.isArray(j.areas)&&j.areas.some(a=>picked.has(a)));
-  if(targetOnly) list=list.filter(j=>j.target===true);
-  if(cityPick) list=list.filter(j=>jobCity(j)===cityPick);
+  const cityPattern=CITIES.find(([name])=>name===cityPick)?.[1];
+  const matching=jobs.filter(j=>
+    (!picked.size||j.areas.some(area=>picked.has(area))) &&
+    (!targetOnly||j.target===true) &&
+    (!cityPattern||cityPattern.test(str(j.city)+" "+str(j.location)))
+  );
+  ["fresh","open","closed"].forEach(v=>$("n-"+v).textContent=matching.filter(j=>inView(j,v)).length);
+  const list=matching.filter(j=>inView(j,view));
   list.sort((a,b)=>(freshDate(b)||0)-(freshDate(a)||0));
   const feed=$("feed"); feed.textContent="";
   if(!list.length){
     const p=el("p","empty");
     if(!jobs.length) p.textContent="No roles saved yet. The next run fills this page.";
-    else if(view==="fresh"){ p.append("No new roles posted in the last 7 days"+(picked.size?" for these areas":"")+". "); const b=el("b",null,"All open"); p.append(b," lists older roles that are still live."); }
-    else p.textContent="Nothing here"+(picked.size?" for these areas":"")+".";
+    else if(picked.size||targetOnly||cityPick) p.textContent="No roles match the selected filters in this tab.";
+    else if(view==="fresh"){ p.append("No new roles posted in the last 7 days. "); const b=el("b",null,"All open"); p.append(b," lists older roles that are still live."); }
+    else if(view==="closed") p.textContent="No roles have been marked closed.";
+    else p.textContent="No open roles saved.";
     feed.appendChild(p); return;
   }
   list.forEach(j=>feed.appendChild(row(j)));
@@ -334,7 +355,13 @@ function row(j){
   const box=el("div","jd",jdText); box.id="jd-"+j.id; box.hidden=!openJD.has(j.id); jdBtn.setAttribute("aria-controls",box.id);
   jdBtn.onclick=()=>{ const o=!openJD.has(j.id); o?openJD.add(j.id):openJD.delete(j.id); box.hidden=!o; jdBtn.setAttribute("aria-expanded",o?"true":"false"); jdBtn.textContent=o?"Hide job description":"Job description"; };
   act.appendChild(jdBtn);
-  if(!hostedFeed){
+  if(hostedFeed){
+    const link=el("a","ghost","Open in local app");
+    link.href="http://localhost:8000/index.html?"+new URLSearchParams({job:j.id});
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    act.appendChild(link);
+  }else{
     const tBtn=el("button","ghost", pickedJob===j.id?"Selected for tailoring":"Tailor resume"); tBtn.disabled=!jdText;
     tBtn.onclick=()=>pickJob(j.id);
     act.appendChild(tBtn);
@@ -764,13 +791,21 @@ if(!hostedFeed){
         if(hostedFeed) throw new Error("Hosted feed unavailable");
         r=await fetch("data/jobs.json",{cache:"no-store"}); if(!r.ok) throw 0;
       }
-      const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>({id:str(j.id)||("job"+i),...j}));
+      const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>withAreas({...j,id:str(j.id)||("job"+i)}));
       try{ const m=await fetch(base==="data/"?"data/meta.json":"api/feed/meta",{cache:"no-store"}); meta=m.ok?await m.json():null; if(meta&&!Object.keys(meta).length) meta=null; }catch(e){}
       render(); renderPanel(); renderRun();
+      if(!hostedFeed){
+        const requested=new URLSearchParams(window.location.search).get("job");
+        if(requested){
+          const selected=jobs.find(j=>j.id===requested);
+          if(selected){ view=inView(selected,"closed")?"closed":"open"; pickJob(selected.id); }
+          else $("runline").appendChild(el("span",null,"This job is missing from your local feed. Download the latest jobs.json and start the app with that file."));
+        }
+      }
     }catch(e){ $("runline").textContent=hostedFeed ? "The job feed is temporarily unavailable. Try refreshing." : "No roles found. Run the collector and tools/build_feed_json.py to create data/jobs.json."; }
     return;
   }
-  db.collection("jobs").onSnapshot(snap=>{ clearTimeout(timer); jobs=snap.docs.map(d=>({id:d.id,...d.data()})); render(); renderPanel(); }, e=>{ clearTimeout(timer); $("runline").textContent="Couldn't load roles ("+e.code+"). Reload to try again."; });
+  db.collection("jobs").onSnapshot(snap=>{ clearTimeout(timer); jobs=snap.docs.map(d=>withAreas({...d.data(),id:d.id})); render(); renderPanel(); }, e=>{ clearTimeout(timer); $("runline").textContent="Couldn't load roles ("+e.code+"). Reload to try again."; });
   db.doc("meta/lastRun").onSnapshot(s=>{ meta=s.exists?s.data():null; renderRun(); }, ()=>{});
 })();
 </script>
