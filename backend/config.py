@@ -63,6 +63,11 @@ class Settings(BaseSettings):
 
     extra_allowed_hosts: list[str] = Field(default_factory=list)
 
+    # Hosted dashboard only (backend/dashboard.py). Off by default, so the hosted page stays a read-only feed.
+    hosted_tailoring: bool = False
+    hosted_resume_file: str = ""  # mounted Secret Manager file holding base_resume.json
+    hosted_profile_file: str = ""  # optional mounted applicant_profile.json
+
     @field_validator("app_host")
     @classmethod
     def _localhost_only(cls, v: str) -> str:

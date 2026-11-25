@@ -129,7 +129,8 @@ to use your installed Chrome.
 
 ## Documentation
 
-- [docs/CLOUD_RUN.md](docs/CLOUD_RUN.md): deploy the private, read-only job dashboard on GCP Cloud Run.
+- [docs/CLOUD_RUN.md](docs/CLOUD_RUN.md): deploy the private job dashboard on GCP Cloud Run.
+- [docs/HOSTED_FEATURES.md](docs/HOSTED_FEATURES.md): switch on resume tailoring on the hosted dashboard, and why Auto Apply stays local.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): components, workflow graph, data model, API.
 - [docs/SECURITY.md](docs/SECURITY.md): approval enforcement, declarations, URL policy, LLM safety, privacy.
 - [docs/ATS_COMPATIBILITY.md](docs/ATS_COMPATIBILITY.md): what is supported, mock-tested and live-tested.

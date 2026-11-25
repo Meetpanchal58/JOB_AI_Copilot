@@ -1,8 +1,9 @@
 # Deploy the job dashboard to GCP Cloud Run
 
-The hosted dashboard displays the job feed and links to employers. Run the existing local app for resume
-tailoring, Auto Apply and the application tracker. The dashboard image contains no private data, browser,
-database or LLM client.
+The hosted dashboard displays the job feed and links to employers. Resume tailoring can be switched on there too:
+see [HOSTED_FEATURES.md](HOSTED_FEATURES.md). Run the local app for Auto Apply and the application tracker. The
+dashboard image contains no private data and no browser; your resume and LLM key reach it only through Secret
+Manager when you enable tailoring.
 
 ## 1. Set up the service
 
@@ -153,5 +154,6 @@ If a build reports only that a step failed, open that build in **Cloud Build →
 the failed step. This pipeline sends the step output to Cloud Logging.
 [View Cloud Build logs](https://docs.cloud.google.com/build/docs/securing-builds/store-manage-build-logs#view-cloud-build)
 
-The hosted dashboard needs no OpenAI key. Keep keys in your local keyring or gitignored `.env` for the local
-Auto Apply app.
+The hosted feed needs no LLM key. For hosted resume tailoring, store the key in Secret Manager with
+`scripts/enable_hosted_tailoring.sh` ([HOSTED_FEATURES.md](HOSTED_FEATURES.md)). Keep keys for the local app in
+your keyring or gitignored `.env`.

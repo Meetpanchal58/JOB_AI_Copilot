@@ -32,6 +32,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15p
 [data-hosted-feed] .hosted-only{display:block}
 [data-hosted-feed] .local-only,[data-hosted-feed] #panel{display:none}
 [data-hosted-feed] .layout{grid-template-columns:minmax(0,1fr)}
+.hosted-tailor{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+.hosted-tailor p{margin:0 0 6px}
 header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.6rem,4vw,2.2rem);letter-spacing:-.01em;margin:0;text-wrap:balance}
 .sub{color:var(--muted);margin:6px 0 0;max-width:72ch}
 .runline{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13px;color:var(--muted)}
@@ -116,7 +118,7 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
   <header>
     <h1>Fresh analytics roles</h1>
     <p class="sub">Analytics openings from company career sites in Mumbai, Pune, Gurugram/Noida and Bengaluru. <span class="local-only">Select a job to tailor your resume or start Auto Apply.</span></p>
-    <p class="sub hosted-only">For resume tailoring and Auto Apply, run the local assistant with a copy of this feed. Use “Open in local app” on a job to select it there.</p>
+    <p class="sub hosted-only">For Auto Apply (and resume tailoring if it is not switched on here), run the local assistant with a copy of this feed. Use “Open in local app” on a job to select it there.</p>
     <div class="runline" id="runline"><span>Loading the latest run…</span></div>
   </header>
 
@@ -379,6 +381,12 @@ function row(j){
   jdBtn.onclick=()=>{ const o=!openJD.has(j.id); o?openJD.add(j.id):openJD.delete(j.id); box.hidden=!o; jdBtn.setAttribute("aria-expanded",o?"true":"false"); jdBtn.textContent=o?"Hide job description":"Job description"; };
   act.appendChild(jdBtn);
   if(hostedFeed){
+    if(hostedTailoring){
+      const tBtn=el("button","ghost","Tailor resume"); tBtn.disabled=!jdText;
+      const out=el("div","hosted-tailor"); out.hidden=true;
+      tBtn.onclick=()=>tailorHosted(j, tBtn, out);
+      act.appendChild(tBtn); m.appendChild(act); m.appendChild(out); m.appendChild(box); r.appendChild(m);
+    }
     const link=el("a","ghost","Open in local app");
     link.href="http://localhost:8000/index.html?"+new URLSearchParams({job:j.id});
     link.target="_blank";
@@ -390,7 +398,26 @@ function row(j){
     act.appendChild(tBtn);
     if(window.AutoApply && window.AutoApply.decorateRow) window.AutoApply.decorateRow(j, act);
   }
-  m.appendChild(act); m.appendChild(box); r.appendChild(m); return r;
+  if(!act.parentNode){ m.appendChild(act); m.appendChild(box); r.appendChild(m); }
+  return r;
+}
+let hostedTailoring=false;
+async function tailorHosted(j, btn, out){
+  btn.disabled=true; out.hidden=false; out.textContent="Tailoring your Technical Skills to this job… (up to a minute)";
+  try{
+    const r=await fetch("api/tailor",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job_id:j.id}),cache:"no-store"});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(typeof d.detail==="string"?d.detail:"Tailoring failed ("+r.status+")");
+    out.textContent="";
+    const line=(label,items)=>{ const p=el("p",null); p.appendChild(el("b",null,label+": ")); p.append(items.length?items.join(", "):"none"); out.appendChild(p); };
+    line("Added",d.added||[]); line("Removed",d.removed||[]);
+    if((d.unsupported||[]).length) line("In the job but not in your resume (left off)",d.unsupported);
+    out.appendChild(el("p","hint","Only the Technical Skills section changed. "+(d.llm_used?"Your LLM helped pick skills.":"Matched without an LLM.")));
+    const bytes=Uint8Array.from(atob(d.pdf_base64),c=>c.charCodeAt(0));
+    const url=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
+    const a=el("a","apply","Download "+d.file_name); a.href=url; a.download=d.file_name; out.appendChild(a);
+  }catch(e){ out.textContent=(e&&e.message)||"Tailoring failed. Try again."; }
+  finally{ btn.disabled=false; btn.textContent="Tailor again"; }
 }
 function renderRun(){
   const box=$("runline"); box.textContent="";
@@ -817,6 +844,7 @@ if(!hostedFeed){
       const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>withAreas({...j,id:str(j.id)||("job"+i)}));
       updateListingFilters();
       try{ const m=await fetch(base==="data/"?"data/meta.json":"api/feed/meta",{cache:"no-store"}); meta=m.ok?await m.json():null; if(meta&&!Object.keys(meta).length) meta=null; }catch(e){}
+      if(hostedFeed){ try{ const f=await fetch("api/features",{cache:"no-store"}); hostedTailoring=f.ok && (await f.json()).tailoring===true; }catch(e){} }
       render(); renderPanel(); renderRun();
       if(!hostedFeed){
         const requested=new URLSearchParams(window.location.search).get("job");
