@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-project="${1:?Usage: bash scripts/enable_automatic_jd_review.sh PROJECT_ID REGION MODEL}"
+project="${1:?Usage: bash scripts/enable_automatic_jd_review.sh PROJECT_ID REGION MODEL INPUT_USD_PER_MILLION OUTPUT_USD_PER_MILLION}"
 region="${2:-us-central1}"
 model="${3:?Specify an available OpenAI model}"
 account="job-copilot-collector@${project}.iam.gserviceaccount.com"

@@ -1,5 +1,5 @@
 {
-  "_note": "Official hiring-system endpoints per company, verified 2026-11-23 from this cloud environment. type: workday | oracle | eightfold | smartrecruiters | lever | greenhouse | amazon | sf_rss | radancy | paradox | icims | bofa | none. verified:true means a real JSON/HTML response was seen. Never invent an endpoint. 24 Nov 2026: list widened to the 98 companies in final_companies.md (Mumbai MMR, Pune, Gurugram/Noida, Bengaluru). 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
+  "_note": "Official hiring-system endpoints per company. type: workday | oracle | eightfold | smartrecruiters | lever | greenhouse | amazon | sf_rss | radancy | paradox | icims | bofa | phenom | avature | none. verified:true means the adapter returned listings in a live run on the date in docs/COLLECTOR_STATUS.md; it is never set from configuration alone. enabled:false = screened candidate, configured but not collected until approved. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
   "companies": [
     {
       "name": "JPMorganChase",
@@ -10,7 +10,8 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru"
+      "cities": "Mumbai, Bengaluru",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "BlackRock",
@@ -19,11 +20,12 @@
       "host": "blackrock.wd1.myworkdayjobs.com",
       "tenant": "blackrock",
       "site": "BlackRock_Professional",
-      "verified": true,
-      "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
+      "verified": false,
+      "note": "2026-11-26: Workday API Cloudflare-challenged; careers.blackrock.com Radancy search is disallowed by robots.txt, so it is not used.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Gurugram, Mumbai"
+      "cities": "Gurugram, Mumbai",
+      "last_live_check": "2026-11-26: partial"
     },
     {
       "name": "MSCI",
@@ -34,7 +36,8 @@
       "note": "iCIMS search listing + JSON-LD on job page",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Pune"
+      "cities": "Mumbai, Pune",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "S&P Global",
@@ -43,11 +46,12 @@
       "host": "spgi.wd5.myworkdayjobs.com",
       "tenant": "spgi",
       "site": "SPGI_Careers",
-      "verified": true,
+      "verified": false,
       "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
       "score": 8,
       "decision": "Keep",
-      "cities": "Gurugram, Mumbai"
+      "cities": "Gurugram, Mumbai",
+      "last_live_check": "2026-11-26: partial"
     },
     {
       "name": "Morgan Stanley",
@@ -59,20 +63,21 @@
       "note": "Eightfold PCSX API fronts their Workday (ms.wd5 External)",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru"
+      "cities": "Mumbai, Bengaluru",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Mastercard",
       "target": true,
-      "type": "workday",
-      "host": "mastercard.wd1.myworkdayjobs.com",
-      "tenant": "mastercard",
-      "site": "CorporateCareers",
-      "verified": false,
-      "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 10,
       "decision": "Keep",
-      "cities": "Navi Mumbai, Pune, Gurugram"
+      "cities": "Navi Mumbai, Pune, Gurugram",
+      "type": "phenom",
+      "host": "careers.mastercard.com",
+      "locale": "us/en",
+      "verified": true,
+      "note": "2026-11-26: official Phenom career site search service (India facet); fronts mastercard.wd1 Workday, whose API is Cloudflare-challenged.",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Morningstar",
@@ -82,23 +87,24 @@
       "tenant": "morningstar",
       "site": "Americas",
       "verified": false,
-      "note": "site 'Americas' answered 200 but 0 Mumbai roles; India roles likely sit on another site name; later calls challenged (429)",
+      "note": "2026-11-26: Cloudflare challenge; site 'Americas' may not hold India roles (unconfirmed).",
       "score": 9,
       "decision": "Keep",
-      "cities": "Navi Mumbai"
+      "cities": "Navi Mumbai",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Procter & Gamble",
       "target": true,
-      "type": "workday",
-      "host": "pg.wd5.myworkdayjobs.com",
-      "tenant": "pg",
-      "site": "1000",
-      "verified": false,
-      "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "type": "phenom",
+      "host": "www.pgcareers.com",
+      "locale": "in/en",
+      "verified": true,
+      "note": "2026-11-26: official Phenom career site, India locale; fronts pg.wd5 Workday (Cloudflare-challenged).",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Colgate-Palmolive",
@@ -110,7 +116,8 @@
       "note": "SuccessFactors official RSS feed, 20 items per query",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "General Mills",
@@ -119,24 +126,25 @@
       "host": "genmills.wd1.myworkdayjobs.com",
       "tenant": "genmills",
       "site": "GMI_External_Careers",
-      "verified": true,
+      "verified": false,
       "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Barclays",
       "target": true,
-      "type": "workday",
-      "host": "barclays.wd3.myworkdayjobs.com",
-      "tenant": "barclays",
-      "site": "External_Career_Site_Barclays",
-      "verified": true,
-      "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
       "score": 9,
       "decision": "Keep",
-      "cities": "Pune, Mumbai, Noida"
+      "cities": "Pune, Mumbai, Noida",
+      "type": "radancy",
+      "host": "search.jobs.barclays",
+      "path_prefix": "",
+      "verified": true,
+      "note": "2026-11-26: official Radancy career site search (robots.txt permits); fronts barclays.wd3 Workday (Cloudflare-challenged).",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "NielsenIQ",
@@ -146,7 +154,8 @@
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai, Pune, Bengaluru, Gurugram"
+      "cities": "Mumbai, Pune, Bengaluru, Gurugram",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "LSEG",
@@ -159,7 +168,8 @@
       "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 7,
       "decision": "Keep (Target, below cutoff)",
-      "cities": "Mumbai, Bengaluru"
+      "cities": "Mumbai, Bengaluru",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "FedEx",
@@ -173,7 +183,8 @@
       "note": "Paradox site embeds search state; India roles apply on fedex.wd1 Workday; 25 results per query",
       "score": 7,
       "decision": "Keep (Target, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Johnson & Johnson",
@@ -186,7 +197,8 @@
       "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: partial"
     },
     {
       "name": "Amazon",
@@ -196,7 +208,8 @@
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai, Gurugram"
+      "cities": "Bengaluru, Mumbai, Gurugram",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Spotify",
@@ -206,7 +219,8 @@
       "verified": true,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Jio Platforms",
@@ -278,29 +292,33 @@
       "note": "Oracle site confirmed as American Express; India roles are Gurugram, no Mumbai location facet today",
       "score": 10,
       "decision": "Keep",
-      "cities": "Gurugram, Bengaluru, Mumbai"
+      "cities": "Gurugram, Bengaluru, Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Visa",
       "target": false,
-      "type": "smartrecruiters",
-      "verified": false,
       "score": 9,
       "decision": "Keep",
       "cities": "Bengaluru, Mumbai",
-      "slug": "Visa",
-      "career_url": "https://careers.smartrecruiters.com/Visa",
-      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation."
+      "career_url": "https://corporate.visa.com/en/jobs/",
+      "type": "workday",
+      "host": "visa.wd5.myworkdayjobs.com",
+      "tenant": "visa",
+      "site": "Visa",
+      "verified": false,
+      "note": "2026-11-26: corporate.visa.com/en/jobs redirects to visa.wd5.myworkdayjobs.com/Visa. The old SmartRecruiters slug returned 0 postings and was wrongly counted as successful.",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Goldman Sachs",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "higher.gs.com is a JS app backed by a GraphQL API; schema not public",
       "score": 8,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai"
+      "cities": "Bengaluru, Mumbai",
+      "type": "none",
+      "reason": "2026-11-26: higher.gs.com is a client-rendered app backed by a non-public GraphQL API.",
+      "verified": false
     },
     {
       "name": "Bank of America",
@@ -311,7 +329,8 @@
       "note": "careers site's own JSON search service; detail via JSON-LD",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Gurugram"
+      "cities": "Mumbai, Gurugram",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Deutsche Bank",
@@ -320,31 +339,32 @@
       "host": "db.wd3.myworkdayjobs.com",
       "tenant": "db",
       "site": "DBWebsite",
-      "verified": true,
+      "verified": false,
       "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Pune, Mumbai, Bengaluru"
+      "cities": "Pune, Mumbai, Bengaluru",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "UBS",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "jobs.ubs.com and ubs.com/careers answer 403 to automated reads",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Pune, Mumbai"
+      "cities": "Pune, Mumbai",
+      "type": "none",
+      "reason": "2026-11-26: jobs.ubs.com is a BrassRing (Kenexa) app with session-bound search; ubs.wd3 Workday site not confirmed (422).",
+      "verified": false
     },
     {
       "name": "HSBC",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "Avature site mycareer.hsbc.com; listing is rendered client-side, no JSON endpoint confirmed",
       "score": 8,
       "decision": "Keep",
-      "cities": "Pune, Bengaluru, Mumbai"
+      "cities": "Pune, Bengaluru, Mumbai",
+      "type": "none",
+      "reason": "2026-11-26: Avature site mycareer.hsbc.com renders results client-side and its RSS feed is empty; no server-rendered listing.",
+      "verified": false
     },
     {
       "name": "BNP Paribas",
@@ -366,20 +386,18 @@
       "note": "SuccessFactors official RSS feed",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Bengaluru, Mumbai"
+      "cities": "Bengaluru, Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Nomura",
       "target": false,
-      "type": "workday",
-      "host": "nomura.wd3.myworkdayjobs.com",
-      "tenant": "nomura",
-      "site": "Nomura_Campus",
-      "verified": false,
-      "note": "site 'Nomura_Campus' answered 422 (invalid); real site name not confirmed",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "type": "none",
+      "reason": "2026-11-26: India roles are on SuccessFactors careers.nomura.com (RSS works) but its robots.txt disallows /services/rss/; the configured Workday site 'Nomura_Campus' is invalid (422). Awaiting owner decision on robots policy.",
+      "verified": false
     },
     {
       "name": "HDFC Bank",
@@ -449,7 +467,8 @@
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru"
+      "cities": "Mumbai, Bengaluru",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Mondelez",
@@ -462,7 +481,8 @@
       "note": "200 response seen 2026-11-23",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Godrej Consumer Products",
@@ -478,13 +498,14 @@
       "name": "Asian Paints",
       "target": false,
       "type": "sf_rss",
-      "verified": false,
+      "verified": true,
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai",
       "host": "careers.asianpaints.com",
       "career_url": "https://careers.asianpaints.com/",
-      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation."
+      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation.",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Marico",
@@ -507,7 +528,8 @@
       "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai"
+      "cities": "Bengaluru, Mumbai",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "L'Oréal India",
@@ -517,7 +539,8 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Pidilite",
@@ -556,13 +579,14 @@
       "target": false,
       "added_by": "Claude, slot fill",
       "type": "sf_rss",
-      "verified": false,
+      "verified": true,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai, Bengaluru",
       "host": "careers.tataconsumer.com",
       "detail_location": true,
-      "note": "Candidate integration: existing documented RSS response; city must be confirmed from official detail. Live validation pending."
+      "note": "Candidate integration: existing documented RSS response; city must be confirmed from official detail. Live validation pending.",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Aditya Birla Capital",
@@ -588,12 +612,15 @@
     {
       "name": "Lowe's",
       "target": false,
-      "cities": "Bengaluru",
-      "type": "none",
-      "verified": false,
-      "reason": "talent.lowes.com is a Phenom site; no public JSON confirmed",
       "score": 10,
-      "decision": "Keep"
+      "decision": "Keep",
+      "cities": "Bengaluru",
+      "type": "phenom",
+      "host": "talent.lowes.com",
+      "locale": "in/en",
+      "verified": true,
+      "note": "2026-11-26: official Phenom career site, India locale (Bengaluru).",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Target",
@@ -606,30 +633,34 @@
       "verified": false,
       "note": "site from corporate.target.com; 429 challenge",
       "score": 10,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Tesco",
       "target": false,
-      "cities": "Bengaluru",
-      "type": "none",
-      "verified": false,
-      "reason": "tesco.com/careers listing is JS-rendered",
       "score": 10,
-      "decision": "Keep"
+      "decision": "Keep",
+      "cities": "Bengaluru",
+      "type": "avature",
+      "host": "careers.tesco.com",
+      "path": "en_GB/careers",
+      "search_terms": [
+        "Bengaluru"
+      ],
+      "verified": true,
+      "note": "2026-11-26: official Avature career site; Tesco India roles are in Bengaluru. Detail via JSON-LD.",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Walmart Global Tech",
       "target": false,
-      "cities": "Bengaluru",
-      "type": "workday",
-      "host": "walmart.wd5.myworkdayjobs.com",
-      "tenant": "walmart",
-      "site": "WalmartExternal",
-      "verified": false,
-      "note": "429 challenge; site name unconfirmed",
       "score": 10,
-      "decision": "Keep"
+      "decision": "Keep",
+      "cities": "Bengaluru",
+      "type": "none",
+      "reason": "2026-11-26: walmart.wd5 site 'WalmartExternal' answers 422 (invalid site) and careers.walmart.com renders listings client-side; no confirmed India source.",
+      "verified": false
     },
     {
       "name": "Bharti Airtel",
@@ -649,10 +680,11 @@
       "host": "expedia.wd108.myworkdayjobs.com",
       "tenant": "expedia",
       "site": "search",
-      "verified": true,
+      "verified": false,
       "note": "JSON 200 on 24 Nov 2026",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Flipkart",
@@ -672,20 +704,23 @@
       "host": "jobs.intuit.com",
       "verified": true,
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Kenvue",
       "target": false,
+      "score": 9,
+      "decision": "Keep",
       "cities": "Mumbai, Bengaluru",
       "type": "workday",
-      "host": "kenvue.wd1.myworkdayjobs.com",
+      "host": "kenvue.wd5.myworkdayjobs.com",
       "tenant": "kenvue",
-      "site": "KenvueCareers",
+      "site": "kenvue",
       "verified": false,
-      "note": "429 challenge; site name unconfirmed",
-      "score": 9,
-      "decision": "Keep"
+      "career_url": "https://jobs.kenvue.com/",
+      "note": "2026-11-26: jobs.kenvue.com links to kenvue.wd5/kenvue; previous wd1/KenvueCareers answered HTTP 422 (invalid site).",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Myntra",
@@ -708,7 +743,8 @@
       "verified": false,
       "note": "site from careers.nike.com links; tenant answers 429 challenge",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "PayPal",
@@ -717,32 +753,32 @@
       "type": "eightfold",
       "host": "paypal.eightfold.ai",
       "domain": "paypal.com",
-      "verified": false,
+      "verified": true,
       "note": "linked from careers.pypl.com",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "PhonePe",
       "target": false,
-      "cities": "Bengaluru",
-      "type": "greenhouse",
-      "verified": false,
       "score": 9,
       "decision": "Keep",
-      "slug": "phonepe",
+      "cities": "Bengaluru",
       "career_url": "https://www.phonepe.com/careers/job-openings/",
-      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation."
+      "type": "none",
+      "reason": "2026-11-26: Greenhouse board 'phonepe' answers 404 (board removed); no other public listing confirmed.",
+      "verified": false
     },
     {
       "name": "Sainsbury's",
       "target": false,
+      "score": 9,
+      "decision": "Keep",
       "cities": "Bengaluru",
       "type": "none",
-      "verified": false,
-      "reason": "Workday site unknown (422)",
-      "score": 9,
-      "decision": "Keep"
+      "reason": "2026-11-26: no India career portal found; sainsburys.jobs lists UK technology roles only.",
+      "verified": false
     },
     {
       "name": "Swiggy",
@@ -752,7 +788,8 @@
       "slug": "swiggy",
       "verified": true,
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Synchrony",
@@ -765,7 +802,8 @@
       "verified": false,
       "note": "429 challenge; site name unconfirmed",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Titan",
@@ -780,12 +818,12 @@
     {
       "name": "Uber",
       "target": false,
+      "score": 9,
+      "decision": "Keep",
       "cities": "Bengaluru, Gurugram",
       "type": "none",
-      "verified": false,
-      "reason": "uber.com/careers answers 403",
-      "score": 9,
-      "decision": "Keep"
+      "reason": "2026-11-26: www.uber.com/api/loadSearchJobsResults was removed (ERR_MISSING_HANDLER); no public listing endpoint.",
+      "verified": false
     },
     {
       "name": "Zomato & Blinkit (Eternal)",
@@ -801,15 +839,15 @@
     {
       "name": "Adobe",
       "target": false,
-      "cities": "Noida, Bengaluru",
-      "type": "workday",
-      "host": "adobe.wd5.myworkdayjobs.com",
-      "tenant": "adobe",
-      "site": "external_experienced",
-      "verified": true,
-      "note": "JSON 200 on 24 Nov 2026; collector gets 429 challenge, browser search works (tested 24 Nov 2026)",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "cities": "Noida, Bengaluru",
+      "type": "phenom",
+      "host": "careers.adobe.com",
+      "locale": "us/en",
+      "verified": true,
+      "note": "2026-11-26: official Phenom career site search service (India facet); fronts adobe.wd5 Workday (Cloudflare-challenged).",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Allstate",
@@ -822,7 +860,8 @@
       "verified": false,
       "note": "site from allstatecorporation.com; 429 challenge",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Angel One",
@@ -843,7 +882,8 @@
       "locale": "en_GB",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "AstraZeneca",
@@ -852,10 +892,11 @@
       "type": "eightfold",
       "host": "astrazeneca.eightfold.ai",
       "domain": "astrazeneca.com",
-      "verified": false,
+      "verified": true,
       "note": "linked from careers.astrazeneca.com",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Axis Max Life",
@@ -888,7 +929,8 @@
       "verified": false,
       "note": "429 challenge; site name unconfirmed",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "CRED",
@@ -898,7 +940,8 @@
       "slug": "cred",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "DBS Bank",
@@ -908,10 +951,11 @@
       "host": "dbs.wd3.myworkdayjobs.com",
       "tenant": "dbs",
       "site": "dbs_careers",
-      "verified": true,
+      "verified": false,
       "note": "JSON 200 on 24 Nov 2026 (Bengaluru roles seen)",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Experian",
@@ -921,17 +965,18 @@
       "slug": "experian",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Google",
       "target": false,
+      "score": 8,
+      "decision": "Keep",
       "cities": "Bengaluru, Gurugram",
       "type": "none",
-      "verified": false,
-      "reason": "careers.google.com has no public JSON; check by web search",
-      "score": 8,
-      "decision": "Keep"
+      "reason": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically.",
+      "verified": false
     },
     {
       "name": "Groww",
@@ -941,18 +986,22 @@
       "slug": "groww",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "GSK",
       "target": false,
-      "cities": "Mumbai, Bengaluru",
-      "type": "none",
-      "verified": false,
-      "reason": "jobs.gsk.com is a Phenom site",
       "score": 8,
       "decision": "Keep",
-      "career_url": "https://jobs.gsk.com/in/en/search-results"
+      "cities": "Mumbai, Bengaluru",
+      "career_url": "https://jobs.gsk.com/in/en/search-results",
+      "type": "phenom",
+      "host": "jobs.gsk.com",
+      "locale": "in/en",
+      "verified": true,
+      "note": "2026-11-26: official Phenom career site, India locale (also gsk.wd5/GSKCareers on Workday).",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "H&M",
@@ -962,7 +1011,8 @@
       "slug": "hmgroup",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "HDFC ERGO",
@@ -1048,13 +1098,11 @@
       "name": "Marks & Spencer",
       "target": false,
       "cities": "Bengaluru",
-      "type": "oracle",
-      "host": "fa-eqid-saasfaprod1.fa.ocs.oraclecloud.com",
-      "site": "CX_1",
+      "type": "none",
       "verified": false,
-      "note": "linked from jobs.marksandspencer.com",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "reason": "2026-11-26: Oracle site fa-eqid-saasfaprod1 CX_1 answers but holds 0 India requisitions (keyword Bengaluru/India: 0); M&S India hiring site not identified. Previously counted as successful."
     },
     {
       "name": "Meesho",
@@ -1064,20 +1112,18 @@
       "slug": "meesho",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "NatWest",
       "target": false,
-      "cities": "Gurugram, Bengaluru",
-      "type": "workday",
-      "host": "rbs.wd3.myworkdayjobs.com",
-      "tenant": "rbs",
-      "site": "natwestgroup",
-      "verified": false,
-      "note": "429 challenge; site name unconfirmed",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "cities": "Gurugram, Bengaluru",
+      "type": "none",
+      "reason": "2026-11-26: rbs.wd3 site 'natwestgroup' answers 404 (wrong site name); jobs.natwestgroup.com answers a Cloudflare challenge (403) to automated reads, so the correct Workday site could not be confirmed.",
+      "verified": false
     },
     {
       "name": "Novo Nordisk",
@@ -1097,7 +1143,8 @@
       "host": "careers.unitedhealthgroup.com",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "PepsiCo",
@@ -1110,7 +1157,8 @@
       "verified": false,
       "note": "429 challenge; site name unconfirmed; pepsicojobs.com also links iCIMS",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Pernod Ricard",
@@ -1123,7 +1171,8 @@
       "verified": false,
       "note": "200 but 0 results for city search; site name unconfirmed",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Pfizer",
@@ -1136,20 +1185,18 @@
       "verified": false,
       "note": "429 challenge; site name unconfirmed",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: blocked"
     },
     {
       "name": "Ralph Lauren",
       "target": false,
       "cities": "Bengaluru",
-      "type": "workday",
-      "host": "ralphlauren.wd5.myworkdayjobs.com",
-      "tenant": "ralphlauren",
-      "site": "RalphLaurenCareers",
+      "type": "none",
       "verified": false,
-      "note": "429 challenge; site name unconfirmed",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "reason": "2026-11-26: ralphlauren.wd5 site 'RalphLaurenCareers' answers HTTP 401; careers.ralphlauren.com is a separate app with no confirmed public listing."
     },
     {
       "name": "Razorpay",
@@ -1159,7 +1206,8 @@
       "slug": "razorpaysoftwareprivatelimited",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Reckitt",
@@ -1170,7 +1218,8 @@
       "locale": "en_GB",
       "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "SBI Card",
@@ -1192,7 +1241,8 @@
       "verified": true,
       "note": "linked from tatacapital.com/careers",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
     },
     {
       "name": "Tata Digital (Tata Neu)",
@@ -1215,7 +1265,8 @@
       "verified": false,
       "note": "429 challenge; site name unconfirmed",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: partial"
     },
     {
       "name": "Upstox",
@@ -1248,7 +1299,93 @@
       "verified": true,
       "note": "JSON 200 on 24 Nov 2026 (Bengaluru roles seen)",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "last_live_check": "2026-11-26: ok"
+    },
+    {
+      "name": "Coinbase",
+      "target": false,
+      "cities": "India (remote)",
+      "type": "greenhouse",
+      "slug": "coinbase",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: 3 data/ML roles 'Remote - India' (e.g. Machine Learning Engineer, gh_jid 7985187); global remote, India eligibility stated per role",
+      "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "Twilio",
+      "target": false,
+      "cities": "India (remote)",
+      "type": "greenhouse",
+      "slug": "twilio",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: 3 ML engineer roles 'Remote - India' posted 2026-10-08 (job 8258587)",
+      "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "Elastic",
+      "target": false,
+      "cities": "Bengaluru",
+      "type": "greenhouse",
+      "slug": "elastic",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: 5 analyst/AI roles in Bangalore incl. Business Analyst, Marketing (job 8177119)",
+      "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "GitLab",
+      "target": false,
+      "cities": "Bengaluru",
+      "type": "greenhouse",
+      "slug": "gitlab",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: Staff Data Analyst and Applied AI Engineer in Bangalore (jobs 8827370002, 8940982002)",
+      "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "Oportun",
+      "target": false,
+      "cities": "India (remote)",
+      "type": "greenhouse",
+      "slug": "oportun",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: Senior Data Scientist x2 and Senior ML Engineer 'Remote - India' (job 4755929005); check restructuring status",
+      "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "Agoda",
+      "target": false,
+      "cities": "Gurugram",
+      "type": "greenhouse",
+      "slug": "agoda",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: only 1 relevant India role (Senior Analyst, VBA Automation, contract, Gurgaon/Pune); weak data/AI hiring evidence",
+      "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "TomTom",
+      "target": false,
+      "cities": "Pune",
+      "type": "lever",
+      "slug": "tomtom",
+      "api_host": "api.eu.lever.co",
+      "enabled": false,
+      "verified": false,
+      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "evidence": "2026-11-26 live board: Data Scientist II (3-5 yrs) Pune on EU Lever (jobs.eu.lever.co/tomtom/8aa05b97...); check restructuring",
+      "added_by": "Claude, expansion v3 screening"
     }
   ]
 }

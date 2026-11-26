@@ -135,3 +135,37 @@ def test_local_app_preselects_dashboard_listing(env):
         page.locator("#filter-fit").select_option("unrated")
         expect(page.locator("#feed article")).to_have_count(0)
         browser.close()
+
+
+def test_manual_refresh_unconfigured(dashboard, monkeypatch):
+    monkeypatch.delenv("FEED_REFRESH_PROJECT", raising=False)
+    assert dashboard.get("/api/feed/refresh-status").json() == {"configured": False, "running": False}
+    response = dashboard.post("/api/feed/refresh", headers={"origin": "https://dashboard.example.run.app"})
+    assert response.status_code == 503
+
+
+def test_manual_refresh_starts_one_execution(dashboard, monkeypatch):
+    import backend.dashboard as module
+
+    monkeypatch.setenv("FEED_REFRESH_PROJECT", "demo-project")
+    calls = []
+    state = {"running": False}
+
+    def cloud_job(method, suffix=""):
+        calls.append((method, suffix))
+        if method == "GET":
+            last = {"name": "executions/1"} if state["running"] else {"name": "executions/0", "completionTime": "t"}
+            return {"executions": [last]}
+        state["running"] = True
+        return {"name": "operations/1"}
+
+    monkeypatch.setattr(module, "_cloud_job", cloud_job)
+    origin = {"origin": "https://dashboard.example.run.app"}
+    assert dashboard.post("/api/feed/refresh", headers={"origin": "https://evil.example"}).status_code == 403
+    assert dashboard.post("/api/feed/refresh").status_code == 403
+    assert dashboard.post("/api/feed/refresh", headers=origin).json() == {"accepted": True, "running": True, "operation": "operations/1"}
+    status = dashboard.get("/api/feed/refresh-status").json()
+    assert status["configured"] and status["running"] and status["execution"] == "executions/1"
+    # A second click while the job runs does not start another execution.
+    assert dashboard.post("/api/feed/refresh", headers=origin).json() == {"accepted": False, "running": True}
+    assert [c for c in calls if c[0] == "POST"] == [("POST", ":run")]
