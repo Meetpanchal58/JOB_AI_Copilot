@@ -31,8 +31,11 @@
 !backend/services/resume_generator.py
 !backend/services/resume_service.py
 !backend/services/skills_lexicon.py
+!backend/services/resume_match.py
+!backend/services/personalized_match.py
 !web/
 !web/index.html
+!web/hosted.html
 !web/fonts/
 !web/fonts/**
 !collector/
