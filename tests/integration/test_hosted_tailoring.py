@@ -74,3 +74,24 @@ def test_missing_resume_secret_gives_clear_error(hosted):
     r = client.post("/api/tailor", json={"job_id": "growth-1"})
     assert r.status_code == 503
     assert "base resume" in r.json()["detail"]
+
+
+def test_confirmed_extra_requires_job_keyword(hosted, tmp_path):
+    client, _ = hosted
+    path = tmp_path / "jobs.json"
+    # Use the configured feed location, not a hard-coded fixture path.
+    from backend.config import get_settings
+    path = get_settings().path(get_settings().jobs_file)
+    jobs = json.loads(path.read_text())
+    jobs[0]["descriptionText"] = "Required: Python and Kubernetes."
+    path.write_text(json.dumps(jobs))
+    jid = jobs[0]["id"]
+    preview = client.post("/api/tailor", json={"job_id": jid, "preview": True})
+    assert preview.status_code == 200
+    assert "Kubernetes" in preview.json()["missing"]
+    rejected = client.post("/api/tailor", json={"job_id": jid, "selected_add": ["Kubernetes"]})
+    assert rejected.status_code == 422
+    accepted = client.post("/api/tailor", json={"job_id": jid, "confirmed_extra": ["Kubernetes"]})
+    assert accepted.status_code == 200, accepted.text
+    assert "Kubernetes" in accepted.json()["added"]
+    assert accepted.json()["confirmed_extra"] == ["Kubernetes"]
