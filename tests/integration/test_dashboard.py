@@ -74,6 +74,8 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         page.route("https://dashboard.example.run.app/**", serve)
         page.goto("https://dashboard.example.run.app/")
         cards = page.locator("#feed article")
+        expect(cards).to_have_count(0)  # no resume in this fixture; recommended stays empty
+        page.locator("#relevance").select_option("all")
         expect(cards).to_have_count(2)
         expect(page.locator("#role-count")).to_have_text("2 listings")
         expect(page.get_by_role("link", name="Open in local app")).to_have_count(0)
