@@ -42,6 +42,7 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         meta["coverage"] = {"configured": len(sources), "successful": sum(s["error"] is None for s in sources.values()),
                             "unconfigured": sum(s["type"] == "none" for s in sources.values()),
                             "failed": sum(s["error"] is not None and s["type"] != "none" for s in sources.values())}
+        meta["sources"] = sources
         meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
         for name, current in (("jobs.json", current_jobs), ("meta.json", current_meta)):
             # Stop if another publisher changed an object since this run read it.
