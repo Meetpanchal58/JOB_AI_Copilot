@@ -60,7 +60,7 @@ gcloud secrets create job-ai-base-resume --project "$PROJECT_ID" --replication-p
 gcloud secrets versions add job-ai-base-resume --project "$PROJECT_ID" --data-file ~/base_resume.json
 gcloud secrets add-iam-policy-binding job-ai-base-resume --project "$PROJECT_ID" \
   --member "serviceAccount:job-copilot-run@$PROJECT_ID.iam.gserviceaccount.com" --role roles/secretmanager.secretAccessor
-gcloud run services update job-ai-copilot --project "$PROJECT_ID" --region "$REGION" --memory 1Gi --timeout 120 \
+gcloud run services update job-ai-copilot --project "$PROJECT_ID" --region "$REGION" --memory 1Gi --cpu-boost --timeout 120 \
   --update-env-vars HOSTED_TAILORING=true,HOSTED_RESUME_FILE=/secrets/resume/base_resume.json \
   --update-secrets /secrets/resume/base_resume.json=job-ai-base-resume:latest
 ```
@@ -69,7 +69,8 @@ gcloud run services update job-ai-copilot --project "$PROJECT_ID" --region "$REG
 
 - New resume: run the script again with the new file. It adds a secret version and starts a new revision.
 - Switch off: `gcloud run services update job-ai-copilot --project "$PROJECT_ID" --region "$REGION" --update-env-vars HOSTED_TAILORING=false`.
-- Later code releases keep these settings, because Cloud Build only swaps the image.
+- Later code releases keep these settings, because Cloud Build only swaps the image (and keeps startup CPU boost on).
+- If a release fails with "container failed to start and listen on the port", the new revision was too slow to start. Startup CPU boost (`--cpu-boost`) fixes that; it is set by the scripts and by every release.
 
 ### Privacy and cost
 
