@@ -84,6 +84,7 @@ class TailorBody(BaseModel):
     selected_add: list[str] = Field(default_factory=list, max_length=100)
     selected_remove: list[str] = Field(default_factory=list, max_length=100)
     preview: bool = False
+    confirmed_extra: list[str] = Field(default_factory=list, max_length=100)
 
 
 @app.post("/api/tailor")
@@ -99,9 +100,12 @@ def tailor(body: TailorBody, request: Request) -> dict[str, Any]:
     if not str(job.get("descriptionText") or "").strip():
         raise HTTPException(422, "This job has no saved description to tailor against.")
     try:
-        return hosted_tailoring.tailor(job, body.selected_add, body.selected_remove, body.preview)
+        return hosted_tailoring.tailor(job, body.selected_add, body.selected_remove, body.preview, body.confirmed_extra)
     except hosted_tailoring.ResumeMissing as error:
         raise HTTPException(503, str(error)) from error
     except Exception as error:
+        from backend.agents.resume_tailor import TailoringError
+        if isinstance(error, TailoringError):
+            raise HTTPException(422, str(error)) from error
         log.exception("tailoring failed for %s", body.job_id)
         raise HTTPException(422, "Tailoring failed. You can use your original resume.") from error
