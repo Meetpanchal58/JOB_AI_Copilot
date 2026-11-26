@@ -47,7 +47,7 @@ def prepare() -> list[str]:
 
 
 def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview=False) -> dict[str, Any]:
-    from backend.agents.job_analyzer import analyze_job
+    from backend.agents.job_analyzer import deterministic_analysis
     from backend.agents.resume_tailor import tailor_skills
     from backend.llm.provider import Budget, get_provider
     from backend.services.applicant_profile import load_base_resume, load_profile
@@ -62,7 +62,7 @@ def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview
     use_llm = False
     budget = Budget(max_calls=s.max_llm_calls, max_tokens=s.max_llm_tokens)
     jd = str(job.get("descriptionText") or "")
-    analysis = analyze_job(str(job.get("title") or ""), jd, budget=budget, use_llm=use_llm)
+    analysis = deterministic_analysis(str(job.get("title") or ""), jd)
     tailored, report = tailor_skills(base, analysis, [], budget=budget, jd_text=jd,
                                      use_llm=False)
     from backend.services.personalized_match import keyword_rows, coverage, skills_text, contains
@@ -102,13 +102,13 @@ def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview
     if validate_preservation(base, tailored, [], validation):
         raise TailoringError("Resume preservation failed")
     after_text = skills_text(tailored)
-    full_evidence = "\\n".join(t for _, t in evidence)
+    full_evidence = "\n".join(t for _, t in evidence)
     scoring = {"ats_before": coverage(rows, before_text), "ats_after": coverage(rows, after_text),
-               "full_resume_before": coverage(rows, before_text + "\\n" + full_evidence),
-               "full_resume_after": coverage(rows, after_text + "\\n" + full_evidence),
+               "full_resume_before": coverage(rows, before_text + "\n" + full_evidence),
+               "full_resume_after": coverage(rows, after_text + "\n" + full_evidence),
                "suggestions": {"add": additions, "remove": removals},
                "matched": [k for k in rows if contains(before_text, k)],
-               "missing": [k for k in rows if not contains(before_text + "\\n" + full_evidence, k)]}
+               "missing": [k for k in rows if not contains(before_text + "\n" + full_evidence, k)]}
     if preview:
         return scoring
     name = file_name(base, job)
