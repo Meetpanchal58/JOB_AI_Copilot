@@ -100,3 +100,16 @@ def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):
     assert [job["reqId"] for job in jobs] == [42, 42]
     assert [job["detail"]()["descriptionText"] for job in jobs] == ["One requisition across cities"] * 2
     assert requested_ids == [42]
+
+
+def test_data_engineering_and_remote_filters():
+    for title in ("Data Engineer", "ML Engineer", "AI Engineer", "Generative AI Developer", "Business Intelligence Engineer"):
+        assert collector.title_ok(title), title
+    for title in ("HR Analyst", "Recruitment Analyst", "Software Engineer", "Data Entry Analyst"):
+        assert not collector.title_ok(title), title
+    assert collector.location_ok("Remote - India")
+    assert not collector.location_ok("Remote - United States")
+
+def test_explicit_closing_date():
+    assert collector.closing_from_description("Application deadline: 15 December 2026") == "2026-12-15"
+    assert collector.closing_from_description("Posted 15 December 2026") is None

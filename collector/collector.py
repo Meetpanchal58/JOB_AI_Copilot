@@ -41,7 +41,7 @@ PAUSE = 1.0  # seconds between requests to the same system
 
 # Cities Meet is open to (updated 24 Nov 2026). CITY_TERMS drive location searches on each system;
 # CITY_OF maps a posting's location text to one of the four city labels shown on the feed.
-CITY_TERMS = ["Mumbai", "Pune", "Bengaluru", "Bangalore", "Gurugram", "Gurgaon", "Noida"]
+CITY_TERMS = ["Mumbai", "Pune", "Bengaluru", "Bangalore", "Gurugram", "Gurgaon", "Noida", "Remote India"]
 CITY_OF = [
     ("Mumbai", re.compile(r"mumbai|bombay|navi mumbai|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|"
                           r"belapur|bkc|bandra kurla|lower parel|worli|malad|turbhe", re.I)),
@@ -50,7 +50,7 @@ CITY_OF = [
     ("Gurugram/Noida", re.compile(r"gurugram|gurgaon|noida|delhi ncr|new delhi|\bdelhi\b", re.I)),
 ]
 LOCATION_OK = re.compile("|".join(r.pattern for _, r in CITY_OF), re.I)
-INDIA_REMOTE = re.compile(r"(remote|anywhere).{0,20}india|india.{0,20}remote", re.I)
+INDIA_REMOTE = re.compile(r"\b(?:remote|anywhere)\b.{0,35}\bindia\b|\bindia\b.{0,35}\bremote\b", re.I)
 TITLE_OK = re.compile(r"analy|data scien|decision scien|applied (ai|scien)|machine learning|\bml\b|"
                       r"\bai\b|gen ?ai|\bllm|insight|experiment|causal|forecast|pricing|revenue|growth|"
                       r"marketing science|measurement|attribution|\bcrm\b|personali[sz]|recommend|"
@@ -59,7 +59,7 @@ TITLE_BAD = re.compile(r"\bintern\b|internship|trainee|apprentice|director|vice 
                        r"\bavp\b|managing director|\bmd\b|\bhead\b|chief|engineer|developer|devops|\bsre\b|"
                        r"architect|administrator|technician|legal|counsel|nurse", re.I)
 DATA_ONLY_BAD = re.compile(r"data (entry|center|centre)|database admin", re.I)
-SEARCH_TERMS = ["analytics", "data scientist", "data", "insights", "machine learning", "pricing", "analyst"]
+SEARCH_TERMS = ["analytics", "data scientist", "data", "insights", "machine learning", "pricing", "analyst", "AI engineer", "data engineer", "generative AI"]
 
 
 class Blocked(Exception):
@@ -112,11 +112,22 @@ def to_date(value):
     m = re.match(r"(\d{4}-\d{2}-\d{2})", s)
     if m:
         return m.group(1)
-    for fmt in ("%m/%d/%Y", "%B %d, %Y","%b %d, %Y", "%a, %d %b %Y %H:%M:%S %Z", "%a, %d %b %Y %H:%M:%S %z", "%d %b %Y"):
+    for fmt in ("%m/%d/%Y", "%B %d, %Y","%b %d, %Y", "%a, %d %b %Y %H:%M:%S %Z", "%a, %d %b %Y %H:%M:%S %z", "%d %b %Y", "%d %B %Y", "%B %d %Y", "%b %d %Y"):
         try:
             return dt.datetime.strptime(s, fmt).date().isoformat()
         except ValueError:
             pass
+    return None
+
+
+def closing_from_description(text):
+    """Only accept explicit application deadlines; no inferred dates."""
+    for line in (text or "").splitlines():
+        m = re.search(r"\b(?:application deadline|applications close|closing date|apply by|last date to apply)\s*[:–-]?\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4})\b", line, re.I)
+        if m:
+            parsed = to_date(m.group(1))
+            if parsed:
+                return parsed
     return None
 
 
@@ -133,11 +144,16 @@ def jsonld_posting(page):
     return None
 
 
+TECH_ENGINEERING = re.compile(r"\b(?:data|analytics|machine learning|ml|ai|gen\s*ai|generative ai|llm|business intelligence|mlops|etl)\s+(?:\w+\s+){0,2}(?:engineer\w*|developer\w*)\b|\b(?:engineer|developer)\w*\s*[-,:/]\s*(?:data|analytics|machine learning|ml|ai|genai|llm)\b", re.I)
+UNRELATED_TITLE = re.compile(r"\b(?:hr|human resources|recruitment|recruiting|talent acquisition|payroll|accounts payable|accounts receivable|customer service|help desk|desktop support|sales representative|legal|compliance officer)\b", re.I)
+
 def title_ok(title):
-    # Amazon's "Business Intelligence Engineer" is an analytics role, so it survives the engineer filter.
-    check = re.sub(r"(?i)business intelligence engineer", "business intelligence", title or "")
-    return bool(title) and not TITLE_BAD.search(check) and bool(TITLE_OK.search(title)) \
-        and not DATA_ONLY_BAD.search(title)
+    title = title or ""
+    if UNRELATED_TITLE.search(title) or DATA_ONLY_BAD.search(title):
+        return False
+    # Only strip engineering exclusions for explicitly data/AI engineering titles.
+    check = re.sub(r"\b(?:engineer\w*|developer\w*|devops)\b", "", title, flags=re.I) if TECH_ENGINEERING.search(title) else title
+    return bool(title) and not TITLE_BAD.search(check) and bool(TITLE_OK.search(title) or TECH_ENGINEERING.search(title))
 
 
 def location_ok(loc):
@@ -196,9 +212,10 @@ def workday_detail(base, path):
         raise RuntimeError(f"HTTP {status}")
     info = json.loads(text).get("jobPostingInfo", {})
     loc = " | ".join([info.get("location", "")] + (info.get("additionalLocations") or []))
-    ended = info.get("endDate") and to_date(info["endDate"]) < today()
+    closing = to_date(info.get("endDate"))
+    ended = bool(closing and closing < today())
     return {"postedDate": to_date(info.get("startDate")), "descriptionText": strip_html(info.get("jobDescription")),
-            "open": bool(info) and info.get("canApply", True) and not ended, "location": loc}
+            "open": bool(info) and info.get("canApply", True) and not ended, "location": loc, "closingDate": closing}
 
 
 def oracle(c):
@@ -216,7 +233,7 @@ def oracle(c):
         facets = get_json(f"{api}/recruitingCEJobRequisitions?onlyData=true&expand=locationsFacet"
                           f"&finder=findReqs;siteNumber={site},keyword={term},facetsList=LOCATIONS,limit=1")
         loc_ids += [f["Id"] for f in facets["items"][0].get("locationsFacet", [])
-                    if LOCATION_OK.match(f.get("Name", "")) and f["Id"] not in loc_ids]
+                    if location_ok(f.get("Name", "")) and f["Id"] not in loc_ids]
         time.sleep(PAUSE)
     for loc_id in loc_ids:
         offset = 0
@@ -249,13 +266,13 @@ def oracle_detail(api, site, rid):
                                                     "ExternalQualificationsStr") if it.get(k))
     end = to_date(it.get("ExternalPostedEndDate"))
     return {"postedDate": to_date(it.get("ExternalPostedStartDate")), "descriptionText": text,
-            "open": not (end and end < today())}
+            "open": not (end and end < today()), "closingDate": end}
 
 
 def eightfold(c):
     host, domain = c["host"], c["domain"]
     seen = set()
-    for city, term in [(ci, t) for ci in ["Mumbai", "Pune", "Bengaluru", "Bangalore", "Gurugram", "Gurgaon", "Noida"]
+    for city, term in [(ci, t) for ci in CITY_TERMS
                        for t in c.get("search_terms", SEARCH_TERMS)]:
         start = 0
         while start < 100:
@@ -296,7 +313,7 @@ def smartrecruiters(c):
             loc = p.get("location") or {}
             pid = p["id"]
             yield {"title": p.get("name", ""),
-                   "location": loc.get("fullLocation") or f"{loc.get('city', '')}, {loc.get('region', '')}",
+                   "location": ("Remote India" if loc.get("remote") is True and str(loc.get("country", "")).lower() in {"in", "india"} else loc.get("fullLocation") or f"{loc.get('city', '')}, {loc.get('region', '')}"),
                    "reqId": p.get("refNumber") or pid, "postedDate": to_date(p.get("releasedDate")),
                    "applyLink": f"https://jobs.smartrecruiters.com/{slug}/{pid}",
                    "detail": lambda pid=pid: smartrecruiters_detail(slug, pid)}
@@ -321,6 +338,8 @@ def lever(c):
     for p in get_json(f"https://api.lever.co/v0/postings/{slug}?mode=json"):
         cats = p.get("categories", {})
         loc = " | ".join([cats.get("location", "")] + (cats.get("allLocations") or []))
+        if str(p.get("workplaceType", "")).lower() == "remote" and re.search(r"\bindia\b", loc, re.I):
+            loc = "Remote India | " + loc
         text = p.get("descriptionPlain", "") + "\n" + "\n".join(
             f"{l.get('text', '')}\n{strip_html(l.get('content', ''))}" for l in p.get("lists", []))
         posted = to_date(p.get("createdAt"))
@@ -491,7 +510,7 @@ def jsonld_detail(url):
     jp = jsonld_posting(page) or {}
     expired = to_date(jp.get("validThrough"))
     return {"postedDate": to_date(jp.get("datePosted")), "descriptionText": strip_html(jp.get("description", "")),
-            "open": bool(jp) and not (expired and expired < today())}
+            "open": bool(jp) and not (expired and expired < today()), "closingDate": expired}
 
 
 ADAPTERS = {"workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
@@ -523,9 +542,14 @@ def collect_company(c, cutoff, status, roles):
         if not det.get("open", True) or not posted or posted < cutoff:
             continue
         location = det.get("location") or stub["location"]
+        if not location_ok(location):
+            continue
+        closing = det.get("closingDate") or stub.get("closingDate") or closing_from_description(det.get("descriptionText", ""))
+        if closing and closing < today():
+            continue
         status["kept"] += 1
         roles.append({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
-                      "location": location, "city": city_of(location), "postedDate": posted,
+                      "location": location, "city": city_of(location), "postedDate": posted, "closingDate": closing,
                       "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"]})
         time.sleep(PAUSE / 2)

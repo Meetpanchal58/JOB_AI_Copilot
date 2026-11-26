@@ -1,5 +1,7 @@
 """Separate career interest, demonstrated fit and ATS keyword coverage."""
 import re
+import json
+from functools import lru_cache
 from backend.agents.job_analyzer import deterministic_analysis
 from backend.agents.resume_tailor import evidence_corpus
 
@@ -96,32 +98,113 @@ def coverage(rows, text):
     return round(100 * sum((3 if required else 1) for k, required in rows.items()
                            if contains(text, k)) / total) if total else None
 
+EXCLUDED_TITLE = re.compile(r"\b(?:human resources|hr|recruiter|recruitment|talent acquisition|payroll|accounts payable|accounts receivable|data entry|desktop support|customer service|sales representative|legal counsel|director|chief|intern(?:ship)?|trainee|apprentice)\b", re.I)
+TECH_SIGNALS = re.compile(r"\b(?:sql|python|r language|tableau|power bi|statistics|statistical|machine learning|data model(?:ing|ling)?|data pipelines?|dashboards?|experimentation|a/b test(?:ing)?|predictive modell?ing|llm|langgraph|rag|pyspark|spark|etl|data analysis|data analytics|business intelligence|quantitative analysis|data visualization|data visualisation|data warehouse)\b", re.I)
+EDU_STRICT = re.compile(r"\b(?:must have|required|mandatory|minimum qualifications?)\b[^\n.]{0,100}\b(?:b\.?tech|b\.?e\.?|bachelor(?:'s)? degree in (?:computer science|engineering)|ph\.?d\.?)\b", re.I)
+
+def education_fit(jd, resume):
+    education = " ".join(str(e.get("left", "")) for e in resume.get("education", []))
+    requirement = EDU_STRICT.search(jd)
+    if not requirement:
+        return None, "No explicit narrow mandatory degree detected"
+    quote = requirement.group(0)
+    line = jd[requirement.start():jd.find("\n", requirement.end()) if "\n" in jd[requirement.end():] else requirement.end()+150]
+    if re.search(r"equivalent|related field|or similar|or relevant experience|or equivalent", line, re.I):
+        return None, "Alternative qualification allowed; verify JD"
+    if re.search(r"ph\.?d", quote, re.I):
+        compatible = bool(re.search(r"ph\.?d|doctorate", education, re.I))
+    else:
+        compatible = bool(re.search(r"b\.?tech|b\.?e\.?\b|computer science|engineering", education, re.I))
+    return (100 if compatible else 0), ("Mandatory degree appears compatible" if compatible else "Explicit degree requirement may not match resume; review")
+
+def responsibility_fit(family, role_evidence, resume):
+    # Compare responsibility phrases against documented work/project evidence, not book learning.
+    corpus = " ".join(t for _, t in evidence_corpus(resume))
+    if not role_evidence:
+        return None
+    pattern = RESPONSIBILITIES.get(family)
+    if not pattern:
+        return None
+    hits = {m.group(0).lower() for m in re.finditer(pattern, corpus, re.I)}
+    if not hits:
+        return 0
+    matched = sum(any(contains(t, r) or contains(r, t) for t in hits) for r in role_evidence)
+    # Same family with different wording is partial, not exact evidence.
+    return round(35 + 65 * matched / len(role_evidence))
+
+def visibility(job, result):
+    title = str(job.get("title") or "")
+    jd = str(job.get("descriptionText") or "")
+    score = result.get("score")
+    required = result.get("experience", {}).get("min")
+    years = result.get("candidate_years")
+    if EXCLUDED_TITLE.search(title):
+        return "excluded", "Unrelated function or seniority"
+    if not jd.strip():
+        return "review", "Job description unavailable"
+    if result.get("role") == "Other" or not TECH_SIGNALS.search(jd):
+        return "excluded", "No clear target-role technical responsibilities"
+    if required is not None and (required >= 5 or (years is not None and required - years > 1.5)):
+        return "excluded", "Experience requirement substantially exceeds profile"
+    if result.get("education_fit") == 0:
+        return "review", "Check mandatory educational eligibility"
+    if score is None or result.get("role_confidence") == "low":
+        return "review", "Insufficient evidence for confident matching"
+    if required is not None and years is not None and required > years:
+        return ("stretch", "Experience requirement above profile") if score >= 50 else ("excluded", "Low match and experience gap")
+    if score >= 70:
+        return "recommended", "Strong profile match"
+    if score >= 50:
+        return "stretch", "Relevant role with skill or experience gaps"
+    return "excluded", "Low profile match"
+
+@lru_cache(maxsize=4096)
+def _cached_match(job_json, resume_json, month):
+    return _match(json.loads(job_json), json.loads(resume_json))
+
 def match(job, resume):
+    from datetime import date
+    # Cache depends on content, resume version and experience month.
+    payload = {k: job.get(k) for k in ("title", "descriptionText")}
+    return _cached_match(json.dumps(payload, sort_keys=True), json.dumps(resume, sort_keys=True), date.today().strftime("%Y-%m"))
+
+def _match(job, resume):
     title, jd = str(job.get("title") or ""), str(job.get("descriptionText") or "")
     family, role_evidence, role_confidence = role_details(title, jd)
     experience = experience_details(jd)
     result = {"role": family, "score": None, "priority": "unrated", "reason": "Resume or job details unavailable",
               "experience": experience, "role_evidence": role_evidence, "role_confidence": role_confidence}
     if not resume or not jd.strip():
-        return result
+        tier, reason = visibility(job, result)
+        return {**result, "visibility": tier, "visibility_reason": reason}
     evidence = "\n".join(t for _, t in evidence_corpus(resume))
     rows = keyword_rows(title, jd)
     fit = coverage(rows, evidence + "\n" + skills_text(resume))
     if fit is None:
-        return result
+        tier, reason = visibility(job, result)
+        return {**result, "visibility": tier, "visibility_reason": reason}
     interest = min(100, 50 * sum(bool(re.search(p, jd, re.I)) for p in INTERESTS))
-    score = round(.85 * fit + .15 * interest)
+    responsibilities = responsibility_fit(family, role_evidence, resume)
+    education, education_reason = education_fit(jd, resume)
     # Explicit minimum experience: use resume dates, not learning material.
     from backend.services.applicant_profile import profile_from_resume
     required = experience["min"]
     years = profile_from_resume(resume).total_experience_years()
+    exp_fit = None if required is None or years is None else 100 if years >= required else round(100 * years / max(required, 1))
+    factors = {"skills": (35, fit), "responsibilities": (25, responsibilities), "experience": (15, exp_fit), "interests": (15, interest), "education": (10, education)}
+    known = [(w, v) for w, v in factors.values() if v is not None]
+    score = round(sum(w * v for w, v in known) / sum(w for w, v in known))
     if required is not None and years is not None and years < required:
-        score = min(score, 59)
+        score = min(score, 69)
     if family == "Other":
         score = min(score, 59)
     priority = "very_high" if score >= 85 else "high" if score >= 70 else "medium" if score >= 50 else "low"
-    return {**result, "score": score, "priority": priority, "skills_coverage": fit,
+    result = {**result, "score": score, "priority": priority, "skills_coverage": fit,
+            "responsibility_fit": responsibilities, "experience_fit": exp_fit, "education_fit": education,
+            "education_reason": education_reason, "score_weights": {k: w for k, (w, v) in factors.items() if v is not None},
             "interest_alignment": interest, "candidate_years": years,
             "matched_skills": [k for k in rows if contains(evidence + "\n" + skills_text(resume), k)],
             "missing_skills": [k for k in rows if not contains(evidence + "\n" + skills_text(resume), k)],
-            "reason": "Estimated relevance based on resume skills, career interests and experience."}
+            "reason": "Estimated relevance based on known evidence; unavailable factors are not scored."}
+    tier, reason = visibility(job, result)
+    return {**result, "visibility": tier, "visibility_reason": reason}

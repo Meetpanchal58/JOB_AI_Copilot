@@ -37,6 +37,12 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
             current_jobs.download_to_filename(jobs_path, if_generation_match=current_jobs.generation)
 
         build_feed(listings, out=work)
+        meta_path = work / "meta.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta["coverage"] = {"configured": len(sources), "successful": sum(s["error"] is None for s in sources.values()),
+                            "unconfigured": sum(s["type"] == "none" for s in sources.values()),
+                            "failed": sum(s["error"] is not None and s["type"] != "none" for s in sources.values())}
+        meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
         for name, current in (("jobs.json", current_jobs), ("meta.json", current_meta)):
             # Stop if another publisher changed an object since this run read it.
             bucket.blob(name).upload_from_filename(

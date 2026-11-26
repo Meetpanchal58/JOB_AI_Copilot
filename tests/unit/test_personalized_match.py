@@ -15,3 +15,14 @@ def test_unrated_without_resume():
     result = match({"title": "Data Analyst", "descriptionText": "2 years of experience"}, None)
     assert result["score"] is None
     assert result["experience"]["min"] == 2
+
+
+def test_visibility_rules():
+    from backend.services.personalized_match import visibility
+    good = {"title": "Data Scientist", "descriptionText": "Build Python machine learning models"}
+    result = {"role": "Data Scientist", "role_confidence": "high", "score": 95, "experience": {"min": 2}, "candidate_years": 2.5}
+    assert visibility(good, result)[0] == "recommended"
+    assert visibility(good, {**result, "experience": {"min": 3}})[0] == "stretch"
+    assert visibility(good, {**result, "experience": {"min": 8}})[0] == "excluded"
+    assert visibility(good, {**result, "education_fit": 0})[0] == "review"
+    assert visibility({**good, "title": "HR Analyst"}, result)[0] == "excluded"
