@@ -165,12 +165,15 @@ def _cached_match(job_json, resume_json, month):
 def match(job, resume):
     from datetime import date
     # Cache depends on content, resume version and experience month.
-    payload = {k: job.get(k) for k in ("title", "descriptionText")}
+    payload = {k: job.get(k) for k in ("title", "descriptionText", "semantic_analysis")}
     return _cached_match(json.dumps(payload, sort_keys=True), json.dumps(resume, sort_keys=True), date.today().strftime("%Y-%m"))
 
 def _match(job, resume):
     title, jd = str(job.get("title") or ""), str(job.get("descriptionText") or "")
     family, role_evidence, role_confidence = role_details(title, jd)
+    semantic = job.get("semantic_analysis") or {}
+    if semantic.get("role") in {*RESPONSIBILITIES, "Other"} and semantic.get("evidence") and all(q in jd for q in semantic["evidence"]):
+        family, role_evidence, role_confidence = semantic["role"], semantic["evidence"], "medium"
     experience = experience_details(jd)
     result = {"role": family, "score": None, "priority": "unrated", "reason": "Resume or job details unavailable",
               "experience": experience, "role_evidence": role_evidence, "role_confidence": role_confidence}
@@ -197,7 +200,13 @@ def _match(job, resume):
     if required is not None and years is not None and years < required:
         score = min(score, 69)
     if family == "Other":
-        score = min(score, 59)
+        score = min(score, 49)
+    if role_confidence == "low":
+        score = min(score, 69)
+    if len(rows) < 5:
+        score = min(score, 84)
+    if education == 0:
+        score = min(score, 69)
     priority = "very_high" if score >= 85 else "high" if score >= 70 else "medium" if score >= 50 else "low"
     result = {**result, "score": score, "priority": priority, "skills_coverage": fit,
             "responsibility_fit": responsibilities, "experience_fit": exp_fit, "education_fit": education,
@@ -207,4 +216,8 @@ def _match(job, resume):
             "missing_skills": [k for k in rows if not contains(evidence + "\n" + skills_text(resume), k)],
             "reason": "Estimated relevance based on known evidence; unavailable factors are not scored."}
     tier, reason = visibility(job, result)
-    return {**result, "visibility": tier, "visibility_reason": reason}
+    if tier == "excluded":
+        result["priority"] = "low"
+    elif tier in {"review", "stretch"}:
+        result["priority"] = "medium" if score >= 50 else "low"
+    return {**result, "visibility": tier, "visibility_reason": reason, "analysis_method": "AI-assisted" if semantic.get("evidence") and family == semantic.get("role") else "deterministic"}

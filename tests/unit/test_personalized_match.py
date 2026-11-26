@@ -26,3 +26,11 @@ def test_visibility_rules():
     assert visibility(good, {**result, "experience": {"min": 8}})[0] == "excluded"
     assert visibility(good, {**result, "education_fit": 0})[0] == "review"
     assert visibility({**good, "title": "HR Analyst"}, result)[0] == "excluded"
+
+
+def test_semantic_role_with_verbatim_evidence():
+    jd = "Prepare financial statements and reconcile accounts. Python is desirable."
+    result = match({"title": "Financial Analyst", "descriptionText": jd,
+                    "semantic_analysis": {"role": "Other", "evidence": ["Prepare financial statements and reconcile accounts."]}}, None)
+    assert result["role"] == "Other"
+    assert result["visibility"] == "excluded"
