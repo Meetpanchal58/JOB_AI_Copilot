@@ -16,5 +16,5 @@ fi
 gcloud secrets add-iam-policy-binding "$secret" --project "$project" --member "serviceAccount:$account" --role roles/secretmanager.secretAccessor
 gcloud run jobs update job-ai-feed-refresh --project "$project" --region "$region" \
   --update-secrets "OPENAI_API_KEY=$secret:latest" \
-  --update-env-vars "JD_LLM_MODEL=$model,JD_MONTHLY_CALL_LIMIT=1000,JD_MAX_CALLS_PER_RUN=20"
-printf 'Automatic JD review enabled. Monthly limit is a request-count limit, not a guaranteed dollar cap.\n'
+  --update-env-vars "JD_LLM_MODEL=$model,JD_MONTHLY_BUDGET_USD=5,JD_INPUT_USD_PER_MILLION=${4:?Specify input price per million tokens},JD_OUTPUT_USD_PER_MILLION=${5:?Specify output price per million tokens}"
+printf 'Automatic JD review enabled. Budget uses configured token prices and conservative reservations; verify prices before enabling.\n'

@@ -167,3 +167,55 @@ def semantic_review(body: TailorBody, request: Request) -> dict[str, Any]:
     except Exception as error:
         log.warning("Semantic review failed: %s", type(error).__name__)
         raise HTTPException(503, "Semantic review unavailable; deterministic matching remains active.") from error
+
+
+def _cloud_job(method, suffix=""):
+    import os
+    import json
+    import urllib.request
+    import urllib.error
+    project = os.getenv("FEED_REFRESH_PROJECT", "")
+    region = os.getenv("FEED_REFRESH_REGION", "us-central1")
+    if not project or not re.fullmatch(r"[a-z0-9-]+", project) or not re.fullmatch(r"[a-z0-9-]+", region):
+        raise HTTPException(503, "Manual refresh is not configured. Run the setup script.")
+    try:
+        token_req = urllib.request.Request("http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
+                                           headers={"Metadata-Flavor": "Google"})
+        with urllib.request.urlopen(token_req, timeout=5) as response:
+            token = json.load(response)["access_token"]
+        base = f"https://run.googleapis.com/v2/projects/{project}/locations/{region}/jobs/job-ai-feed-refresh"
+        req = urllib.request.Request(base + suffix, method=method,
+                                     data=b"{}" if method == "POST" else None,
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            return json.load(response)
+    except Exception as error:
+        log.warning("Cloud refresh request failed: %s", type(error).__name__)
+        raise HTTPException(503, "Cloud refresh unavailable. Check Cloud Run permissions.") from error
+
+
+@app.get("/api/feed/refresh-status")
+def refresh_status():
+    import os
+    if not os.getenv("FEED_REFRESH_PROJECT"):
+        return {"configured": False, "running": False}
+    result = _cloud_job("GET", "/executions?pageSize=1")
+    executions = result.get("executions", [])
+    last = executions[0] if executions else {}
+    return {"configured": True, "running": bool(last and not last.get("completionTime")),
+            "execution": last.get("name"), "completed": last.get("completionTime"),
+            "failed": bool(last.get("failedCount") or last.get("cancelledCount"))}
+
+
+@app.post("/api/feed/refresh")
+def trigger_refresh(request: Request):
+    origin = request.headers.get("origin")
+    if not origin or urlsplit(origin).netloc != request.headers.get("host"):
+        raise HTTPException(403, "Cross-site request refused.")
+    status = refresh_status()
+    if not status["configured"]:
+        raise HTTPException(503, "Manual refresh is not configured.")
+    if status["running"]:
+        return {"accepted": False, "running": True}
+    operation = _cloud_job("POST", ":run")
+    return {"accepted": True, "running": True, "operation": operation.get("name")}
