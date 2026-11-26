@@ -80,8 +80,8 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40):
             return r.status, r.read().decode("utf-8", "ignore")
     except urllib.error.HTTPError as e:
         with e:
-            if e.code == 429:
-                raise Blocked(f"HTTP 429 (challenge/rate limit) from {urllib.parse.urlparse(e.url).netloc}") from e
+            if e.code == 429 or e.headers.get("cf-mitigated", "").lower() == "challenge":
+                raise Blocked(f"HTTP {e.code} (challenge/rate limit) from {urllib.parse.urlparse(e.url).netloc}") from e
             return e.code, e.read().decode("utf-8", "ignore")
 
 
@@ -211,7 +211,7 @@ def workday_detail(base, path):
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
     info = json.loads(text).get("jobPostingInfo", {})
-    loc = " | ".join([info.get("location", "")] + (info.get("additionalLocations") or []))
+    loc = " | ".join(str(v) for v in [info.get("location", "")] + (info.get("additionalLocations") or []) if v)
     closing = to_date(info.get("endDate"))
     ended = bool(closing and closing < today())
     return {"postedDate": to_date(info.get("startDate")), "descriptionText": strip_html(info.get("jobDescription")),
@@ -406,7 +406,7 @@ def sf_rss(c):
             posted = to_date(tag("pubDate"))
             yield {"title": title, "location": loc, "reqId": rid.group(1) if rid else link,
                    "postedDate": posted, "applyLink": link,
-                   "detail": lambda desc=desc, posted=posted: {"postedDate": posted, "descriptionText": desc, "open": True}}
+                   "detail": (lambda link=link: jsonld_detail(link)) if c.get("detail_location") else (lambda desc=desc, posted=posted: {"postedDate": posted, "descriptionText": desc, "open": True})}
         time.sleep(PAUSE)
 
 
@@ -509,7 +509,14 @@ def jsonld_detail(url):
         return {"open": False, "descriptionText": "", "postedDate": None}
     jp = jsonld_posting(page) or {}
     expired = to_date(jp.get("validThrough"))
-    return {"postedDate": to_date(jp.get("datePosted")), "descriptionText": strip_html(jp.get("description", "")),
+    locations = jp.get("jobLocation") or []
+    locations = locations if isinstance(locations, list) else [locations]
+    parts = []
+    for loc in locations:
+        address = loc.get("address", {}) if isinstance(loc, dict) else {}
+        if isinstance(address, dict):
+            parts.append(", ".join(str(address[k]) for k in ("addressLocality", "addressRegion", "addressCountry") if isinstance(address.get(k), str)))
+    return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")), "descriptionText": strip_html(jp.get("description", "")),
             "open": bool(jp) and not (expired and expired < today()), "closingDate": expired}
 
 
@@ -526,7 +533,7 @@ SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.leve
 def collect_company(c, cutoff, status, roles):
     for stub in ADAPTERS[c["type"]](c):
         status["listed"] += 1
-        if not location_ok(stub["location"]):
+        if not location_ok(stub["location"]) and not (c.get("detail_location") and stub["location"]):
             continue
         status["in_cities"] += 1
         if not title_ok(stub["title"]) or (stub["postedDate"] and stub["postedDate"] < cutoff):
@@ -536,6 +543,7 @@ def collect_company(c, cutoff, status, roles):
         except Blocked:
             raise
         except Exception as e:  # one bad detail page should not stop the company
+            status["detail_errors"] = status.get("detail_errors", 0) + 1
             log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
             continue
         posted = det.get("postedDate") or stub["postedDate"]
@@ -585,6 +593,8 @@ def collect(days, only=None, status_path=None, workers=1):
                     time.sleep(PAUSE)
                 try:
                     collect_company(c, cutoff, st, roles[name])
+                    if st.get("detail_errors"):
+                        st["error"] = f"{st['detail_errors']} detail requests failed; partial results"
                 except Blocked as e:
                     blocked = st["error"] = f"blocked: {e}"
                 except Exception as e:
