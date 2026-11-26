@@ -2,6 +2,7 @@
 
 import json
 import hashlib
+from decimal import Decimal
 import datetime as dt
 import urllib.request
 import os
@@ -24,13 +25,21 @@ def automatic_review(bucket, jobs):
     key, model = os.getenv("OPENAI_API_KEY"), os.getenv("JD_LLM_MODEL")
     if not key or not model:
         return {"enabled": False, "reviewed": 0}
-    cap = int(os.getenv("JD_MONTHLY_CALL_LIMIT", "1000"))
-    per_run = int(os.getenv("JD_MAX_CALLS_PER_RUN", "20"))
+    budget = Decimal(os.getenv("JD_MONTHLY_BUDGET_USD", "5"))
+    input_rate = Decimal(os.getenv("JD_INPUT_USD_PER_MILLION", "0"))
+    output_rate = Decimal(os.getenv("JD_OUTPUT_USD_PER_MILLION", "0"))
+    if min(budget, input_rate, output_rate) <= 0:
+        return {"enabled": False, "note": "Configure positive model pricing and budget"}
     month = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
     blob = bucket.get_blob("jd-analysis-cache.json")
     gen = blob.generation if blob else 0
     state = json.loads(blob.download_as_text(if_generation_match=gen)) if blob else {"cache": {}, "months": {}}
     cache, months = state["cache"], state["months"]
+    spend = state.setdefault("reserved_usd", {})
+    # Existing reservations predate pricing configuration; conservatively charge maximum per old call.
+    reserve = (Decimal(100000) * input_rate + Decimal(800) * output_rate) / Decimal(1000000)
+    if month not in spend:
+        spend[month] = str(Decimal(months.get(month, 0)) * reserve)
     def save():
         nonlocal gen
         obj = bucket.blob("jd-analysis-cache.json")
@@ -47,8 +56,9 @@ def automatic_review(bucket, jobs):
         if digest in cache:
             job["semantic_analysis"] = cache[digest]
             continue
-        if calls >= per_run or months.get(month, 0) >= cap:
+        if Decimal(spend[month]) + reserve > budget:
             continue
+        spend[month] = str(Decimal(spend[month]) + reserve)
         months[month] = months.get(month, 0) + 1
         save()  # generation conflict aborts before a paid request
         calls += 1
@@ -60,7 +70,13 @@ def automatic_review(bucket, jobs):
             req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=json.dumps(payload).encode(),
                                          headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
             with urllib.request.urlopen(req, timeout=45) as response:
-                result = json.loads(json.load(response)["choices"][0]["message"]["content"])
+                raw = json.load(response)
+                result = json.loads(raw["choices"][0]["message"]["content"])
+            usage = raw.get("usage", {})
+            if "prompt_tokens" in usage and "completion_tokens" in usage:
+                actual = (Decimal(usage["prompt_tokens"]) * input_rate + Decimal(usage["completion_tokens"]) * output_rate) / Decimal(1000000)
+                spend[month] = str(Decimal(spend[month]) - reserve + actual)
+                save()
             evidence = result.get("evidence")
             if result.get("role") not in ROLES or not isinstance(evidence, list) or not 1 <= len(evidence) <= 4 or not all(isinstance(q, str) and 10 <= len(q) <= 500 and q in jd[:16000] for q in evidence):
                 continue
@@ -72,7 +88,7 @@ def automatic_review(bucket, jobs):
         except Exception as error:
             print("JD review failed:", type(error).__name__, file=sys.stderr)
             break
-    return {"enabled": True, "reviewed": reviewed, "calls": calls, "monthly_reserved_calls": months.get(month, 0), "monthly_call_limit": cap}
+    return {"enabled": True, "reviewed": reviewed, "calls": calls, "monthly_reserved_calls": months.get(month, 0), "monthly_budget_usd": str(budget), "reserved_usd": spend[month]}
 
 
 def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
