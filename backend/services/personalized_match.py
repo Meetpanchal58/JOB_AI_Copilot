@@ -10,7 +10,7 @@ ROLE_PATTERNS = (
     ("Data Engineer", r"\b(?:data engineer\w*|analytics engineer\w*|etl developer)\b"),
     ("PA", r"\b(?:product analy\w*|growth analy\w*|digital analy\w*)\b"),
     ("BA", r"\b(?:business analy\w*|commercial analy\w*|revenue analy\w*)\b"),
-    ("DA", r"\b(?:data analy\w*|analytics|reporting analy\w*|insights? analy\w*|bi analyst|business intelligence)\b"),
+    ("DA", r"\b(?:data analy\w*|analytics|reporting analy\w*|insights? analy\w*|bi analyst|business intelligence|pricing analyst|forecasting analyst)\b"),
 )
 INTERESTS = (
     r"experiment|causal|incrementality|a/b test|attribution|marketing mix",
@@ -32,7 +32,7 @@ RESPONSIBILITIES = {
 }
 def role_details(title, jd):
     # Explicit role titles are strong signals, but responsibility evidence can override generic titles.
-    text = re.split(r"(?im)^\s*(?:about (?:us|the company)|equal opportunity|benefits)\s*[:\n]", jd)[0]
+    text = re.split(r"(?im)^\s*(?:equal opportunity|benefits)\s*[:\n]", jd)[0]
     scores = {}
     hits = {}
     for name, pattern in ROLE_PATTERNS:
