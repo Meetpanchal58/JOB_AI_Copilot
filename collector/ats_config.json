@@ -283,12 +283,14 @@
     {
       "name": "Visa",
       "target": false,
-      "type": "none",
+      "type": "smartrecruiters",
       "verified": false,
-      "reason": "Not on SmartRecruiters (0 postings for slug Visa); corporate.visa.com/en/jobs answered 429 challenge",
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai"
+      "cities": "Bengaluru, Mumbai",
+      "slug": "Visa",
+      "career_url": "https://careers.smartrecruiters.com/Visa",
+      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation."
     },
     {
       "name": "Goldman Sachs",
@@ -475,12 +477,14 @@
     {
       "name": "Asian Paints",
       "target": false,
-      "type": "none",
+      "type": "sf_rss",
       "verified": false,
-      "reason": "asianpaints.com careers URL 404; system not identified",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "careers.asianpaints.com",
+      "career_url": "https://careers.asianpaints.com/",
+      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation."
     },
     {
       "name": "Marico",
@@ -722,11 +726,13 @@
       "name": "PhonePe",
       "target": false,
       "cities": "Bengaluru",
-      "type": "none",
+      "type": "greenhouse",
       "verified": false,
-      "reason": "phonepe.com/careers is JS-rendered",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "slug": "phonepe",
+      "career_url": "https://www.phonepe.com/careers/job-openings/",
+      "note": "Official portal lead confirmed; adapter execution and coverage still require live validation."
     },
     {
       "name": "Sainsbury's",
@@ -945,7 +951,8 @@
       "verified": false,
       "reason": "jobs.gsk.com is a Phenom site",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://jobs.gsk.com/in/en/search-results"
     },
     {
       "name": "H&M",
