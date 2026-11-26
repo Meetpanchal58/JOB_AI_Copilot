@@ -87,6 +87,16 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         expect(cards).to_have_count(4)
         page.locator("#city").select_option("Pune")
         expect(cards).to_have_count(2)
+        page.locator("#city").select_option("")
+        cards.first.get_by_role("button", name="Mark as applied").click()
+        expect(cards).to_have_count(3)
+        page.locator("#applications").click()
+        expect(cards).to_have_count(1)
+        page.reload()
+        page.locator("#applications").click()
+        expect(cards).to_have_count(1)
+        cards.first.get_by_role("button", name="Move back to feed").click()
+        expect(cards).to_have_count(0)
         browser.close()
 
 
