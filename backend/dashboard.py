@@ -31,7 +31,7 @@ app = FastAPI(title="Job AI Copilot dashboard", docs_url=None, redoc_url=None, o
 
 _page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
 DASHBOARD_HTML = re.sub(r"<!-- local-only -->.*?<!-- /local-only -->", "", _page, flags=re.DOTALL)
-DASHBOARD_HTML = DASHBOARD_HTML.replace("<html>", "<html data-hosted-feed>", 1)
+DASHBOARD_HTML = (ROOT / "web" / "hosted.html").read_text(encoding="utf-8")
 
 
 @app.middleware("http")
@@ -61,7 +61,10 @@ def health() -> dict[str, bool]:
 @app.get("/api/feed/jobs")
 def jobs() -> list[dict[str, Any]]:
     try:
-        return all_jobs()
+        from backend.services.applicant_profile import load_base_resume
+        from backend.services.personalized_match import match
+        base = load_base_resume() if hosted_tailoring.enabled() else None
+        return [{**j, "match": match(j, base)} for j in all_jobs() if j.get("status") != "closed"]
     except (OSError, ValueError) as error:
         raise HTTPException(503, "The job feed could not be read.") from error
 
@@ -78,6 +81,9 @@ def features() -> dict[str, bool]:
 
 class TailorBody(BaseModel):
     job_id: str = Field(min_length=1, max_length=200)
+    selected_add: list[str] = Field(default_factory=list, max_length=100)
+    selected_remove: list[str] = Field(default_factory=list, max_length=100)
+    preview: bool = False
 
 
 @app.post("/api/tailor")
@@ -93,7 +99,7 @@ def tailor(body: TailorBody, request: Request) -> dict[str, Any]:
     if not str(job.get("descriptionText") or "").strip():
         raise HTTPException(422, "This job has no saved description to tailor against.")
     try:
-        return hosted_tailoring.tailor(job)
+        return hosted_tailoring.tailor(job, body.selected_add, body.selected_remove, body.preview)
     except hosted_tailoring.ResumeMissing as error:
         raise HTTPException(503, str(error)) from error
     except Exception as error:
