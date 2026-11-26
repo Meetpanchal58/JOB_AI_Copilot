@@ -46,7 +46,7 @@ def prepare() -> list[str]:
     return notes
 
 
-def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview=False) -> dict[str, Any]:
+def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview=False, confirmed_extra=None) -> dict[str, Any]:
     from backend.agents.job_analyzer import deterministic_analysis
     from backend.agents.resume_tailor import tailor_skills
     from backend.llm.provider import Budget, get_provider
@@ -80,9 +80,17 @@ def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview
                 additions.append({"keyword": k, "reference": hit[0], "evidence": hit[1], "mandatory": rows[k]})
     removals = [r for r in report["details"]["removed"] if not any(
         contains(r["keyword"], k) for k in rows) and not contains(jd, r["keyword"])]
+    full_evidence = "\n".join(t for _, t in evidence)
+    missing = [k for k in rows if not contains(before_text + "\n" + full_evidence, k)]
+    confirmed = set(confirmed_extra or [])
+    if not confirmed <= set(missing):
+        raise TailoringError("Confirmed skills must be missing JD keywords.")
+    for k in sorted(confirmed):
+        additions.append({"keyword": k, "reference": "user_confirmation",
+                          "evidence": "Personally confirmed by applicant", "mandatory": rows[k]})
     allowed_add = {a["keyword"] for a in additions}
     allowed_remove = {r["keyword"] for r in removals}
-    add = set(selected_add or [])
+    add = set(selected_add or []) | confirmed
     remove = set(selected_remove or [])
     if not add <= allowed_add or not remove <= allowed_remove:
         raise TailoringError("Selection is not supported by the resume or job description.")
@@ -99,7 +107,7 @@ def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview
             tailored["skills"][idx]["items"].append(k)
     tailored["skills"] = [s for s in tailored["skills"] if s["items"]]
     validation = {"added_keywords": sorted(add), "evidence_references": [a for a in additions if a["keyword"] in add]}
-    if validate_preservation(base, tailored, [], validation):
+    if validate_preservation(base, tailored, sorted(confirmed), validation):
         raise TailoringError("Resume preservation failed")
     after_text = skills_text(tailored)
     full_evidence = "\n".join(t for _, t in evidence)
@@ -108,7 +116,7 @@ def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview
                "full_resume_after": coverage(rows, after_text + "\n" + full_evidence),
                "suggestions": {"add": additions, "remove": removals},
                "matched": [k for k in rows if contains(before_text, k)],
-               "missing": [k for k in rows if not contains(before_text + "\n" + full_evidence, k)]}
+               "missing": missing, "confirmed_extra": sorted(confirmed)}
     if preview:
         return scoring
     name = file_name(base, job)
@@ -119,7 +127,7 @@ def tailor(job: dict[str, Any], selected_add=None, selected_remove=None, preview
             "llm_used": bool(use_llm and get_provider().available()),
             "skills_before": base.get("skills", []), "skills_after": tailored["skills"],
             "added": sorted(add), "removed": sorted(remove),
-            "unsupported": scoring["missing"], **scoring,
+            "unsupported": [k for k in scoring["missing"] if k not in confirmed], **scoring,
             "details": {"added": [a for a in additions if a["keyword"] in add], "removed": [r for r in removals if r["keyword"] in remove]},
             "scale": info["scale"], "layout_warning": info["pages"] > 1 or info["scale"] < 0.95,
             "pdf_base64": base64.b64encode(pdf).decode("ascii")}
