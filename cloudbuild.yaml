@@ -68,7 +68,7 @@ steps:
         case "$$DEPLOY" in
           true)
             gcloud run services update "$$SERVICE" --project "$$DEPLOY_PROJECT" \
-              --region "$$REGION" --image "$$DASHBOARD_IMAGE" --quiet
+              --region "$$REGION" --image "$$DASHBOARD_IMAGE" --cpu-boost --quiet
             if [ "$$REFRESH_FEED" = true ]; then
               gcloud run jobs update "$$FEED_JOB" --project "$$DEPLOY_PROJECT" \
                 --region "$$REGION" --image "$$COLLECTOR_IMAGE" --quiet

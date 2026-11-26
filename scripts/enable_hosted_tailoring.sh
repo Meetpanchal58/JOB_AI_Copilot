@@ -57,6 +57,6 @@ if [ -n "${LLM_MODEL:-}" ]; then
 fi
 
 gcloud run services update "$service" --project "$project" --region "$region" \
-  --memory 1Gi --timeout 120 --update-env-vars "$env_vars" --update-secrets "$secrets"
+  --memory 1Gi --cpu-boost --timeout 120 --update-env-vars "$env_vars" --update-secrets "$secrets"
 
 printf '\nResume tailoring is on. Reload the dashboard: each job now has a "Tailor resume" button.\n'

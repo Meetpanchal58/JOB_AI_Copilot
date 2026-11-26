@@ -75,7 +75,7 @@ else
   image="${region}-docker.pkg.dev/${project}/${service}/dashboard:${build_id}"
   gcloud run deploy "$service" --project "$project" --region "$region" --image "$image" \
     --service-account "$runtime" --no-allow-unauthenticated --invoker-iam-check \
-    --execution-environment gen2 --port 8080 --memory 512Mi --cpu 1 \
+    --execution-environment gen2 --port 8080 --memory 512Mi --cpu 1 --cpu-boost \
     --add-volume "name=feed,type=cloud-storage,bucket=$feed_bucket,readonly=true" \
     --add-volume-mount "volume=feed,mount-path=/feed"
 fi
