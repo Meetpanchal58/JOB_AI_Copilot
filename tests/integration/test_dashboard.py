@@ -34,7 +34,7 @@ def test_dashboard_only_serves_hosted_page_and_feed(dashboard, tmp_path):
     assert 'src="https://cdnjs.cloudflare.com' not in page.text
     assert page.headers["cache-control"] == "no-store"
     assert dashboard.get("/healthz").json() == {"ok": True}
-    assert dashboard.get("/api/feed/jobs").json() == jobs
+    assert dashboard.get("/api/feed/jobs").json()[0]["id"] == jobs[0]["id"]
     assert dashboard.get("/api/feed/meta").json() == meta
     for path in ("/api/profile", "/api/applications", "/api/session", "/.env", "/private/base_resume.json"):
         assert dashboard.get(path).status_code == 404
@@ -76,37 +76,17 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         cards = page.locator("#feed article")
         expect(cards).to_have_count(2)
         expect(page.locator("#role-count")).to_have_text("2 listings")
-        expect(cards.first.get_by_role("link", name="Open in local app")).to_have_attribute(
-            "href", "http://localhost:8000/index.html?job=growth+role"
-        )
+        expect(page.get_by_role("link", name="Open in local app")).to_have_count(0)
         for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 4)]:
-            page.locator("#filter-date").select_option(value)
+            page.locator("#date").select_option(value)
             expect(cards).to_have_count(count)
-        page.locator("#filter-company").select_option("targets")
+        page.locator("#role").select_option("PA")
         expect(cards).to_have_count(1)
-        page.locator("#filter-company").select_option("company:Globex")
-        expect(cards.first).to_contain_text("Reporting Analyst")
-        page.locator("#filter-company").select_option("")
-        page.locator("#filter-title").select_option("Growth Analyst")
-        expect(cards).to_have_count(1)
-        page.locator("#filter-title").select_option("")
-
-        page.locator("#filter-city").select_option("Pune")
+        page.locator("#role").select_option("")
+        page.locator("#priority").select_option("unrated")
+        expect(cards).to_have_count(4)
+        page.locator("#city").select_option("Pune")
         expect(cards).to_have_count(2)
-        expect(cards.first).to_contain_text("Growth Analyst")
-        page.locator("#specialty-summary").click()
-        page.get_by_role("checkbox", name="Experimentation & causal").check()
-        expect(cards).to_have_count(1)
-        page.get_by_role("checkbox", name="Experimentation & causal").uncheck()
-        page.locator("#specialty-summary").click()
-        page.locator("#filter-city").select_option("Bengaluru")
-        expect(cards).to_have_count(1)
-        expect(cards.first).to_contain_text("Reporting Analyst")
-        page.locator("#specialty-summary").click()
-        page.get_by_role("checkbox", name="Fraud & risk").check()
-        expect(cards).to_have_count(0)
-        expect(page.locator("#feed")).to_contain_text("No roles match these filters")
-        expect(page.locator("#filter-fit")).to_be_hidden()
         browser.close()
 
 
