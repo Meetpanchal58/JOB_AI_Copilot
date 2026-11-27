@@ -1,6 +1,6 @@
 {
-  "started_at": "2026-11-27T16:44:52.781944+00:00",
-  "finished_at": "2026-11-27T16:49:24.629215+00:00",
+  "started_at": "2026-11-27T16:58:28.368257+00:00",
+  "finished_at": "2026-11-27T17:03:00.133419+00:00",
   "days": 7,
   "scope": "Automated extraction observations. Official URL ownership, pagination and job details require independent validation.",
   "collector_coverage": {
@@ -17,6 +17,8 @@
     "successful": 38,
     "failed": 23
   },
+  "duplicate_company_requisition_rows": 0,
+  "relevant_rows_observed": 176,
   "companies": [
     {
       "company": "JPMorganChase",
@@ -35,7 +37,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt unavailable for https://jpmc.fa.oraclecloud.com: HTTP Error 403: Forbidden",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt unavailable for https://jpmc.fa.oraclecloud.com: HTTP Error 403: Forbidden"
+      }
     },
     {
       "company": "BlackRock",
@@ -54,7 +64,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 20,
+        "target_location_candidates": 16,
+        "relevant_jobs_extracted": 2,
+        "jobs_with_descriptions": 2,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "MSCI",
@@ -73,7 +91,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 7,
+        "target_location_candidates": 5,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "S&P Global",
@@ -92,7 +118,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt unavailable for https://careers.spglobal.com: HTTP Error 403: Forbidden",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt unavailable for https://careers.spglobal.com: HTTP Error 403: Forbidden"
+      }
     },
     {
       "company": "Morgan Stanley",
@@ -111,7 +145,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /api/pcsx/search on https://morganstanley.eightfold.ai",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /api/pcsx/search on https://morganstanley.eightfold.ai"
+      }
     },
     {
       "company": "Mastercard",
@@ -121,16 +163,24 @@
       "verified_official_career_url": null,
       "ats_provider": null,
       "extraction_method": "phenom",
-      "listings_observed": 130,
+      "listings_observed": 131,
       "india_or_eligible_remote_listings": null,
-      "target_location_candidates": 125,
+      "target_location_candidates": 126,
       "relevant_jobs_extracted": 4,
       "jobs_with_descriptions": 4,
       "pagination_complete": null,
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 130,
+        "target_location_candidates": 125,
+        "relevant_jobs_extracted": 4,
+        "jobs_with_descriptions": 4,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Morningstar",
@@ -149,7 +199,15 @@
       "validation_status": "empty",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 0,
+        "target_location_candidates": 0,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "empty",
+        "failure_reason": null
+      }
     },
     {
       "company": "Procter & Gamble",
@@ -168,7 +226,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 34,
+        "target_location_candidates": 17,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Colgate-Palmolive",
@@ -187,7 +253,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://jobs.colgate.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://jobs.colgate.com"
+      }
     },
     {
       "company": "General Mills",
@@ -206,7 +280,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 20,
+        "target_location_candidates": 19,
+        "relevant_jobs_extracted": 6,
+        "jobs_with_descriptions": 6,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Barclays",
@@ -225,7 +307,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 253,
+        "target_location_candidates": 250,
+        "relevant_jobs_extracted": 33,
+        "jobs_with_descriptions": 33,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "NielsenIQ",
@@ -244,7 +334,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /v1/companies/NielsenIQ/postings on https://api.smartrecruiters.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /v1/companies/NielsenIQ/postings on https://api.smartrecruiters.com"
+      }
     },
     {
       "company": "LSEG",
@@ -263,7 +361,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 40,
+        "target_location_candidates": 31,
+        "relevant_jobs_extracted": 8,
+        "jobs_with_descriptions": 8,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "FedEx",
@@ -282,7 +388,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 17,
+        "target_location_candidates": 17,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Johnson & Johnson",
@@ -301,7 +415,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 40,
+        "target_location_candidates": 31,
+        "relevant_jobs_extracted": 6,
+        "jobs_with_descriptions": 6,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Amazon",
@@ -320,7 +442,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 668,
+        "target_location_candidates": 641,
+        "relevant_jobs_extracted": 21,
+        "jobs_with_descriptions": 21,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Spotify",
@@ -339,14 +469,22 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 97,
+        "target_location_candidates": 1,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Jio Platforms",
       "configured_career_url": null,
       "configured_host": null,
       "configured_adapter": "none",
-      "verified_official_career_url": null,
+      "verified_official_career_url": "https://careers.jio.com/",
       "ats_provider": null,
       "extraction_method": null,
       "listings_observed": null,
@@ -358,7 +496,18 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.jio.com is an ASP.NET form app; no JSON listing",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [
+        "https://careers.jio.com/"
+      ],
+      "evidence_note": "The Jio careers page loaded. The results link uses an ASP.NET WebForms postback. Individual listings were not collected in this audit.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.jio.com is an ASP.NET form app; no JSON listing"
+      }
     },
     {
       "company": "JioStar",
@@ -377,7 +526,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers page not found at jiostar.com/careers",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers page not found at jiostar.com/careers"
+      }
     },
     {
       "company": "Reliance Retail (JioMart, Ajio)",
@@ -396,7 +553,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.ril.com returns a JS shell (159 bytes); no JSON listing",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.ril.com returns a JS shell (159 bytes); no JSON listing"
+      }
     },
     {
       "company": "Nykaa",
@@ -418,7 +583,15 @@
       "evidence_urls": [
         "https://careers.nykaa.com/"
       ],
-      "evidence_note": "The official careers page was visible in search. The direct site request returned HTTP 403 from this environment."
+      "evidence_note": "The official careers page was visible in search. The direct site request returned HTTP 403 from this environment.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.nykaa.com is a Skima JS app; no public JSON confirmed"
+      }
     },
     {
       "company": "Media.net",
@@ -437,7 +610,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse"
+      }
     },
     {
       "company": "Netcore Cloud",
@@ -456,7 +637,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "netcorecloud.com/careers answers 403; not on Lever/Greenhouse",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "netcorecloud.com/careers answers 403; not on Lever/Greenhouse"
+      }
     },
     {
       "company": "American Express",
@@ -475,7 +664,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 79,
+        "target_location_candidates": 79,
+        "relevant_jobs_extracted": 28,
+        "jobs_with_descriptions": 28,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Visa",
@@ -494,14 +691,22 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 40,
+        "target_location_candidates": 40,
+        "relevant_jobs_extracted": 10,
+        "jobs_with_descriptions": 10,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Goldman Sachs",
       "configured_career_url": null,
       "configured_host": null,
       "configured_adapter": "none",
-      "verified_official_career_url": null,
+      "verified_official_career_url": "https://higher.gs.com/results?&page=1&sort=RELEVANCE",
       "ats_provider": null,
       "extraction_method": null,
       "listings_observed": null,
@@ -513,7 +718,19 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: higher.gs.com is a client-rendered app backed by a non-public GraphQL API.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [
+        "https://www.goldmansachs.com/careers/",
+        "https://higher.gs.com/results?&page=1&sort=RELEVANCE"
+      ],
+      "evidence_note": "The corporate careers page links to the official Higher recruiting site. The results URL returned a client shell with no extracted listings.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: higher.gs.com is a client-rendered app backed by a non-public GraphQL API."
+      }
     },
     {
       "company": "Bank of America",
@@ -532,7 +749,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 2076,
+        "target_location_candidates": 87,
+        "relevant_jobs_extracted": 3,
+        "jobs_with_descriptions": 3,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Deutsche Bank",
@@ -551,15 +776,23 @@
       "validation_status": "failed",
       "failure_reason": "RuntimeError: HTTP 400 from https://db.wd3.myworkdayjobs.com/wday/cxs/db/DBWebsite/jobs",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "failed",
+        "failure_reason": "RuntimeError: HTTP 400 from https://db.wd3.myworkdayjobs.com/wday/cxs/db/DBWebsite/jobs"
+      }
     },
     {
       "company": "UBS",
       "configured_career_url": null,
       "configured_host": null,
       "configured_adapter": "none",
-      "verified_official_career_url": null,
-      "ats_provider": null,
+      "verified_official_career_url": "https://www.ubs.com/global/en/careers/search-jobs.html",
+      "ats_provider": "IBM BrassRing",
       "extraction_method": null,
       "listings_observed": null,
       "india_or_eligible_remote_listings": null,
@@ -570,14 +803,35 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: jobs.ubs.com is a BrassRing (Kenexa) app with session-bound search; ubs.wd3 Workday site not confirmed (422).",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [
+        "https://www.ubs.com/global/en/careers/search-jobs.html",
+        "https://jobs.ubs.com/TGnewUI/Search/home/HomeWithPreLoad?partnerid=25008&siteid=5012&PageType=searchResults&SearchType=linkquery&LinkID=15231",
+        "https://jobs.ubs.com/TGnewUI/Search/home/HomeWithPreLoad?partnerid=25008&siteid=5012&PageType=JobDetails&jobid=352185"
+      ],
+      "evidence_note": "The official professional results page contained 50 embedded records out of 604 reported, including 18 India records, with descriptions. Four India titles passed the role-title filter. Pagination and posting dates remain open. One application detail page returned the same title as the listings page.",
+      "manual_observation": {
+        "portal_reported_total": 604,
+        "first_page_listings": 50,
+        "india_listings_on_first_page": 18,
+        "india_listings_with_descriptions_on_first_page": 18,
+        "india_title_candidates_on_first_page": 4,
+        "pagination_complete": false
+      },
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: jobs.ubs.com is a BrassRing (Kenexa) app with session-bound search; ubs.wd3 Workday site not confirmed (422)."
+      }
     },
     {
       "company": "HSBC",
       "configured_career_url": null,
       "configured_host": null,
       "configured_adapter": "none",
-      "verified_official_career_url": null,
+      "verified_official_career_url": "https://portal.careers.hsbc.com/careers?location=India",
       "ats_provider": null,
       "extraction_method": null,
       "listings_observed": null,
@@ -589,7 +843,20 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: Avature site mycareer.hsbc.com renders results client-side and its RSS feed is empty; no server-rendered listing.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [
+        "https://www.hsbc.com/careers/where-we-hire/india",
+        "https://www.hsbc.com/careers/find-a-job",
+        "https://portal.careers.hsbc.com/robots.txt"
+      ],
+      "evidence_note": "The employer site links to this India search. The portal robots file excludes the /careers path.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: Avature site mycareer.hsbc.com renders results client-side and its RSS feed is empty; no server-rendered listing."
+      }
     },
     {
       "company": "BNP Paribas",
@@ -608,7 +875,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "group.bnpparibas careers answers 403 to automated reads",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "group.bnpparibas careers answers 403 to automated reads"
+      }
     },
     {
       "company": "Standard Chartered",
@@ -627,7 +902,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://jobs.standardchartered.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://jobs.standardchartered.com"
+      }
     },
     {
       "company": "Nomura",
@@ -646,7 +929,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: India roles are on SuccessFactors careers.nomura.com (RSS works) but its robots.txt disallows /services/rss/; the configured Workday site 'Nomura_Campus' is invalid (422). Awaiting owner decision on robots policy.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: India roles are on SuccessFactors careers.nomura.com (RSS works) but its robots.txt disallows /services/rss/; the configured Workday site 'Nomura_Campus' is invalid (422). Awaiting owner decision on robots policy."
+      }
     },
     {
       "company": "HDFC Bank",
@@ -669,7 +960,15 @@
         "https://www.hdfc.bank.in/careers",
         "https://hdfcbank.ripplehire.com/robots.txt"
       ],
-      "evidence_note": "The official employer page links to its RippleHire tenant. The tenant robots URL returned HTTP 302, so automated listing access remains unverified."
+      "evidence_note": "The official employer page links to its RippleHire tenant. The tenant robots URL returned HTTP 302, so automated listing access remains unverified.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "RippleHire (hdfcbank.ripplehire.com) JS app; no public JSON confirmed"
+      }
     },
     {
       "company": "ICICI Bank",
@@ -688,7 +987,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "icicicareers.com returns a JS redirect shell; no JSON listing",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "icicicareers.com returns a JS redirect shell; no JSON listing"
+      }
     },
     {
       "company": "Kotak Mahindra Bank (incl. Kotak Securities)",
@@ -707,7 +1014,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 707,
+        "target_location_candidates": 707,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Axis Bank",
@@ -730,7 +1045,15 @@
         "https://www.axis.bank.in/careers",
         "https://axisbank.ripplehire.com/robots.txt"
       ],
-      "evidence_note": "The official employer page links to its RippleHire tenant. The tenant robots URL returned HTTP 302, so automated listing access remains unverified."
+      "evidence_note": "The official employer page links to its RippleHire tenant. The tenant robots URL returned HTTP 302, so automated listing access remains unverified.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "RippleHire (axisbank.ripplehire.com) JS app; no public JSON confirmed"
+      }
     },
     {
       "company": "Bajaj Finance",
@@ -749,7 +1072,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "bajajfinserv.in/careers redirects to home page; system not identified",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "bajajfinserv.in/careers redirects to home page; system not identified"
+      }
     },
     {
       "company": "IDFC First Bank",
@@ -768,7 +1099,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.idfcfirstbank.com has a broken TLS certificate",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.idfcfirstbank.com has a broken TLS certificate"
+      }
     },
     {
       "company": "Hindustan Unilever",
@@ -781,13 +1120,21 @@
       "listings_observed": 26,
       "india_or_eligible_remote_listings": null,
       "target_location_candidates": 17,
-      "relevant_jobs_extracted": 2,
+      "relevant_jobs_extracted": 3,
       "jobs_with_descriptions": 2,
       "pagination_complete": null,
       "validation_status": "partial",
       "failure_reason": "1 detail requests failed; partial results",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 26,
+        "target_location_candidates": 17,
+        "relevant_jobs_extracted": 2,
+        "jobs_with_descriptions": 2,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Mondelez",
@@ -806,7 +1153,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt unavailable for https://wd3.myworkdaysite.com: HTTP Error 422: Unprocessable Entity",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt unavailable for https://wd3.myworkdaysite.com: HTTP Error 422: Unprocessable Entity"
+      }
     },
     {
       "company": "Godrej Consumer Products",
@@ -825,7 +1180,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "godrejcareers.com listing is JS-rendered",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "godrejcareers.com listing is JS-rendered"
+      }
     },
     {
       "company": "Asian Paints",
@@ -844,7 +1207,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.asianpaints.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.asianpaints.com"
+      }
     },
     {
       "company": "Marico",
@@ -863,7 +1234,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "marico.com careers has no job listing in page",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "marico.com careers has no job listing in page"
+      }
     },
     {
       "company": "Diageo India",
@@ -882,7 +1261,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 40,
+        "target_location_candidates": 26,
+        "relevant_jobs_extracted": 4,
+        "jobs_with_descriptions": 4,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "L'Oréal India",
@@ -901,7 +1288,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /en/search-jobs/results on https://careers.loreal.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /en/search-jobs/results on https://careers.loreal.com"
+      }
     },
     {
       "company": "Pidilite",
@@ -920,7 +1315,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "pidilite.com careers has no job listing in page (reCAPTCHA form)",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "pidilite.com careers has no job listing in page (reCAPTCHA form)"
+      }
     },
     {
       "company": "Mahindra & Mahindra",
@@ -939,7 +1342,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "mahindra.com/career links to a Zoho form; no JSON listing",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "mahindra.com/career links to a Zoho form; no JSON listing"
+      }
     },
     {
       "company": "Bajaj Finserv",
@@ -958,7 +1369,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "same site as Bajaj Finance; system not identified",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "same site as Bajaj Finance; system not identified"
+      }
     },
     {
       "company": "Tata Consumer Products",
@@ -977,7 +1396,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.tataconsumer.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.tataconsumer.com"
+      }
     },
     {
       "company": "Aditya Birla Capital",
@@ -996,7 +1423,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.adityabirlacapital.com: 502 through proxy",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.adityabirlacapital.com: 502 through proxy"
+      }
     },
     {
       "company": "AB InBev",
@@ -1015,7 +1450,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "Greenhouse board 'abinbev' has no India roles; India GCC hiring system not found",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "Greenhouse board 'abinbev' has no India roles; India GCC hiring system not found"
+      }
     },
     {
       "company": "Lowe's",
@@ -1034,7 +1477,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 49,
+        "target_location_candidates": 49,
+        "relevant_jobs_extracted": 7,
+        "jobs_with_descriptions": 7,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Target",
@@ -1053,7 +1504,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 39,
+        "target_location_candidates": 39,
+        "relevant_jobs_extracted": 5,
+        "jobs_with_descriptions": 5,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Tesco",
@@ -1072,7 +1531,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 43,
+        "target_location_candidates": 43,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Walmart Global Tech",
@@ -1091,7 +1558,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: walmart.wd5 site 'WalmartExternal' answers 422 (invalid site) and careers.walmart.com renders listings client-side; no confirmed India source.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: walmart.wd5 site 'WalmartExternal' answers 422 (invalid site) and careers.walmart.com renders listings client-side; no confirmed India source."
+      }
     },
     {
       "company": "Bharti Airtel",
@@ -1110,7 +1585,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "airtel.in/careers did not answer",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "airtel.in/careers did not answer"
+      }
     },
     {
       "company": "Expedia",
@@ -1129,7 +1612,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 12,
+        "target_location_candidates": 10,
+        "relevant_jobs_extracted": 3,
+        "jobs_with_descriptions": 3,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Flipkart",
@@ -1150,7 +1641,15 @@
       "last_successful_validation_at": null,
       "evidence_urls": [
         "https://www.flipkartcareers.com/jobslist"
-      ]
+      ],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "flipkartcareers.com is JS-rendered"
+      }
     },
     {
       "company": "Intuit",
@@ -1169,7 +1668,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 52,
+        "target_location_candidates": 30,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Kenvue",
@@ -1188,7 +1695,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 8,
+        "target_location_candidates": 5,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Myntra",
@@ -1207,7 +1722,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.myntra.com is JS-rendered",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.myntra.com is JS-rendered"
+      }
     },
     {
       "company": "Nike",
@@ -1226,7 +1749,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 120,
+        "target_location_candidates": 1,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "PayPal",
@@ -1245,7 +1776,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /api/pcsx/search on https://paypal.eightfold.ai",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /api/pcsx/search on https://paypal.eightfold.ai"
+      }
     },
     {
       "company": "PhonePe",
@@ -1267,9 +1806,23 @@
       "evidence_urls": [
         "https://www.phonepe.com/careers/",
         "https://www.phonepe.com/apollo/job-postings/latest.json",
-        "https://jobs.smartrecruiters.com/PHONEPELIMITED/1000000000006240-lead-analyst-credit-risk-management"
+        "https://jobs.smartrecruiters.com/PHONEPELIMITED/1000000000006240-lead-analyst-credit-risk-management",
+        "https://jobs.smartrecruiters.com/PHONEPELIMITED/1000000000006499-associate-manager-growth-online-sales"
       ],
-      "evidence_note": "The official page’s snapshot contained 1,000 records, including 145 public rows. A sampled public job detail independently confirmed the title and provided a datePosted distinct from the snapshot’s updatedAt."
+      "evidence_note": "The official page’s snapshot contained 1,000 records, including 145 public rows. A sampled public job detail independently confirmed the title and provided a datePosted distinct from the snapshot’s updatedAt.",
+      "manual_observation": {
+        "public_rows": 145,
+        "distinct_public_requisition_ids": 145,
+        "sample_posted_at": "2026-11-20T08:44:44.135Z"
+      },
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: Greenhouse board 'phonepe' answers 404 (board removed); no other public listing confirmed."
+      }
     },
     {
       "company": "Sainsbury's",
@@ -1288,7 +1841,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: no India career portal found; sainsburys.jobs lists UK technology roles only.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: no India career portal found; sainsburys.jobs lists UK technology roles only."
+      }
     },
     {
       "company": "Swiggy",
@@ -1307,7 +1868,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /v1/companies/swiggy/postings on https://api.smartrecruiters.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "skipped",
+        "failure_reason": "skipped after host was blocked: robots.txt excludes /v1/companies/NielsenIQ/postings on https://api.smartrecruiters.com"
+      }
     },
     {
       "company": "Synchrony",
@@ -1326,7 +1895,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 12,
+        "target_location_candidates": 0,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Titan",
@@ -1345,7 +1922,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "titancompany.in/careers has no machine-readable listing (Ashby 'titan' is a different company)",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "titancompany.in/careers has no machine-readable listing (Ashby 'titan' is a different company)"
+      }
     },
     {
       "company": "Uber",
@@ -1364,7 +1949,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: www.uber.com/api/loadSearchJobsResults was removed (ERR_MISSING_HANDLER); no public listing endpoint.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: www.uber.com/api/loadSearchJobsResults was removed (ERR_MISSING_HANDLER); no public listing endpoint."
+      }
     },
     {
       "company": "Zomato & Blinkit (Eternal)",
@@ -1383,7 +1976,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "Lever board 'eternal' has no roles in these cities; no other listing found",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "Lever board 'eternal' has no roles in these cities; no other listing found"
+      }
     },
     {
       "company": "Adobe",
@@ -1393,16 +1994,24 @@
       "verified_official_career_url": null,
       "ats_provider": null,
       "extraction_method": "phenom",
-      "listings_observed": 56,
+      "listings_observed": 53,
       "india_or_eligible_remote_listings": null,
-      "target_location_candidates": 56,
+      "target_location_candidates": 53,
       "relevant_jobs_extracted": 3,
       "jobs_with_descriptions": 3,
       "pagination_complete": null,
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 56,
+        "target_location_candidates": 56,
+        "relevant_jobs_extracted": 3,
+        "jobs_with_descriptions": 3,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Allstate",
@@ -1421,7 +2030,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 9,
+        "target_location_candidates": 6,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Angel One",
@@ -1440,7 +2057,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "angelone.in/careers is JS-rendered",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "angelone.in/careers is JS-rendered"
+      }
     },
     {
       "company": "ANZ",
@@ -1459,7 +2084,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.anz.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.anz.com"
+      }
     },
     {
       "company": "AstraZeneca",
@@ -1478,7 +2111,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /api/pcsx/search on https://astrazeneca.eightfold.ai",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /api/pcsx/search on https://astrazeneca.eightfold.ai"
+      }
     },
     {
       "company": "Axis Max Life",
@@ -1497,7 +2138,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "no machine-readable listing found",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "no machine-readable listing found"
+      }
     },
     {
       "company": "Bajaj Allianz (General & Life)",
@@ -1516,7 +2165,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers page 404",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers page 404"
+      }
     },
     {
       "company": "Coca-Cola",
@@ -1535,7 +2192,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 7,
+        "target_location_candidates": 6,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "CRED",
@@ -1554,7 +2219,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 10,
+        "target_location_candidates": 8,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "DBS Bank",
@@ -1573,7 +2246,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 40,
+        "target_location_candidates": 4,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Experian",
@@ -1592,7 +2273,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /v1/companies/experian/postings on https://api.smartrecruiters.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "skipped",
+        "failure_reason": "skipped after host was blocked: robots.txt excludes /v1/companies/NielsenIQ/postings on https://api.smartrecruiters.com"
+      }
     },
     {
       "company": "Google",
@@ -1611,7 +2300,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically."
+      }
     },
     {
       "company": "Groww",
@@ -1630,7 +2327,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 9,
+        "target_location_candidates": 8,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "GSK",
@@ -1640,16 +2345,24 @@
       "verified_official_career_url": null,
       "ats_provider": null,
       "extraction_method": "phenom",
-      "listings_observed": 185,
+      "listings_observed": 183,
       "india_or_eligible_remote_listings": null,
-      "target_location_candidates": 89,
+      "target_location_candidates": 85,
       "relevant_jobs_extracted": 12,
       "jobs_with_descriptions": 12,
       "pagination_complete": null,
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 188,
+        "target_location_candidates": 89,
+        "relevant_jobs_extracted": 12,
+        "jobs_with_descriptions": 12,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "H&M",
@@ -1668,7 +2381,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /v1/companies/hmgroup/postings on https://api.smartrecruiters.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "skipped",
+        "failure_reason": "skipped after host was blocked: robots.txt excludes /v1/companies/NielsenIQ/postings on https://api.smartrecruiters.com"
+      }
     },
     {
       "company": "HDFC ERGO",
@@ -1687,7 +2408,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers page 404",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers page 404"
+      }
     },
     {
       "company": "HDFC Life",
@@ -1706,7 +2435,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers page 404",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers page 404"
+      }
     },
     {
       "company": "ICICI Lombard",
@@ -1725,7 +2462,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers page 403",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers page 403"
+      }
     },
     {
       "company": "ICICI Prudential Life",
@@ -1744,7 +2489,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers page 403",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers page 403"
+      }
     },
     {
       "company": "IndiGo",
@@ -1763,7 +2516,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.goindigo.in answers 403",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.goindigo.in answers 403"
+      }
     },
     {
       "company": "Info Edge (Naukri)",
@@ -1782,7 +2543,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.infoedge.in answers 403",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.infoedge.in answers 403"
+      }
     },
     {
       "company": "L&T Finance",
@@ -1801,14 +2570,22 @@
       "validation_status": "unconfigured",
       "failure_reason": "no machine-readable listing found",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "no machine-readable listing found"
+      }
     },
     {
       "company": "MakeMyTrip",
       "configured_career_url": null,
       "configured_host": null,
       "configured_adapter": "none",
-      "verified_official_career_url": null,
+      "verified_official_career_url": "https://careers.makemytrip.com/jobs",
       "ats_provider": null,
       "extraction_method": null,
       "listings_observed": null,
@@ -1820,7 +2597,20 @@
       "validation_status": "unconfigured",
       "failure_reason": "careers.makemytrip.com is JS-rendered",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [
+        "https://careers.makemytrip.com/jobs",
+        "https://careers.makemytrip.com/bundle.js",
+        "https://careers.makemytrip.com/prod/api/jobs"
+      ],
+      "evidence_note": "The client script calls the jobs API. The API URL returned the HTML app shell instead of listing JSON.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.makemytrip.com is JS-rendered"
+      }
     },
     {
       "company": "Marks & Spencer",
@@ -1839,7 +2629,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: Oracle site fa-eqid-saasfaprod1 CX_1 answers but holds 0 India requisitions (keyword Bengaluru/India: 0); M&S India hiring site not identified. Previously counted as successful.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: Oracle site fa-eqid-saasfaprod1 CX_1 answers but holds 0 India requisitions (keyword Bengaluru/India: 0); M&S India hiring site not identified. Previously counted as successful."
+      }
     },
     {
       "company": "Meesho",
@@ -1858,7 +2656,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 63,
+        "target_location_candidates": 61,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "NatWest",
@@ -1877,7 +2683,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: rbs.wd3 site 'natwestgroup' answers 404 (wrong site name); jobs.natwestgroup.com answers a Cloudflare challenge (403) to automated reads, so the correct Workday site could not be confirmed.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: rbs.wd3 site 'natwestgroup' answers 404 (wrong site name); jobs.natwestgroup.com answers a Cloudflare challenge (403) to automated reads, so the correct Workday site could not be confirmed."
+      }
     },
     {
       "company": "Novo Nordisk",
@@ -1896,7 +2710,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "classic SuccessFactors (career2.successfactors.eu), no RSS",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "classic SuccessFactors (career2.successfactors.eu), no RSS"
+      }
     },
     {
       "company": "Optum (UnitedHealth)",
@@ -1915,7 +2737,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 218,
+        "target_location_candidates": 107,
+        "relevant_jobs_extracted": 7,
+        "jobs_with_descriptions": 7,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "PepsiCo",
@@ -1934,7 +2764,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt unavailable for https://www.pepsicojobs.com: HTTP Error 403: Forbidden",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt unavailable for https://www.pepsicojobs.com: HTTP Error 403: Forbidden"
+      }
     },
     {
       "company": "Pernod Ricard",
@@ -1953,7 +2791,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 3,
+        "target_location_candidates": 2,
+        "relevant_jobs_extracted": 0,
+        "jobs_with_descriptions": 0,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Pfizer",
@@ -1972,7 +2818,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 31,
+        "target_location_candidates": 11,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Ralph Lauren",
@@ -1991,7 +2845,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "2026-11-26: ralphlauren.wd5 site 'RalphLaurenCareers' answers HTTP 401; careers.ralphlauren.com is a separate app with no confirmed public listing.",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "2026-11-26: ralphlauren.wd5 site 'RalphLaurenCareers' answers HTTP 401; careers.ralphlauren.com is a separate app with no confirmed public listing."
+      }
     },
     {
       "company": "Razorpay",
@@ -2010,7 +2872,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 23,
+        "target_location_candidates": 18,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Reckitt",
@@ -2029,7 +2899,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.reckitt.com",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt excludes /services/rss/job/ on https://careers.reckitt.com"
+      }
     },
     {
       "company": "SBI Card",
@@ -2048,7 +2926,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "sbicard.com careers did not answer",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "sbicard.com careers did not answer"
+      }
     },
     {
       "company": "Tata Capital",
@@ -2067,7 +2953,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 889,
+        "target_location_candidates": 797,
+        "relevant_jobs_extracted": 1,
+        "jobs_with_descriptions": 1,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Tata Digital (Tata Neu)",
@@ -2086,7 +2980,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "tataneu.com/careers is JS-rendered",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "tataneu.com/careers is JS-rendered"
+      }
     },
     {
       "company": "TransUnion CIBIL",
@@ -2105,7 +3007,15 @@
       "validation_status": "ok",
       "failure_reason": null,
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": 20,
+        "target_location_candidates": 13,
+        "relevant_jobs_extracted": 2,
+        "jobs_with_descriptions": 2,
+        "validation_status": "ok",
+        "failure_reason": null
+      }
     },
     {
       "company": "Upstox",
@@ -2124,7 +3034,15 @@
       "validation_status": "unconfigured",
       "failure_reason": "upstox.com/careers is JS-rendered",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "upstox.com/careers is JS-rendered"
+      }
     },
     {
       "company": "Urban Company",
@@ -2146,7 +3064,15 @@
       "evidence_urls": [
         "https://careers.urbancompany.com/"
       ],
-      "evidence_note": "The official careers page was visible in search. The direct site request returned HTTP 403 from this environment."
+      "evidence_note": "The official careers page was visible in search. The direct site request returned HTTP 403 from this environment.",
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "unconfigured",
+        "failure_reason": "careers.urbancompany.com is JS-rendered"
+      }
     },
     {
       "company": "Wells Fargo",
@@ -2165,7 +3091,15 @@
       "validation_status": "blocked",
       "failure_reason": "blocked: robots.txt unavailable for https://wd1.myworkdaysite.com: HTTP Error 422: Unprocessable Entity",
       "last_successful_validation_at": null,
-      "evidence_urls": []
+      "evidence_urls": [],
+      "main_baseline": {
+        "listings_observed": null,
+        "target_location_candidates": null,
+        "relevant_jobs_extracted": null,
+        "jobs_with_descriptions": null,
+        "validation_status": "blocked",
+        "failure_reason": "blocked: robots.txt unavailable for https://wd1.myworkdaysite.com: HTTP Error 422: Unprocessable Entity"
+      }
     }
   ],
   "disabled_expansion_companies": [
@@ -2177,27 +3111,29 @@
     "Agoda",
     "TomTom"
   ],
-  "run_code_commit": "fa07c5e",
-  "run_policy": "Robots check per origin; redirects rejected. Four workers, 300-second start and in-flight collection budget, challenge wait budget zero.",
-  "prior_observation": {
-    "started_at": "2026-11-27T16:41:27.037611+00:00",
-    "finished_at": "2026-11-27T16:44:27.864756+00:00",
+  "run_code_commit": "ee20a6e88f152ff3a6b352c5ecbfba37b91b02eb",
+  "run_policy": "Four workers, identical seven-day date window, 300-second collection budget, zero challenge wait budget. Both runs checked robots and rejected redirects.",
+  "main_baseline": {
+    "started_at": "2026-11-27T16:53:56.913076+00:00",
+    "finished_at": "2026-11-27T16:58:28.282950+00:00",
     "collector_coverage": {
-      "ok": 28,
+      "ok": 39,
       "empty": 1,
       "partial": 0,
       "blocked": 16,
-      "skipped": 14,
+      "skipped": 3,
       "unconfigured": 52,
       "disabled": 7,
       "failed_only": 1,
       "total": 119,
       "configured": 60,
-      "successful": 28,
-      "failed": 32
+      "successful": 39,
+      "failed": 21
     },
-    "listings_observed": 5013,
-    "relevant_jobs_extracted": 156,
-    "note": "Earlier in-progress code with a 150-second start budget and default challenge waits. Descriptive comparison only."
+    "relevant_rows_observed": 174,
+    "duplicate_company_requisition_rows": 0,
+    "commit": "8957a91cee0f4c191c16dd839b3c8d8d44030696",
+    "source_listings_observed": 6195,
+    "jobs_with_descriptions": 174
   }
 }

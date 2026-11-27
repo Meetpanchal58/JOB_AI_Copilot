@@ -578,3 +578,17 @@ def test_unknown_date_is_preserved_when_detail_is_temporarily_unavailable(monkey
     assert roles[0]["postedDate"] is None
     assert roles[0]["detailPending"]
     assert collector.source_state({**status, "type": "workday"}) == "partial"
+
+
+def test_jsonld_remote_eligibility_requires_india(monkeypatch):
+    posting = {"@type": "JobPosting", "title": "Growth Analyst", "jobLocationType": "TELECOMMUTE",
+               "applicantLocationRequirements": [{"@type": "Country", "name": "US"}]}
+
+    def http(*args, **kwargs):
+        return 200, f'<script type="application/ld+json">{json.dumps(posting)}</script>'
+
+    monkeypatch.setattr(collector, "http", http)
+    url = "https://careers.example.com/job/123"
+    assert not collector.location_ok(collector.jsonld_detail(url)["location"])
+    posting["applicantLocationRequirements"].append({"@type": "Country", "name": "India"})
+    assert collector.jsonld_detail(url)["location"] == "Remote India"

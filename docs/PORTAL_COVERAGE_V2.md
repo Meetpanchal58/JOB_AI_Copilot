@@ -1,29 +1,34 @@
 # Career portal coverage V2
 
-PR #11 adds PhonePe's official job snapshot, shared JobPosting parsing, bounded collection windows, earlier detection of incomplete pagination, and a read-only audit command. Previously collected jobs remain in the GCS feed during collection errors. The feed applies explicit official detail closures only from successful sources and can reopen those jobs when later confirmed active. Listings with a temporary detail failure retain a pending flag and carry a null date when no official date is available. Refreshes use the object generations observed before collection to reject writes that would overwrite newer data. Jobs and metadata are two separate GCS objects, so a publication interrupted between uploads can leave metadata one generation behind.
+PR #11 adds PhonePe's official job snapshot, shared JobPosting parsing, bounded collection windows, earlier detection of incomplete pagination, structured India-eligible remote matching, and a read-only audit command. Previously collected jobs remain in the GCS feed during collection errors. The feed applies explicit official detail closures only from successful sources and can reopen those jobs when later confirmed active. Listings with a temporary detail failure retain a pending flag and carry a null date when no official date is available. Refreshes use the object generations observed before collection to reject writes that would overwrite newer data. Jobs and metadata are two separate GCS objects, so a publication interrupted between uploads can leave metadata one generation behind.
 
 ## Live observations on 27 November 2026
 
 The [machine-readable report](portal_validation.json) contains one row per enabled company. Seven disabled expansion companies are listed separately. Null indicates that the value could not be established. The listing counts reflect each adapter's query scope and the elapsed time of the run. For example, Workday stops when it reaches older listings, and some other adapters return global results. Target-location counts use the existing dashboard city and remote criteria.
 
-| Observation | Earlier audit | Candidate audit |
+| Observation | Main | Candidate |
 | --- | ---: | ---: |
 | Enabled registry entries | 112 | 112 |
-| Sources that returned listings without collector errors | 28 | 38 |
+| Sources that returned listings without collector errors | 39 | 38 |
 | Empty sources | 1 | 1 |
 | Partial sources | 0 | 2 |
 | Blocked sources | 16 | 19 |
 | Failed sources | 1 | 1 |
-| Skipped sources | 14 | 0 |
+| Skipped sources | 3 | 0 |
 | Unconfigured sources | 52 | 51 |
-| Source listings observed | 5,013 | 6,337 |
-| Relevant listings emitted | 156 | 175 |
-| Emitted listings with description text | 156 | 175 |
+| Source listings observed | 6,195 | 6,333 |
+| Relevant listings emitted | 174 | 176 |
+| Emitted listings with description text | 174 | 175 |
+| Repeated company and requisition pairs in emitted rows | 0 | 0 |
 
-Both audits ran from the same environment with four workers and a seven-day window. The first ran on in-progress code with a 150-second budget for starting companies and the default challenge wait budget. The candidate ran the collector at `fa07c5e` with a 300-second budget and challenge waits disabled. The figures describe both runs. A controlled comparison against `main` under identical execution budgets remains pending.
+The `main` baseline (`8957a91`) and candidate (`ee20a6e`) ran consecutively from the same environment with four workers, the same seven-day date window, a 300-second budget, zero challenge waits, and the same robots checks. Main finished in 271.4 seconds and the candidate in 271.8 seconds. The candidate obtained one additional PhonePe role and retained one Hindustan Unilever role with a pending description. Hindustan Unilever moved from `ok` to `partial` because the collector now reports the missing detail record. Three employers sharing SmartRecruiters were skipped on main after the first path restriction. The candidate checked and reported each path independently.
+
+The observed success count was 38 of 61 configured sources. Even counting the empty result, the current evidence falls short of 95% accessible-source coverage. This ratio uses configured sources as its denominator because access and extraction completeness have yet to be verified independently for all companies. Live portal changes can affect successive measurements.
 
 - **PhonePe.** The official openings page loads the snapshot from PhonePe's domain. The run extracted 145 public listings, including 119 target-location candidates and one seven-day role with description text. A sampled detail page confirmed the SmartRecruiters tenant and exposed the original posting date. The snapshot returned 1,000 rows including nonpublic records, so the public result is reported as partial pending evidence of completeness. [Openings](https://www.phonepe.com/careers/job-openings/) · [Public snapshot](https://www.phonepe.com/apollo/job-postings/latest.json) · [Sample detail](https://jobs.smartrecruiters.com/PHONEPELIMITED/1000000000006240-lead-analyst-credit-risk-management)
 - **HDFC Bank, Axis Bank, Nykaa, Flipkart, and Urban Company.** The report records official career pages. HDFC Bank links to its RippleHire tenant. Flipkart's robots URL redirected to the home page during inspection. These sources still need a verified, permitted listing method and completeness checks. [HDFC Bank](https://www.hdfc.bank.in/careers) · [Axis Bank](https://www.axis.bank.in/careers) · [Nykaa](https://careers.nykaa.com/) · [Flipkart](https://www.flipkartcareers.com/jobslist) · [Urban Company](https://careers.urbancompany.com/)
+- **UBS.** The official BrassRing professional portal embedded 50 records out of 604 reported. Eighteen were in India and included descriptions. Four passed the title filter. One official detail page confirmed the listing title. Posting dates and later pages remain unverified. [Official job search](https://www.ubs.com/global/en/careers/search-jobs.html)
+- **Other priority checks.** The HSBC India list path is excluded by its portal robots file. MakeMyTrip's jobs API URL returned the app shell. Jio's general search uses an ASP.NET postback. Goldman Sachs links to a client-rendered Higher results page. The report records the source evidence for each. [HSBC](https://www.hsbc.com/careers/find-a-job) · [MakeMyTrip](https://careers.makemytrip.com/jobs) · [Jio](https://careers.jio.com/) · [Goldman Sachs](https://higher.gs.com/results?&page=1&sort=RELEVANCE)
 - **Candidate errors.** Deutsche Bank's Workday listing endpoint returned HTTP 400. Hindustan Unilever returned a detail page without JobPosting structured data. The report records blocked paths for shared SmartRecruiters and Eightfold hosts and older SuccessFactors paths. Those integrations need permitted alternatives. Robots and redirect enforcement also requires a staging comparison with the existing production run.
 
 ## Reproduce the audit
@@ -41,4 +46,4 @@ The browser probe is for discovery. Chromium passed a local Playwright fixture c
 
 **Keep PR #11 in draft.** Current results cover the registry inventory and a live attempt for configured sources. The 112 independent portal audits, 95% accessible-source coverage and sampled recall, published duplicate and official-link targets, hourly freshness, and non-regression against production remain open. The collector uses its existing persistent feed and retains missing jobs. Absence-based expiration from complete source scans, recurring rediscovery, and browser extraction in the production image still need implementation or validation.
 
-The production metadata object returned HTTP 403 from this environment, which has no configured GCP identity. Validate the Cloud Run job, scheduler, dashboard, feed generations, and authorized semantic JD review in isolation before requesting approval. See [Cloud Run staging and rollback](CLOUD_RUN.md#staging-and-rollback-for-collector-changes).
+The collector image passed an offline entry-point smoke test. The local build used the managed proxy CA as a temporary BuildKit secret. The production metadata object returned HTTP 403 from this environment, which has no configured GCP identity. Validate the Cloud Run job, scheduler, dashboard, feed generations, and authorized semantic JD review in isolation before requesting approval. See [Cloud Run staging and rollback](CLOUD_RUN.md#staging-and-rollback-for-collector-changes).

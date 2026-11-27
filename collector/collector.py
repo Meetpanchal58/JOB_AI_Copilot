@@ -943,7 +943,19 @@ def jsonld_detail(url):
     for loc in locations:
         address = loc.get("address", {}) if isinstance(loc, dict) else {}
         if isinstance(address, dict):
-            parts.append(", ".join(str(address[k]) for k in ("addressLocality", "addressRegion", "addressCountry") if isinstance(address.get(k), str)))
+            country = address.get("addressCountry")
+            if isinstance(country, dict):
+                country = country.get("name")
+            fields = [address.get("addressLocality"), address.get("addressRegion"), country]
+            parts.append(", ".join(value for value in fields if isinstance(value, str) and value))
+    requirements = jp.get("applicantLocationRequirements") or []
+    if not isinstance(requirements, list):
+        requirements = [requirements]
+    if str(jp.get("jobLocationType", "")).upper() == "TELECOMMUTE" and any(
+        isinstance(requirement, dict) and str(requirement.get("name", "")).strip().casefold() in {"india", "in"}
+        for requirement in requirements
+    ):
+        parts.append("Remote India")
     return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")), "descriptionText": strip_html(jp.get("description", "")),
             "open": bool(jp) and not (expired and expired < today()), "closingDate": expired}
 
@@ -1047,7 +1059,7 @@ def collect_company(c, cutoff, status, roles):
     for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
         remaining()
         status["listed"] += 1
-        if not location_ok(stub["location"]) and not (c.get("detail_location") and stub["location"]):
+        if not location_ok(stub["location"]) and not c.get("detail_location"):
             continue
         status["in_cities"] += 1
         if not title_ok(stub["title"]) or (stub["postedDate"] and stub["postedDate"] < cutoff):
