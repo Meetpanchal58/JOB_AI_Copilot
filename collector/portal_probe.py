@@ -3,7 +3,10 @@ import argparse
 import json
 import re
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.robotparser import RobotFileParser
 
 CONFIG = Path(__file__).with_name("ats_config.json")
 
@@ -35,25 +38,69 @@ def extract_postings(blocks):
             continue
     return result
 
+PROBE_AGENT = "job-feed-collector/1.0 (personal job search)"
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def read_robots(origin):
+    robots = RobotFileParser()
+    request = Request(f"{origin}/robots.txt", headers={"User-Agent": PROBE_AGENT})
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=15) as response:
+            robots.parse(response.read(512_000).decode("utf-8", errors="replace").splitlines())
+    except HTTPError as error:
+        with error:
+            if error.code not in (404, 410):
+                raise
+        robots.parse([])
+    return robots
+
+
 def probe(url, endpoint=None):
-    # Only operator-reviewed HTTPS URLs; no automated challenge solving.
     from playwright.sync_api import sync_playwright
-    from urllib.robotparser import RobotFileParser
-    from urllib.request import urlopen
+
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
         raise ValueError("Expected reviewed HTTPS career URL")
-    robots = RobotFileParser()
-    with urlopen(f"https://{parts.netloc}/robots.txt", timeout=15) as response:
-        robots.parse(response.read().decode("utf-8", errors="replace").splitlines())
-    if not robots.can_fetch("*", url):
+    origin = f"https://{parts.netloc}"
+    robots = read_robots(origin)
+    if not robots.can_fetch(PROBE_AGENT, url):
         return {"state": "restricted"}
+    redirect = None
+
+    def route_request(route):
+        nonlocal redirect
+        target = urlsplit(route.request.url)
+        if (target.scheme, target.netloc) != (parts.scheme, parts.netloc):
+            route.abort()
+            return
+        if not robots.can_fetch(PROBE_AGENT, route.request.url):
+            route.abort()
+            return
+        response = route.fetch(max_redirects=0, timeout=15000)
+        if 300 <= response.status < 400 and response.headers.get("location"):
+            if route.request.is_navigation_request():
+                redirect = response.headers["location"]
+            route.abort()
+            return
+        route.fulfill(response=response)
+
     with sync_playwright() as pw:
         browser = pw.chromium.connect_over_cdp(endpoint, timeout=15000) if endpoint else pw.chromium.launch()
         try:
-            context = browser.new_context()
+            context = browser.new_context(user_agent=PROBE_AGENT, service_workers="block")
+            context.route("**/*", route_request)
             page = context.new_page()
-            response = page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            try:
+                response = page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            except Exception:
+                if redirect is not None:
+                    return {"state": "redirect_review", "url": redirect}
+                raise
             if not response or response.status >= 400:
                 return {"state": "blocked" if response and response.status in (403, 429) else "failed"}
             if urlsplit(page.url).hostname != parts.hostname:

@@ -771,8 +771,10 @@
       "decision": "Keep",
       "cities": "Bengaluru",
       "career_url": "https://www.phonepe.com/careers/job-openings/",
-      "type": "none",
-      "reason": "2026-11-26: Greenhouse board 'phonepe' answers 404 (board removed); no other public listing confirmed.",
+      "type": "phonepe",
+      "host": "www.phonepe.com",
+      "feed_url": "https://www.phonepe.com/apollo/job-postings/latest.json",
+      "note": "2026-11-27: official careers page loads the public snapshot. Public links lead to the PHONEPELIMITED SmartRecruiters tenant. Snapshot completeness is unverified at 1,000 rows.",
       "verified": false
     },
     {

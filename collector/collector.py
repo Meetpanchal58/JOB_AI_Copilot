@@ -33,7 +33,13 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import ContextVar
 from functools import cache
+
+try:
+    from .portal_probe import NoRedirect, extract_postings, read_robots
+except ImportError:  # Direct script invocation
+    from portal_probe import NoRedirect, extract_postings, read_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "ats_config.json")
@@ -85,6 +91,33 @@ class Blocked(Exception):
     """The system answered with a challenge or rate limit. We stop, never work around it."""
 
 
+class PortalRestricted(Blocked):
+    """A request falls outside the permitted portal paths."""
+
+
+class CollectionDeadline(Exception):
+    """A company or refresh exceeded its configured time budget."""
+
+
+_company_deadline = ContextVar("company_deadline", default=None)
+
+
+def remaining():
+    deadline = _company_deadline.get()
+    if deadline is None:
+        return float("inf")
+    seconds = deadline - time.monotonic()
+    if seconds <= 0:
+        raise CollectionDeadline("collection time budget reached")
+    return seconds
+
+
+def pause(seconds):
+    if seconds >= remaining():
+        raise CollectionDeadline("collection time budget would be exceeded by the next wait")
+    time.sleep(seconds)
+
+
 # ---------------------------------------------------------------- helpers
 def rate_group(host):
     host = (host or "").lower().rstrip(".")
@@ -104,7 +137,7 @@ def throttle(host):
         start = max(now, _rate_next.get(group, 0.0))
         _rate_next[group] = start + interval
     if start > now:
-        time.sleep(start - now)
+        pause(start - now)
 
 
 def _spend_challenge_wait(host, wait):
@@ -121,12 +154,12 @@ def _spend_challenge_wait(host, wait):
 def _retry_after(headers):
     value = (headers or {}).get("Retry-After", "")
     try:
-        return min(float(value), MAX_RETRY_AFTER) if value else None
+        return max(0.0, min(float(value), MAX_RETRY_AFTER)) if value else None
     except ValueError:
         return None
 
 
-def http(url, body=None, accept="application/json", headers=None, timeout=40, retry_statuses=()):
+def http(url, body=None, accept="application/json", headers=None, timeout=40, retry_statuses=(), opener=None):
     """GET (or POST JSON) and return (status, text).
 
     Retries transient failures with backoff and waits out rate limits a bounded number of times.
@@ -138,12 +171,13 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40, re
     h.update(headers or {})
     data = json.dumps(body).encode() if body is not None else None
     host = urllib.parse.urlparse(url).netloc
+    open_request = opener.open if opener else urllib.request.urlopen
     transient, challenged = 0, 0
     while True:
         throttle(host)
         req = urllib.request.Request(url, data=data, headers=h)
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with open_request(req, timeout=min(timeout, remaining())) as r:
                 return r.status, r.read().decode("utf-8", "ignore")
         except urllib.error.HTTPError as e:
             with e:
@@ -156,18 +190,18 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40, re
                         challenged += 1
                         log(f"{host}: HTTP {e.code}{' challenge' if challenge else ''}; waiting {wait:.0f}s "
                             f"(attempt {challenged}/{len(CHALLENGE_BACKOFF)})")
-                        time.sleep(wait)
+                        pause(wait)
                         continue
                     kind = "challenge" if challenge else "rate limit"
                     raise Blocked(f"HTTP {e.code} ({kind}) from {host} after {challenged} retries") from e
                 if (e.code in RETRY_STATUSES or e.code in retry_statuses) and transient < len(RETRY_BACKOFF):
-                    time.sleep(RETRY_BACKOFF[transient])
+                    pause(RETRY_BACKOFF[transient])
                     transient += 1
                     continue
                 return e.code, e.read().decode("utf-8", "ignore")
         except (urllib.error.URLError, TimeoutError, ConnectionError):
             if transient < len(RETRY_BACKOFF):
-                time.sleep(RETRY_BACKOFF[transient])
+                pause(RETRY_BACKOFF[transient])
                 transient += 1
                 continue
             raise
@@ -221,15 +255,9 @@ def closing_from_description(text):
 
 def jsonld_posting(page):
     """Pull the schema.org JobPosting block out of an HTML page, if present."""
-    for block in re.findall(r'(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page):
-        try:
-            data = json.loads(block.strip())
-        except ValueError:
-            continue
-        for item in data if isinstance(data, list) else [data]:
-            if isinstance(item, dict) and item.get("@type") == "JobPosting":
-                return item
-    return None
+    blocks = re.findall(r'(?is)<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page)
+    return next(iter(extract_postings(blocks)), None)
+
 
 
 TECH_ENGINEERING = re.compile(r"\b(?:data|analytics|machine learning|ml|ai|gen\s*ai|generative ai|llm|business intelligence|mlops|etl)\s+(?:\w+\s+){0,2}(?:engineer\w*|developer\w*)\b|\b(?:engineer|developer)\w*\s*[-,:/]\s*(?:data|analytics|machine learning|ml|ai|genai|llm)\b", re.I)
@@ -304,7 +332,7 @@ def workday(c):
                 # name, then the city facet. Set "country_facet" or "location_facet" in the config to
                 # skip this probing.
                 for alt in ("Location_Country", None):
-                    time.sleep(PAUSE)
+                    pause(PAUSE)
                     if alt:
                         body["appliedFacets"] = facets = {alt: [WORKDAY_INDIA]}
                     else:
@@ -336,8 +364,8 @@ def workday(c):
             # Newest-first listing: once a page ends past the window, later pages are older still.
             if not term and cutoff and hints and hints[-1] and hints[-1] < cutoff:
                 break
-            time.sleep(PAUSE)
-        time.sleep(PAUSE)
+            pause(PAUSE)
+        pause(PAUSE)
 
 
 def workday_location_ids(base, parameter):
@@ -351,7 +379,7 @@ def workday_location_ids(base, parameter):
                 stack.append(v)
             elif f.get("facetParameter") == parameter and location_ok(v.get("descriptor", "")) and v.get("id"):
                 ids.append(v["id"])
-    time.sleep(PAUSE)
+    pause(PAUSE)
     return ids
 
 
@@ -406,7 +434,7 @@ def oracle(c):
                           f"facetsList=LOCATIONS,limit=1")
         loc_ids += [f["Id"] for f in facets["items"][0].get("locationsFacet", [])
                     if location_ok(f.get("Name", "")) and f["Id"] not in loc_ids]
-        time.sleep(PAUSE)
+        pause(PAUSE)
     for loc_id in loc_ids:
         offset = 0
         while True:
@@ -425,7 +453,7 @@ def oracle(c):
             offset += len(reqs)
             if not reqs or offset >= item.get("TotalJobsCount", 0):
                 break
-            time.sleep(PAUSE)
+            pause(PAUSE)
 
 
 def oracle_detail(api, site, rid):
@@ -465,8 +493,8 @@ def eightfold(c):
             start += 10
             if len(positions) < 10:
                 break
-            time.sleep(PAUSE)
-        time.sleep(PAUSE)
+            pause(PAUSE)
+        pause(PAUSE)
 
 
 def eightfold_detail(host, domain, pid):
@@ -481,26 +509,36 @@ def eightfold_detail(host, domain, pid):
 def smartrecruiters(c):
     slug = c["slug"]
     offset = 0
+    seen = set()
     while True:
         d = get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?country=in&limit=100&offset={offset}")
-        for p in d.get("content", []):
+        page = d["content"]
+        total = d["totalFound"]
+        if not page and offset < total:
+            raise RuntimeError(f"pagination ended at {offset} of {total} postings")
+        for p in page:
             loc = p.get("location") or {}
             pid = p["id"]
+            if pid in seen:
+                raise RuntimeError(f"pagination repeated posting {pid}")
+            seen.add(pid)
             yield {"title": p.get("name", ""),
                    "location": ("Remote India" if loc.get("remote") is True and str(loc.get("country", "")).lower() in {"in", "india"} else loc.get("fullLocation") or f"{loc.get('city', '')}, {loc.get('region', '')}"),
                    "reqId": p.get("refNumber") or pid, "postedDate": to_date(p.get("releasedDate")),
                    "applyLink": f"https://jobs.smartrecruiters.com/{slug}/{pid}",
                    "detail": lambda pid=pid: smartrecruiters_detail(slug, pid)}
-        offset += 100
-        if offset >= d.get("totalFound", 0):
+        offset += len(page)
+        if offset >= total:
             break
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def smartrecruiters_detail(slug, pid):
     status, text = http(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{pid}")
-    if status != 200:
+    if status in (404, 410):
         return {"open": False, "descriptionText": "", "postedDate": None}
+    if status != 200:
+        raise RuntimeError(f"HTTP {status}")
     d = json.loads(text)
     secs = (d.get("jobAd") or {}).get("sections", {})
     body = "\n".join(strip_html(s.get("text")) for s in secs.values() if isinstance(s, dict))
@@ -551,7 +589,7 @@ def amazon(c):
                    "reqId": j["id_icims"], "postedDate": posted,
                    "applyLink": "https://www.amazon.jobs" + j.get("job_path", ""),
                    "detail": lambda text=text, posted=posted: {"postedDate": posted, "descriptionText": text, "open": True}}
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def sf_rss(c):
@@ -582,7 +620,7 @@ def sf_rss(c):
             yield {"title": title, "location": loc, "reqId": rid.group(1) if rid else link,
                    "postedDate": posted, "applyLink": link,
                    "detail": (lambda link=link: jsonld_detail(link)) if c.get("detail_location") else (lambda desc=desc, posted=posted: {"postedDate": posted, "descriptionText": desc, "open": True})}
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 RADANCY_LINK = re.compile(r'<a\b[^>]*\bhref="(/(?:[a-z]{2}(?:-[a-z]{2})?/)?job/[^"#?]+)"[^>]*>', re.I)
@@ -626,7 +664,7 @@ def radancy(c):
             full = f"https://{host}{link}"
             yield {"title": title, "location": loc, "reqId": link.rstrip("/").rsplit("/", 1)[-1],
                    "postedDate": None, "applyLink": full, "detail": lambda full=full: jsonld_detail(full)}
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def phenom(c):
@@ -670,7 +708,7 @@ def phenom(c):
         offset += len(jobs)
         if not jobs or offset >= (d.get("totalHits") or 0):
             break
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def phenom_detail(url):
@@ -727,8 +765,8 @@ def avature(c):
             if not articles or not new:
                 break
             offset += len(articles)
-            time.sleep(PAUSE)
-        time.sleep(PAUSE)
+            pause(PAUSE)
+        pause(PAUSE)
 
 
 def jibe(c):
@@ -757,7 +795,7 @@ def jibe(c):
         dates = [to_date(j.get("posted_date")) for j in jobs]
         if not jobs or page * 100 >= (d.get("totalCount") or 0) or (cutoff and dates[-1] and dates[-1] < cutoff):
             break
-        time.sleep(max(PAUSE, 5.0))
+        pause(max(PAUSE, 5.0))
 
 
 def paradox(c):
@@ -779,7 +817,7 @@ def paradox(c):
             full = f"https://{host}/{j['originalURL']}"
             yield {"title": j.get("title", ""), "location": loc, "reqId": j.get("requisitionID") or j["uniqueID"],
                    "postedDate": None, "applyLink": full, "detail": lambda full=full: jsonld_detail(full)}
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def icims(c):
@@ -809,7 +847,7 @@ def icims(c):
                    "reqId": m.group(2), "postedDate": None, "applyLink": link,
                    "detail": lambda link=link: jsonld_detail(link + "?in_iframe=1")}
         new_any = bool(new)
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def bofa(c):
@@ -835,9 +873,13 @@ def bofa(c):
 
 def jsonld_detail(url):
     status, page = http(url, accept="text/html")
-    if status != 200:
+    if status in (404, 410):
         return {"open": False, "descriptionText": "", "postedDate": None}
-    jp = jsonld_posting(page) or {}
+    if status != 200:
+        raise RuntimeError(f"HTTP {status}")
+    jp = jsonld_posting(page)
+    if jp is None:
+        raise ValueError("job detail page has no JobPosting structured data")
     expired = to_date(jp.get("validThrough"))
     locations = jp.get("jobLocation") or []
     locations = locations if isinstance(locations, list) else [locations]
@@ -850,9 +892,59 @@ def jsonld_detail(url):
             "open": bool(jp) and not (expired and expired < today()), "closingDate": expired}
 
 
+def phonepe(c):
+    """Read the public snapshot linked by PhonePe's careers page."""
+    feed = c["feed_url"]
+    detail_host = "jobs.smartrecruiters.com"
+    opener = urllib.request.build_opener(NoRedirect())
+    robots = {}
+
+    def request(url, accept):
+        origin = f"https://{urllib.parse.urlsplit(url).netloc}"
+        if origin not in robots:
+            try:
+                robots[origin] = read_robots(origin)
+            except OSError as error:
+                raise PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
+        if not robots[origin].can_fetch(UA, url):
+            raise PortalRestricted(f"robots.txt excludes {url}")
+        return http(url, accept=accept, opener=opener)
+
+    def detail(url):
+        status, page = request(url, "text/html")
+        if status in (404, 410):
+            return {"open": False}
+        if status != 200:
+            raise RuntimeError(f"HTTP {status}")
+        date = re.search(r'<meta itemprop="datePosted" content="([^"]+)"', page)
+        sections = re.findall(r'<section class="job-section"[^>]*>(.*?)</section>', page, re.S)
+        if not date or not sections:
+            raise ValueError("PhonePe job detail has no posting date or description sections")
+        return {"postedDate": to_date(date[1]), "descriptionText": strip_html("\n".join(sections))}
+
+    status, payload = request(feed, "application/json")
+    if status != 200:
+        raise RuntimeError(f"HTTP {status} from PhonePe's job feed")
+    snapshot = json.loads(payload)
+    rows = snapshot["results"]
+    for row in rows:
+        if row["status"] != "PUBLIC":
+            continue
+        url = row["applyUrl"] or ""
+        parts = urllib.parse.urlsplit(url)
+        match = re.fullmatch(r"/PHONEPELIMITED/(\d+)(?:-[^/]*)?/?", parts.path)
+        if parts.scheme != "https" or parts.netloc != detail_host or not match:
+            raise ValueError("Public PhonePe listing has an unrecognized application URL")
+        yield {"title": row["title"], "location": row["location"], "reqId": match[1],
+               "postedDate": None, "applyLink": url, "detail": lambda url=url: detail(url)}
+    if len(rows) != snapshot["totalCount"] or len(rows) == 1000:
+        raise RuntimeError("PhonePe snapshot length is inconsistent or at the observed 1,000-row limit")
+
+
 ADAPTERS = {"workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
-            "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe}
+            "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
+            "phonepe": phonepe}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",
@@ -868,15 +960,16 @@ SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.leve
 #   unconfigured no machine-readable source configured (type "none")
 #   disabled     configured but not activated ("enabled": false), e.g. a screened candidate awaiting approval
 STATES = ("ok", "empty", "partial", "blocked", "failed", "skipped", "unconfigured", "disabled")
+COMPANY_DEADLINE = float(os.getenv("COLLECT_COMPANY_DEADLINE_SECONDS", "180"))
 DEADLINE = float(os.getenv("COLLECT_DEADLINE_SECONDS", "2100"))  # stop starting new companies after this
 
 
 def source_state(st):
     """Derive a source's state from its counters and error, without trusting `error is None` alone."""
-    if st["type"] == "none":
-        return "unconfigured"
     if st.get("disabled"):
         return "disabled"
+    if st["type"] == "none":
+        return "unconfigured"
     error = st.get("error")
     if error and error.startswith("skipped"):
         return "skipped"
@@ -905,6 +998,7 @@ def coverage(statuses):
 def collect_company(c, cutoff, status, roles):
     detail_blocked = None
     for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
+        remaining()
         status["listed"] += 1
         if not location_ok(stub["location"]) and not (c.get("detail_location") and stub["location"]):
             continue
@@ -918,19 +1012,16 @@ def collect_company(c, cutoff, status, roles):
                 raise detail_blocked
             det = stub["detail"]()
         except Blocked as e:
-            # The listing was read but the detail record is behind a challenge. Keep the role from the
-            # official listing (title, location, apply link, "Posted N days ago" date) without its
-            # description rather than losing it; a later run fills the description in.
-            if not stub.get("postedHint"):
-                raise
             detail_blocked = e
             status["detail_blocked"] = status.get("detail_blocked", 0) + 1
-            det = {"postedDate": stub["postedHint"], "descriptionText": "", "open": True, "detailPending": True}
-        except Exception as e:  # one bad detail page should not stop the company
+            det = {"detailPending": True}
+        except CollectionDeadline:
+            raise
+        except Exception as e:  # One failed detail must not discard a listing with a known date.
             status["detail_errors"] = status.get("detail_errors", 0) + 1
             log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
-            continue
-        posted = det.get("postedDate") or stub["postedDate"]
+            det = {"detailPending": True}
+        posted = det.get("postedDate") or stub["postedDate"] or stub.get("postedHint")
         if not det.get("open", True) or not posted or posted < cutoff:
             continue
         location = det.get("location") or stub["location"]
@@ -944,8 +1035,8 @@ def collect_company(c, cutoff, status, roles):
                       "location": location, "city": city_of(location), "postedDate": posted, "closingDate": closing,
                       "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"],
-                      **({"detailPending": True} if det.get("detailPending") else {})})
-        time.sleep(PAUSE / 2)
+                      **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
+        pause(PAUSE / 2)
 
 
 def prioritise(companies, previous):
@@ -972,7 +1063,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         if only and name.lower() != only.lower():
             continue
         status[name] = {"type": kind, "listed": 0, "in_cities": 0, "kept": 0, "error": None}
-        if kind in ADAPTERS and c.get("enabled", True) is False and not only:
+        if c.get("enabled", True) is False and not only:
             status[name]["disabled"] = True
             status[name]["error"] = c.get("reason") or "configured but not enabled"
         elif kind in ADAPTERS:
@@ -1002,7 +1093,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                 st["error"] = f"skipped: run time budget of {limit:.0f}s reached"
             else:
                 if index:
-                    time.sleep(PAUSE)
+                    pause(PAUSE)
+                expires = min(company_started + COMPANY_DEADLINE, started + limit if limit else float("inf"))
+                deadline_token = _company_deadline.set(expires)
                 try:
                     collect_company(c, cutoff, st, roles[name])
                     if st.get("detail_errors"):
@@ -1010,12 +1103,16 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                     elif st.get("detail_blocked"):
                         st["error"] = (f"{st['detail_blocked']} roles kept from the listing without a description "
                                        "(detail page blocked by a challenge)")
+                except PortalRestricted as e:
+                    st["error"] = f"blocked: {e}"
                 except Blocked as e:
                     # A challenge on one Workday tenant says nothing about the next tenant's site, so only
                     # companies sharing the exact same host are skipped.
                     blocked[host_of(c)] = st["error"] = f"blocked: {e}"
                 except Exception as e:
                     st["error"] = f"{type(e).__name__}: {e}"
+                finally:
+                    _company_deadline.reset(deadline_token)
             st["state"] = source_state(st)
             st["seconds"] = round(time.monotonic() - company_started, 1)
             log(f"{name} ({st['seconds']:.1f}s): {st}")
@@ -1096,7 +1193,7 @@ def check(path):
             print(json.dumps({"id": it["id"], "applyLink": it["applyLink"], "reason": reason}), flush=True)
         else:
             log(f"{it['id']}: {'live' if alive else 'unknown (' + reason + ')'}")
-        time.sleep(PAUSE)
+        pause(PAUSE)
 
 
 def main(argv):

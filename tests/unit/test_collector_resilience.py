@@ -485,3 +485,62 @@ def test_jibe_reads_listing_with_descriptions_and_stops_at_window(monkeypatch):
     assert stubs[0]["applyLink"] == "https://careers.example.com/jobs/1"
     det = stubs[0]["detail"]()
     assert det["postedDate"] == today.isoformat() and "Build dashboards" in det["descriptionText"] and "SQL" in det["descriptionText"]
+
+
+def test_transient_detail_preserves_dated_listing(monkeypatch):
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    def detail():
+        raise TimeoutError("detail timed out")
+    def adapter(company):
+        yield {"title": "Pricing Analyst", "location": "Mumbai, India", "reqId": "priced",
+               "postedDate": "2026-11-26", "applyLink": "https://example.com/job/priced", "detail": detail}
+    monkeypatch.setitem(collector.ADAPTERS, "lever", adapter)
+    status = {"listed": 0, "in_cities": 0, "kept": 0}
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "lever"}, "2026-11-20", status, roles)
+    assert status["detail_errors"] == 1
+    assert len(roles) == 1 and roles[0]["detailPending"]
+
+
+def test_smartrecruiters_empty_page_before_total_is_incomplete(monkeypatch):
+    monkeypatch.setattr(collector, "get_json", lambda url: {"content": [], "totalFound": 1})
+    with pytest.raises(RuntimeError, match="pagination ended"):
+        list(collector.smartrecruiters({"slug": "acme"}))
+
+
+def test_phonepe_uses_public_rows_and_official_posting_date(monkeypatch):
+    class Allow:
+        def can_fetch(self, agent, url):
+            return True
+
+    snapshot = {
+        "totalCount": 2,
+        "results": [
+            {"status": "PRIVATE", "applyUrl": None},
+            {"status": "PUBLIC", "title": "Business Analyst", "location": "Bengaluru",
+             "applyUrl": "https://jobs.smartrecruiters.com/PHONEPELIMITED/10001-business-analyst",
+             "updatedAt": "/Date(1794441600000)/"},
+        ],
+    }
+    page = '<meta itemprop="datePosted" content="2026-11-25T10:00:00Z">'
+    page += '<section class="job-section" id="st-jobDescription"><p>Analyze pricing.</p></section>'
+    monkeypatch.setattr(collector, "read_robots", lambda origin: Allow())
+    monkeypatch.setattr(collector, "http", lambda url, **kw: (
+        200, json.dumps(snapshot) if url.endswith(".json") else page
+    ))
+    [job] = collector.phonepe({"feed_url": "https://www.phonepe.com/jobs.json"})
+    assert job["reqId"] == "10001"
+    assert job["postedDate"] is None
+    assert job["detail"]() == {"postedDate": "2026-11-25", "descriptionText": "Analyze pricing."}
+
+
+def test_company_deadline_stops_retry_wait(monkeypatch):
+    token = collector._company_deadline.set(collector.time.monotonic() + 1)
+    try:
+        def fail_sleep(seconds):
+            pytest.fail("sleep would exceed the company deadline")
+        monkeypatch.setattr(collector.time, "sleep", fail_sleep)
+        with pytest.raises(collector.CollectionDeadline):
+            collector.pause(2)
+    finally:
+        collector._company_deadline.reset(token)
