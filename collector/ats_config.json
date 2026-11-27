@@ -1,5 +1,5 @@
 {
-  "_note": "Official hiring-system endpoints per company. type: workday | oracle | eightfold | smartrecruiters | lever | greenhouse | amazon | sf_rss | radancy | paradox | icims | bofa | phenom | avature | none. verified:true means the adapter returned listings in a live run on the date in docs/COLLECTOR_STATUS.md; it is never set from configuration alone. enabled:false = screened candidate, configured but not collected until approved. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
+  "_note": "Official hiring-system endpoints per company. type: workday | oracle | eightfold | smartrecruiters | lever | greenhouse | amazon | sf_rss | radancy | paradox | icims | bofa | phenom | avature | jibe | none. verified:true means the adapter returned listings in a live run on the date in docs/COLLECTOR_STATUS.md; it is never set from configuration alone. enabled:false = screened candidate, configured but not collected until approved. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
   "companies": [
     {
       "name": "JPMorganChase",
@@ -25,7 +25,8 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Gurugram, Mumbai",
-      "last_live_check": "2026-11-26: partial"
+      "last_live_check": "2026-11-26: partial",
+      "location_facet": "locations"
     },
     {
       "name": "MSCI",
@@ -42,16 +43,15 @@
     {
       "name": "S&P Global",
       "target": true,
-      "type": "workday",
-      "host": "spgi.wd5.myworkdayjobs.com",
-      "tenant": "spgi",
-      "site": "SPGI_Careers",
-      "verified": false,
-      "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
+      "type": "jibe",
+      "verified": true,
+      "note": "2026-11-27: official jibe career site careers.spglobal.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
       "score": 8,
       "decision": "Keep",
       "cities": "Gurugram, Mumbai",
-      "last_live_check": "2026-11-26: partial"
+      "last_live_check": "2026-11-27: ok",
+      "host": "careers.spglobal.com",
+      "workday_tenant": "spgi.wd5.myworkdayjobs.com/spgi/SPGI_Careers"
     },
     {
       "name": "Morgan Stanley",
@@ -198,7 +198,8 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai",
-      "last_live_check": "2026-11-26: partial"
+      "last_live_check": "2026-11-26: partial",
+      "location_facet": "locations"
     },
     {
       "name": "Amazon",
@@ -422,12 +423,15 @@
     {
       "name": "Kotak Mahindra Bank (incl. Kotak Securities)",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "kotak.com careers URL 404; system not identified",
+      "type": "oracle",
+      "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "hcbt.fa.em2.oraclecloud.com",
+      "site": "CX",
+      "last_live_check": "2026-11-27: ok",
+      "note": "2026-11-27: kotak.com careers links to Oracle Recruiting Cloud hcbt.fa.em2.oraclecloud.com site CX (no robots.txt). Live run: 716 India listings, 0 analytics roles in the 7-day window (mostly branch banking)."
     },
     {
       "name": "Axis Bank",
@@ -684,7 +688,8 @@
       "note": "JSON 200 on 24 Nov 2026",
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "location_facet": "locations"
     },
     {
       "name": "Flipkart",
@@ -795,15 +800,14 @@
       "name": "Synchrony",
       "target": false,
       "cities": "Bengaluru",
-      "type": "workday",
-      "host": "synchronyfinancial.wd5.myworkdayjobs.com",
-      "tenant": "synchronyfinancial",
-      "site": "careers",
-      "verified": false,
-      "note": "429 challenge; site name unconfirmed",
+      "type": "radancy",
+      "verified": true,
+      "note": "2026-11-27: official radancy career site www.synchronycareers.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-27: ok",
+      "host": "www.synchronycareers.com",
+      "workday_tenant": "synchronyfinancial.wd5.myworkdayjobs.com/synchronyfinancial/careers"
     },
     {
       "name": "Titan",
@@ -1150,15 +1154,14 @@
       "name": "PepsiCo",
       "target": false,
       "cities": "Gurugram",
-      "type": "workday",
-      "host": "pepsico.wd1.myworkdayjobs.com",
-      "tenant": "pepsico",
-      "site": "PepsiCoCareers",
-      "verified": false,
-      "note": "429 challenge; site name unconfirmed; pepsicojobs.com also links iCIMS",
+      "type": "jibe",
+      "verified": true,
+      "note": "2026-11-27: official jibe career site www.pepsicojobs.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-27: ok",
+      "host": "www.pepsicojobs.com",
+      "workday_tenant": "pepsico.wd1.myworkdayjobs.com/pepsico/PepsiCoCareers"
     },
     {
       "name": "Pernod Ricard",
@@ -1186,7 +1189,8 @@
       "note": "429 challenge; site name unconfirmed",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "country_facet": "Location_Country"
     },
     {
       "name": "Ralph Lauren",
@@ -1310,7 +1314,7 @@
       "slug": "coinbase",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric: fails the crisis gate (14% global workforce cut announced May 2026, about 700 roles). India roles seen are senior ML engineering. Not enabled.",
       "evidence": "2026-11-26 live board: 3 data/ML roles 'Remote - India' (e.g. Machine Learning Engineer, gh_jid 7985187); global remote, India eligibility stated per role",
       "added_by": "Claude, expansion v3 screening"
     },
@@ -1322,7 +1326,7 @@
       "slug": "twilio",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric v2: data 1, brand 2, domain fit 1, culture 2, hires 1-5y 0 = 6 (cutoff 8). No new layoff found for 2026 (last rounds 2022-23), but India openings are senior ML engineering, not analytics. Not enabled.",
       "evidence": "2026-11-26 live board: 3 ML engineer roles 'Remote - India' posted 2026-10-08 (job 8258587)",
       "added_by": "Claude, expansion v3 screening"
     },
@@ -1334,7 +1338,7 @@
       "slug": "elastic",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric v2: data 1, brand 2, domain fit 1 (marketing BA), culture 1 (reported ~7% workforce reduction; date unconfirmed), hires 1 = 6 (cutoff 8). Not enabled.",
       "evidence": "2026-11-26 live board: 5 analyst/AI roles in Bangalore incl. Business Analyst, Marketing (job 8177119)",
       "added_by": "Claude, expansion v3 screening"
     },
@@ -1346,7 +1350,7 @@
       "slug": "gitlab",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric: fails the crisis gate (about 14% workforce cut and exit from 22 countries in 2026). Not enabled.",
       "evidence": "2026-11-26 live board: Staff Data Analyst and Applied AI Engineer in Bangalore (jobs 8827370002, 8940982002)",
       "added_by": "Claude, expansion v3 screening"
     },
@@ -1358,7 +1362,7 @@
       "slug": "oportun",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric v2: data 1, brand 1, domain fit 0 (consumer credit risk), culture 1 (2023 cuts, CEO change 2026), hires 0 (senior only) = 3. Not enabled.",
       "evidence": "2026-11-26 live board: Senior Data Scientist x2 and Senior ML Engineer 'Remote - India' (job 4755929005); check restructuring status",
       "added_by": "Claude, expansion v3 screening"
     },
@@ -1370,7 +1374,7 @@
       "slug": "agoda",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric v2: data 0 (one contract VBA role in India), brand 2, domain fit 1, culture 1, hires 0 = 4. Not enabled.",
       "evidence": "2026-11-26 live board: only 1 relevant India role (Senior Analyst, VBA Automation, contract, Gurgaon/Pune); weak data/AI hiring evidence",
       "added_by": "Claude, expansion v3 screening"
     },
@@ -1383,7 +1387,7 @@
       "api_host": "api.eu.lever.co",
       "enabled": false,
       "verified": false,
-      "decision": "Candidate: adapter live-checked, rubric pending (culture/stability evidence not yet recorded)",
+      "decision": "Candidate rejected: 2026-11-27 rubric: fails the crisis gate (300 job cuts June 2025, 200 more announced Oct 2026). Not enabled.",
       "evidence": "2026-11-26 live board: Data Scientist II (3-5 yrs) Pune on EU Lever (jobs.eu.lever.co/tomtom/8aa05b97...); check restructuring",
       "added_by": "Claude, expansion v3 screening"
     }

@@ -70,9 +70,15 @@ seven days by default. You can set `FEED_DAYS` to a larger number for an initial
 The job checks up to four career hosts at a time by default. Set `FEED_WORKERS` to adjust concurrency. Companies
 on the same host are checked in sequence. All Workday tenants (`*.myworkdayjobs.com`) sit behind one Cloudflare
 zone, so their requests are paced as a single group (one request every 3 seconds) regardless of `FEED_WORKERS`.
+Each Workday tenant is read with as few requests as possible: India only (the tenant's country or city facet),
+newest first, stopping at the first page that reaches past the collection window; usually one or two requests.
+If a challenge blocks only a posting's detail page, the role is still kept from the official listing (title,
+location, apply link and the listing's "Posted N days ago" date) with `detailPending: true` and no description;
+a later run fills the description in. Each run starts with the sources that were blocked or skipped in the
+previous run (from `meta.json` → `sources`), so the same companies are not always the ones left out.
 Transient errors (5xx, timeouts) are retried with backoff. A rate limit or Cloudflare challenge is waited out at
 most twice (20 s, then 60 s, honouring `Retry-After`), within a shared budget per rate group
-(`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 240); after that the source is reported as blocked and the rest of
+(`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 600); after that the source is reported as blocked and the rest of
 that exact host is skipped. Challenges are never solved or evaded. The collector stops starting new companies
 after `COLLECT_DEADLINE_SECONDS` (default 2100) so the run finishes within the 2700-second task timeout; any
 company not started is reported as skipped. The execution logs show the duration of each company check, a

@@ -2,6 +2,7 @@
 
 import json
 import hashlib
+import re
 from decimal import Decimal
 import datetime as dt
 import time
@@ -22,6 +23,29 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 ROLES = {"DA", "BA", "PA", "Data Scientist", "ML Engineer", "AI Engineer", "Data Engineer", "Other"}
+
+_EQUIVALENT = {"'": "'\u2018\u2019\u02bc`", '"': '"\u201c\u201d', "-": "-\u2010\u2011\u2012\u2013\u2014\u2212"}
+_EQUIVALENT_OF = {ch: group for group in _EQUIVALENT.values() for ch in group}
+
+
+def verbatim_excerpt(quote, jd):
+    """Return the exact substring of `jd` that `quote` reproduces, or None.
+
+    Accepts differences only in whitespace (runs of spaces, tabs and line breaks) and in typographic
+    quotes and dashes; every word must match exactly, in order. The returned text is always copied from
+    the JD itself, so stored evidence stays verbatim."""
+    quote = (quote or "").strip()
+    if not quote:
+        return None
+    if quote in jd:
+        return quote
+    def char(ch):
+        group = _EQUIVALENT_OF.get(ch)
+        return "[" + re.escape(group) + "]" if group else re.escape(ch)
+    pattern = r"\s+".join("".join(char(ch) for ch in token) for token in quote.split())
+    match = re.search(pattern, jd)
+    return match.group(0) if match else None
+
 
 def automatic_review(bucket, jobs):
     """Persist JD-only reviews and reserve monthly calls before sending requests."""
@@ -97,6 +121,10 @@ def automatic_review(bucket, jobs):
                 spend[month] = str(Decimal(spend[month]) - reserve + actual)
                 save()
             evidence = result.get("evidence")
+            if isinstance(evidence, list) and all(isinstance(q, str) for q in evidence):
+                # Store the JD's own text for each quote; a quote that differs only in spacing or
+                # typographic punctuation is mapped back to the exact JD substring.
+                evidence = [verbatim_excerpt(q, jd[:16000]) for q in evidence]
             if result.get("role") not in ROLES or not isinstance(evidence, list) or not 1 <= len(evidence) <= 4 or not all(isinstance(q, str) and 10 <= len(q) <= 500 and q in jd[:16000] for q in evidence):
                 invalid += 1  # unverifiable output is never shown; the deterministic match is used instead
                 continue
@@ -129,18 +157,32 @@ def _chat_completion(key, payload, attempts=2):
             raise
 
 
+def _previous_sources(bucket):
+    """Per-source states from the published meta.json, or {} when unavailable (never fails the run)."""
+    try:
+        blob = bucket.get_blob("meta.json")
+        sources = json.loads(blob.download_as_text()).get("sources") if blob is not None else None
+        return {name: {"state": s.get("state")} for name, s in (sources or {}).items() if isinstance(s, dict)}
+    except Exception as error:  # ordering is an optimisation only
+        print("Previous source states unavailable:", type(error).__name__, file=sys.stderr)
+        return {}
+
+
 def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
     with TemporaryDirectory() as directory:
         work = Path(directory)
         status_path = work / "status.json"
         listings = work / "listings.jsonl"
+        command = [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
+                   "--status", str(status_path), "--workers", str(workers)]
+        previous = _previous_sources(bucket)
+        if previous:
+            # Lets the collector start with the sources that were blocked or skipped last run.
+            previous_path = work / "previous_sources.json"
+            previous_path.write_text(json.dumps(previous), encoding="utf-8")
+            command += ["--previous", str(previous_path)]
         with listings.open("w", encoding="utf-8") as output:
-            subprocess.run(
-                [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
-                 "--status", str(status_path), "--workers", str(workers)],
-                stdout=output,
-                check=True,
-            )
+            subprocess.run(command, stdout=output, check=True)
         sources = json.loads(status_path.read_text(encoding="utf-8"))
         for source in sources.values():
             source.setdefault("state", source_state(source))

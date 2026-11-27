@@ -1,5 +1,69 @@
 # Collector status and integration audit
 
+## Update 27 Nov 2026: coverage restore
+
+**Why earlier runs found more jobs.** Before this repository existed, the hourly checks (24 Nov 2026) also ran
+`workday_browser_search.js`, which opened each blocked Workday tenant's search page in headless Chromium with a
+desktop-browser user agent. A real browser passes Cloudflare's challenge automatically, so that script got through
+where the collector is blocked (144 Workday candidates in the 24 Nov 9:59 PM run). That is solving the challenge
+by automation, which the project rules forbid, so it is not restored. The changes below recover coverage within
+the rules.
+
+**Workday: far fewer requests per tenant.** The adapter searched once per city term (8 terms, up to 10 pages each),
+then fetched a detail page per match. Workday lists postings newest first when the search text is empty, so each
+tenant is now read once, filtered to India with its country facet (`locationCountry` or `Location_Country`, the
+same global India ID on every tenant) or, where there is none, its city facet (`location_facet`), and paging stops
+at the first page that reaches past the window. That is usually one or two requests per tenant. If a challenge
+blocks only a detail page, the role is kept from the official listing with `detailPending: true` (no description
+yet; a later run fills it in) instead of being lost. Each run starts with the sources that missed out last run, and
+the challenge wait budget per group is 600 s (was 240 s); challenges are still only waited out, never solved.
+
+| Live run, 23 Workday companies, 7-day window, this container | Collected (ok + partial) | Roles kept |
+|---|---|---|
+| 26 Nov baseline (PR 9 code, from the table below) | 4 partial, 2 ok | — |
+| 27 Nov, first run with this change | 9 ok + 1 partial (BlackRock, S&P Global via facet fallback, General Mills, J&J, Mondelez, Expedia, Nike, TransUnion, Wells Fargo; Visa partial) | 36 (10 of them description pending) |
+| 27 Nov, repeat run 30 min later from the same, by then heavily used, IP | 3 ok + 3 partial | 21 |
+
+Cloudflare's decision depends on the client IP's recent history, so results still vary run to run; the hourly Cloud
+Run job and the priority ordering spread coverage across runs rather than guarantee every tenant every hour.
+
+**Official non-Workday sites (task 4).** Checked each blocked tenant's own career site and robots.txt:
+
+| Company | Result |
+|---|---|
+| PepsiCo | **New `jibe` adapter** on www.pepsicojobs.com `/api/jobs` (robots.txt: Allow /, crawl-delay 5, honoured). Live: 100 India listings, 1 kept. |
+| S&P Global | **`jibe`** on careers.spglobal.com. Live: 52 India listings, 2 kept. |
+| Synchrony | **`radancy`** on www.synchronycareers.com (`/en/search-jobs/results` allowed). Live: 15 India listings (Hyderabad), 0 kept. |
+| Deutsche Bank | careers.db.com is a client-rendered app; no public listing service found. Stays on Workday. |
+| Nike | careers.nike.com only links to Workday (and an Avature talent community, no jobs). Stays on Workday. |
+| General Mills, Target, Expedia, Allstate, Pfizer, DBS, Pernod Ricard, LSEG, Kenvue, TransUnion, Coca-Cola, Visa | Career pages link straight to their Workday tenant; no other official listing. Stay on Workday. |
+| J&J | careers.jnj.com answers 403 to automated reads. Stays on Workday. |
+| Morningstar | careers site redirects to morningstar.com (202, no listing); Workday site `Americas` has no India roles: needs the India site name. |
+| BlackRock | careers.blackrock.com is Radancy but robots.txt disallows search; stays on Workday (collected in run 1). |
+
+The Workday tenant of each replaced source is kept in `workday_tenant` for reference.
+
+**Robots.txt decision (task 5).** Meet chose on 27 Nov 2026 to keep the SuccessFactors RSS feeds (Colgate, Standard
+Chartered, ANZ, Reckitt, Asian Paints, Tata Consumer) and the Radancy search for L'Oréal, Intuit and Optum. No other
+robots-disallowed source is added without asking.
+
+**Candidates (task 6).** Rubric v2 completed with dated evidence in each entry's `decision`; none reaches 8, so all
+seven stay `enabled: false`. Coinbase (14% cut, May 2026), GitLab (14% cut and exit from 22 countries, 2026) and
+TomTom (300 cuts 2025, 200 more Oct 2026) fail the crisis gate; Twilio 6, Elastic 6, Agoda 4, Oportun 3.
+
+**No-integration companies (task 7), batch 1.** Kotak Mahindra Bank is now collected from its Oracle Recruiting
+Cloud site (hcbt.fa.em2.oraclecloud.com, site CX; live: 716 India listings, 0 analytics roles this week). Probed
+Greenhouse, Lever, SmartRecruiters and Ashby boards for 20 Indian consumer-tech names (Nykaa, Media.net, Netcore,
+PhonePe, Flipkart, Myntra, Upstox, Urban Company, Angel One, MakeMyTrip, Zomato/Blinkit, JioStar, Tata Digital,
+Info Edge, Uber, AB InBev, Sainsbury's, Novo Nordisk, Marico, Godrej): no live India board (only empty test
+postings). HDFC Bank and Axis Bank use RippleHire, Aditya Birla Capital PeopleStrong and Flipkart TurboHire, all
+client-rendered with no public listing service; ICICI Prudential, ICICI Lombard and L&T Finance answer 403.
+
+**LLM evidence (task 8).** Evidence quotes that differ from the JD only in whitespace or typographic quotes and
+dashes are mapped back to the exact JD substring (`verbatim_excerpt`), which is what gets stored; different words
+are still rejected.
+
+
 Live run: 26 Nov 2026, `python3 collector/collector.py --days 30 --workers 4` from a cloud container (datacenter
 IP, the same class of network as the Cloud Run job). The baseline run of the previous code from the same
 container just before reproduced production's figures (29 ok / 33 failed / 50 unconfigured, against production's

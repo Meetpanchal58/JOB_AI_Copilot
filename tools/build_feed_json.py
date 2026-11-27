@@ -34,6 +34,8 @@ def main(path, out=OUT):
         jid = key(j).replace(" ", "-").replace("|", "_")[:120]
         if jid in old:
             old[jid].update({k: v for k, v in j.items() if v not in (None, "")})
+            if not j.get("detailPending"):
+                old[jid].pop("detailPending", None)  # the official detail record has now been read
         else:
             new += 1
             old[jid] = {**j, "id": jid, "firstSeen": today, "status": "open"}

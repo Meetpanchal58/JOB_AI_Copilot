@@ -6,7 +6,7 @@ ats_config.json next to this file, so titles, posting dates and apply links are
 the company's own. Standard library only.
 
 Usage
-  python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1]
+  python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json]
       Prints one JSON line per role in Mumbai MMR, Pune, Gurugram/Noida or Bengaluru whose title fits
       Meet's areas and that was posted in the last N days (by the company's date).
   python3 collector.py check FILE
@@ -53,7 +53,7 @@ RATE_GROUPS = [(re.compile(r"(^|\.)myworkdayjobs\.com$"), "workday", 3.0),
 DEFAULT_INTERVAL = 0.0
 # Total seconds a run may spend waiting out challenges per rate group. Once spent, further challenges in
 # that group are reported as blocked immediately instead of stalling the whole run.
-CHALLENGE_BUDGET = float(os.getenv("COLLECT_CHALLENGE_BUDGET_SECONDS", "240"))
+CHALLENGE_BUDGET = float(os.getenv("COLLECT_CHALLENGE_BUDGET_SECONDS", "600"))
 _rate_lock = threading.Lock()
 _rate_next = {}
 _challenge_spent = {}
@@ -266,31 +266,93 @@ def log(msg):
 # (None if only the detail call knows it) and 'detail', a callable returning
 # {"postedDate", "descriptionText", "open"} from the official detail source.
 
+# Workday's global reference ID for the country India; the same ID on every tenant. Only the facet's
+# parameter name varies (most tenants use "locationCountry", some "Location_Country").
+WORKDAY_INDIA = "c4f78be1a8f14da0ab49ce1162348a5e"
+WORKDAY_MAX_PAGES = 15
+
+
 def workday(c):
+    """Read a Workday tenant with as few requests as possible.
+
+    With an empty search, Workday lists postings newest first. Filtering to India (country facet) and
+    stopping at the first page that reaches past the collection window usually needs one or two requests
+    per tenant, instead of one search per city term. Fewer requests means fewer rate-limit challenges;
+    challenges are still never solved or evaded. Tenants without a country facet (`"country_facet": null`)
+    are read newest first without the facet and filtered by location. Tenants with only a city facet
+    (`"location_facet": "locations"`) first read the facet's values (one request, limit 1) and select the
+    locations in Meet's cities. `search_terms` keeps the old per-term search for a tenant that needs it."""
     host, tenant, site = c["host"], c["tenant"], c["site"]
     base = f"https://{host}/wday/cxs/{tenant}/{site}"
     public = f"https://{host}/en-US/recruiting/{tenant}/{site}" if "myworkdaysite" in host else f"https://{host}/en-US/{site}"
+    cutoff = c.get("_cutoff")
     seen = set()
-    for term in c.get("search_terms", CITY_TERMS):
-        offset = 0
-        while offset < 200:
-            d = get_json(f"{base}/jobs", {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": term})
+    if c.get("search_terms"):
+        queries = [({}, term, 200 // 20) for term in c["search_terms"]]
+    elif c.get("location_facet"):
+        ids = workday_location_ids(base, c["location_facet"])
+        queries = [({c["location_facet"]: ids}, "", WORKDAY_MAX_PAGES)] if ids else []
+    else:
+        facet = c.get("country_facet", "locationCountry")
+        queries = [({facet: [WORKDAY_INDIA]} if facet else {}, "", WORKDAY_MAX_PAGES)]
+    for facets, term, max_pages in queries:
+        for page in range(max_pages):
+            body = {"appliedFacets": facets, "limit": 20, "offset": page * 20, "searchText": term}
+            status, text = http(f"{base}/jobs", body)
+            if status == 400 and page == 0 and not term and "country_facet" not in c and not c.get("location_facet"):
+                # This tenant names its country facet differently (or has none): try the other known
+                # name, then the city facet. Set "country_facet" or "location_facet" in the config to
+                # skip this probing.
+                for alt in ("Location_Country", None):
+                    time.sleep(PAUSE)
+                    if alt:
+                        body["appliedFacets"] = facets = {alt: [WORKDAY_INDIA]}
+                    else:
+                        ids = workday_location_ids(base, "locations")
+                        if not ids:
+                            break
+                        body["appliedFacets"] = facets = {"locations": ids}
+                    status, text = http(f"{base}/jobs", body)
+                    if status != 400:
+                        break
+            if status != 200:
+                raise RuntimeError(f"HTTP {status} from {base}/jobs")
+            d = json.loads(text)
             posts = d.get("jobPostings", [])
+            hints = []
             for p in posts:
                 path = p.get("externalPath", "")
+                hint = workday_posted_hint(p.get("postedOn"))
+                hints.append(hint)
                 if not path or path in seen:
                     continue
                 seen.add(path)
                 yield {"title": p.get("title", ""), "location": p.get("locationsText", ""),
                        "reqId": (p.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0],
-                       "applyLink": public + path, "postedDate": None,
-                       "postedHint": workday_posted_hint(p.get("postedOn")),
+                       "applyLink": public + path, "postedDate": None, "postedHint": hint,
                        "detail": lambda path=path: workday_detail(base, path)}
-            offset += 20
-            if offset >= d.get("total", 0) or not posts:
+            if (page + 1) * 20 >= d.get("total", 0) or not posts:
+                break
+            # Newest-first listing: once a page ends past the window, later pages are older still.
+            if not term and cutoff and hints and hints[-1] and hints[-1] < cutoff:
                 break
             time.sleep(PAUSE)
         time.sleep(PAUSE)
+
+
+def workday_location_ids(base, parameter):
+    """IDs of a tenant's location-facet values that fall in Meet's cities (or remote India)."""
+    d = get_json(f"{base}/jobs", {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""})
+    ids, stack = [], list(d.get("facets") or [])
+    while stack:
+        f = stack.pop()
+        for v in f.get("values") or []:
+            if isinstance(v.get("values"), list):
+                stack.append(v)
+            elif f.get("facetParameter") == parameter and location_ok(v.get("descriptor", "")) and v.get("id"):
+                ids.append(v["id"])
+    time.sleep(PAUSE)
+    return ids
 
 
 def workday_posted_hint(text):
@@ -669,6 +731,35 @@ def avature(c):
         time.sleep(PAUSE)
 
 
+def jibe(c):
+    """Jibe (iCIMS) career sites: the site's own /api/jobs search service, newest first.
+
+    The listing already carries the full description, posting date and location, so no detail request is
+    needed. Jibe sites ask for a 5-second crawl delay in robots.txt; pages are spaced accordingly."""
+    host, cutoff = c["host"], c.get("_cutoff")
+    for page in range(1, 11):
+        query = urllib.parse.urlencode({"location": c.get("location", "India"), "page": page, "limit": 100,
+                                        "sortBy": "posted_date", "descending": "true"})
+        d = get_json(f"https://{host}/api/jobs?{query}")
+        jobs = [j.get("data") or {} for j in d.get("jobs") or []]
+        for j in jobs:
+            slug = str(j.get("slug") or j.get("req_id") or "")
+            if not slug:
+                continue
+            loc = j.get("full_location") or ", ".join(filter(None, [j.get("city"), j.get("state"), j.get("country")]))
+            text = "\n".join(strip_html(j.get(k) or "") for k in ("description", "responsibilities", "qualifications")
+                             if j.get(k))
+            det = {"postedDate": to_date(j.get("posted_date")), "descriptionText": text, "location": loc,
+                   "open": str(j.get("searchable", "True")).lower() != "false"}
+            yield {"title": j.get("title", ""), "location": loc, "reqId": j.get("req_id") or slug,
+                   "postedDate": det["postedDate"], "applyLink": f"https://{host}/jobs/{urllib.parse.quote(slug)}",
+                   "detail": lambda det=det: det}
+        dates = [to_date(j.get("posted_date")) for j in jobs]
+        if not jobs or page * 100 >= (d.get("totalCount") or 0) or (cutoff and dates[-1] and dates[-1] < cutoff):
+            break
+        time.sleep(max(PAUSE, 5.0))
+
+
 def paradox(c):
     """Paradox career sites (careers.fedex.com) embed the search result state in the page."""
     host = c["host"]
@@ -761,7 +852,7 @@ def jsonld_detail(url):
 
 ADAPTERS = {"workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
-            "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature}
+            "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",
@@ -793,7 +884,7 @@ def source_state(st):
         if st["listed"] > 0 or st["kept"] > 0:
             return "partial"
         return "blocked" if error.startswith("blocked") else "failed"
-    if st.get("detail_errors"):
+    if st.get("detail_errors") or st.get("detail_blocked"):
         return "partial"
     return "ok" if st["listed"] > 0 else "empty"
 
@@ -812,7 +903,8 @@ def coverage(statuses):
 
 # ---------------------------------------------------------------- collect
 def collect_company(c, cutoff, status, roles):
-    for stub in ADAPTERS[c["type"]](c):
+    detail_blocked = None
+    for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
         status["listed"] += 1
         if not location_ok(stub["location"]) and not (c.get("detail_location") and stub["location"]):
             continue
@@ -822,9 +914,18 @@ def collect_company(c, cutoff, status, roles):
         if stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
         try:
+            if detail_blocked:
+                raise detail_blocked
             det = stub["detail"]()
-        except Blocked:
-            raise
+        except Blocked as e:
+            # The listing was read but the detail record is behind a challenge. Keep the role from the
+            # official listing (title, location, apply link, "Posted N days ago" date) without its
+            # description rather than losing it; a later run fills the description in.
+            if not stub.get("postedHint"):
+                raise
+            detail_blocked = e
+            status["detail_blocked"] = status.get("detail_blocked", 0) + 1
+            det = {"postedDate": stub["postedHint"], "descriptionText": "", "open": True, "detailPending": True}
         except Exception as e:  # one bad detail page should not stop the company
             status["detail_errors"] = status.get("detail_errors", 0) + 1
             log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
@@ -842,15 +943,28 @@ def collect_company(c, cutoff, status, roles):
         roles.append({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
                       "location": location, "city": city_of(location), "postedDate": posted, "closingDate": closing,
                       "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
-                      "descriptionText": det.get("descriptionText", ""), "source": c["type"]})
+                      "descriptionText": det.get("descriptionText", ""), "source": c["type"],
+                      **({"detailPending": True} if det.get("detailPending") else {})})
         time.sleep(PAUSE / 2)
 
 
-def collect(days, only=None, status_path=None, workers=1, deadline=None):
+def prioritise(companies, previous):
+    """Put sources that were not collected last run first, keeping config order otherwise.
+
+    Paced groups (all Workday tenants) share one challenge budget, so the companies late in the group
+    are the ones left blocked when it runs out. Starting each run with the companies that missed out
+    last time spreads coverage across runs instead of always losing the same ones."""
+    if not previous:
+        return companies
+    done = {"ok", "partial", "empty"}
+    return sorted(companies, key=lambda c: (previous.get(c["name"]) or {}).get("state") in done)
+
+
+def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None):
     if workers < 1:
         raise ValueError("workers must be at least 1")
     with open(CONFIG, encoding="utf-8") as f:
-        companies = json.load(f)["companies"]
+        companies = prioritise(json.load(f)["companies"], previous)
     cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     status, roles, hosts = {}, {}, {}
     for c in companies:
@@ -893,6 +1007,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None):
                     collect_company(c, cutoff, st, roles[name])
                     if st.get("detail_errors"):
                         st["error"] = f"{st['detail_errors']} detail requests failed; partial results"
+                    elif st.get("detail_blocked"):
+                        st["error"] = (f"{st['detail_blocked']} roles kept from the listing without a description "
+                                       "(detail page blocked by a challenge)")
                 except Blocked as e:
                     # A challenge on one Workday tenant says nothing about the next tenant's site, so only
                     # companies sharing the exact same host are skipped.
@@ -989,7 +1106,15 @@ def main(argv):
     only = argv[argv.index("--company") + 1] if "--company" in argv else None
     status_path = argv[argv.index("--status") + 1] if "--status" in argv else None
     workers = int(argv[argv.index("--workers") + 1]) if "--workers" in argv else 1
-    collect(days, only, status_path, workers)
+    previous = None
+    if "--previous" in argv:
+        # Source states from the last published run (meta.json "sources"), used only to order the run.
+        try:
+            with open(argv[argv.index("--previous") + 1], encoding="utf-8") as f:
+                previous = json.load(f)
+        except (OSError, ValueError):
+            previous = None
+    collect(days, only, status_path, workers, previous=previous)
 
 
 if __name__ == "__main__":

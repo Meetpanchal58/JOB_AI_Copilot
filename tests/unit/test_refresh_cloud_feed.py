@@ -183,3 +183,22 @@ def test_refresh_keeps_feed_when_nothing_was_collected(monkeypatch):
     with pytest.raises(RuntimeError, match="kept"):
         refresh.refresh(bucket, days=7)
     assert "meta.json" not in bucket.store
+
+
+def test_evidence_with_different_spacing_is_stored_as_the_exact_jd_text(configured, monkeypatch):
+    jd = "You will build dashboards in  Tableau\nfor the pricing team – weekly.\n"
+    model_quote = "You will build dashboards in Tableau for the pricing team - weekly."
+    monkeypatch.setattr(refresh, "_chat_completion", lambda *a: completion(evidence=(model_quote,)))
+    job = {"id": "1", "title": "Data Analyst", "descriptionText": jd}
+    result = refresh.automatic_review(Bucket(), [job])
+    assert result["reviewed"] == 1 and result["invalid"] == 0
+    stored = job["semantic_analysis"]["evidence"][0]
+    assert stored == "You will build dashboards in  Tableau\nfor the pricing team – weekly." and stored in jd
+
+
+def test_verbatim_excerpt_requires_the_same_words():
+    jd = "Own the weekly revenue forecast.\nPartner with “growth” marketing."
+    assert refresh.verbatim_excerpt('Partner with "growth" marketing.', jd) == "Partner with “growth” marketing."
+    assert refresh.verbatim_excerpt("Own the monthly revenue forecast.", jd) is None
+    assert refresh.verbatim_excerpt("own the weekly revenue forecast.", jd) is None
+    assert refresh.verbatim_excerpt("   ", jd) is None

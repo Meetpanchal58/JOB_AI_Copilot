@@ -343,7 +343,7 @@ def test_config_is_consistent():
             assert c.get("reason"), c["name"]
         if kind in {"workday"}:
             assert {"host", "tenant", "site"} <= set(c), c["name"]
-        if kind in {"phenom", "radancy", "avature", "oracle", "sf_rss", "icims", "paradox", "eightfold"}:
+        if kind in {"phenom", "radancy", "avature", "oracle", "sf_rss", "icims", "paradox", "eightfold", "jibe"}:
             assert c.get("host"), c["name"]
         if c.get("verified"):
             assert kind != "none", c["name"]
@@ -369,3 +369,119 @@ def test_workday_tenants_share_one_lane_but_skip_only_the_blocked_host(monkeypat
     status = collector.collect(7, workers=4)
     assert order == ["A", "B"]
     assert status["A"]["state"] == "blocked" and status["A2"]["state"] == "skipped" and status["B"]["state"] == "empty"
+
+
+def _workday_page(hints, total):
+    return {"total": total, "jobPostings": [
+        {"title": f"Data Analyst {i}", "locationsText": "Mumbai, India", "externalPath": f"/job/x_{h}_{i}",
+         "postedOn": h} for i, h in enumerate(hints)]}
+
+
+def test_workday_reads_india_newest_first_and_stops_at_window(monkeypatch):
+    bodies = []
+    pages = [_workday_page(["Posted Today"] * 20, 100), _workday_page(["Posted 30+ Days Ago"] * 20, 100)]
+
+    def http(url, body=None, **kwargs):
+        bodies.append(body)
+        return 200, json.dumps(pages[len(bodies) - 1])
+
+    monkeypatch.setattr(collector, "http", http)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    cutoff = (date.today() - timedelta(days=7)).isoformat()
+    stubs = list(collector.workday({"host": "a.wd1.myworkdayjobs.com", "tenant": "a", "site": "S", "_cutoff": cutoff}))
+    assert len(bodies) == 2  # third page never requested: page two already ends past the window
+    assert bodies[0]["appliedFacets"] == {"locationCountry": [collector.WORKDAY_INDIA]}
+    assert bodies[0]["searchText"] == "" and len(stubs) == 40
+
+
+def test_workday_falls_back_when_country_facet_is_named_differently(monkeypatch):
+    bodies = []
+
+    def http(url, body=None, **kwargs):
+        bodies.append(json.loads(json.dumps(body)))
+        if "locationCountry" in body["appliedFacets"]:
+            return 400, "{}"
+        return 200, json.dumps(_workday_page(["Posted Today"], 1))
+
+    monkeypatch.setattr(collector, "http", http)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    stubs = list(collector.workday({"host": "a.wd1.myworkdayjobs.com", "tenant": "a", "site": "S"}))
+    assert [list(b["appliedFacets"]) for b in bodies] == [["locationCountry"], ["Location_Country"]]
+    assert len(stubs) == 1
+
+
+def test_workday_location_facet_selects_meet_cities(monkeypatch):
+    calls = []
+    facets = {"facets": [{"facetParameter": "locationMainGroup", "values": [{"facetParameter": "locations", "values": [
+        {"id": "m", "descriptor": "Mumbai, India"}, {"id": "c", "descriptor": "Chennai, India"},
+        {"id": "g", "descriptor": "Gurgaon, Haryana, India"}]}]}], "total": 3, "jobPostings": []}
+
+    def get_json(url, body=None, **kwargs):
+        calls.append(body)
+        return facets if not body["appliedFacets"] else _workday_page(["Posted Today"], 1)
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    monkeypatch.setattr(collector, "http", lambda url, body=None, **k: (200, json.dumps(get_json(url, body))))
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    list(collector.workday({"host": "a.wd1.myworkdayjobs.com", "tenant": "a", "site": "S", "location_facet": "locations"}))
+    assert calls[0]["limit"] == 1
+    assert sorted(calls[-1]["appliedFacets"]["locations"]) == ["g", "m"]
+
+
+def test_blocked_detail_keeps_role_from_listing(monkeypatch, tmp_path):
+    config = tmp_path / "c.json"
+    config.write_text(json.dumps({"companies": [{"name": "Acme", "type": "workday", "host": "acme.wd1.myworkdayjobs.com"}]}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    calls = []
+    hint = collector.workday_posted_hint("Posted 2 Days Ago")
+
+    def detail():
+        calls.append(1)
+        raise collector.Blocked("HTTP 429 (challenge)")
+
+    def adapter(company):
+        for i in range(2):
+            yield {"title": "Data Analyst", "location": "Mumbai, India", "reqId": str(i), "postedDate": None,
+                   "postedHint": hint, "applyLink": f"https://x/{i}", "detail": detail}
+
+    monkeypatch.setattr(collector, "ADAPTERS", {"workday": adapter})
+    out = tmp_path / "s.json"
+    import contextlib, io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        status = collector.collect(7, status_path=str(out))
+    roles = [json.loads(line) for line in buf.getvalue().splitlines()]
+    assert len(calls) == 1  # after the first challenge, no more detail requests
+    assert len(roles) == 2 and all(r["detailPending"] and r["postedDate"] == hint and r["descriptionText"] == "" for r in roles)
+    assert status["Acme"]["state"] == "partial"
+
+
+def test_previous_misses_go_first():
+    companies = [{"name": "A"}, {"name": "B"}, {"name": "C"}]
+    previous = {"A": {"state": "ok"}, "B": {"state": "blocked"}, "C": {"state": "skipped"}}
+    assert [c["name"] for c in collector.prioritise(companies, previous)] == ["B", "C", "A"]
+    assert collector.prioritise(companies, None) == companies
+
+
+def test_jibe_reads_listing_with_descriptions_and_stops_at_window(monkeypatch):
+    today = date.today()
+    pages = {1: {"totalCount": 300, "jobs": [
+        {"data": {"slug": "1", "req_id": "1", "title": "Data Analyst", "full_location": "Gurugram, India",
+                  "posted_date": f"{today.isoformat()}T10:00:00+0000", "description": "<p>Build dashboards</p>",
+                  "qualifications": "SQL"}},
+        {"data": {"slug": "2", "req_id": "2", "title": "Analyst", "full_location": "Mumbai, India",
+                  "posted_date": f"{(today - timedelta(days=40)).isoformat()}T10:00:00+0000"}}]}}
+    urls = []
+
+    def get_json(url, *args, **kwargs):
+        urls.append(url)
+        return pages[int(url.split("page=")[1].split("&")[0])]
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    cutoff = (today - timedelta(days=7)).isoformat()
+    stubs = list(collector.jibe({"host": "careers.example.com", "_cutoff": cutoff}))
+    assert len(urls) == 1 and "location=India" in urls[0] and "sortBy=posted_date" in urls[0]
+    assert stubs[0]["applyLink"] == "https://careers.example.com/jobs/1"
+    det = stubs[0]["detail"]()
+    assert det["postedDate"] == today.isoformat() and "Build dashboards" in det["descriptionText"] and "SQL" in det["descriptionText"]
