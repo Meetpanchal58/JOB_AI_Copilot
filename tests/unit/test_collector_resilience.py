@@ -562,3 +562,19 @@ def test_portal_policy_checks_rules_for_each_path(monkeypatch):
     with pytest.raises(collector.PortalRestricted, match="robots.txt excludes"):
         policy.https_request(Request("https://careers.example.com/private"))
     assert calls == ["https://careers.example.com"]
+
+
+def test_unknown_date_is_preserved_when_detail_is_temporarily_unavailable(monkeypatch):
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    def detail():
+        raise TimeoutError("detail timed out")
+    def adapter(company):
+        yield {"title": "Data Analyst", "location": "Mumbai, India", "reqId": "1",
+               "postedDate": None, "applyLink": "https://example.com/jobs/1", "detail": detail}
+    monkeypatch.setitem(collector.ADAPTERS, "workday", adapter)
+    status = {"listed": 0, "in_cities": 0, "kept": 0}
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "workday"}, "2026-11-20", status, roles)
+    assert roles[0]["postedDate"] is None
+    assert roles[0]["detailPending"]
+    assert collector.source_state({**status, "type": "workday"}) == "partial"

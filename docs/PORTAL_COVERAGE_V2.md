@@ -1,6 +1,6 @@
 # Career portal coverage V2
 
-PR #11 adds PhonePe's official job snapshot, shared JobPosting parsing, bounded collection windows, earlier detection of incomplete pagination, and a read-only audit command. Previously collected jobs remain in the GCS feed during collection errors. Refreshes use the object generations observed before collection to reject writes that would overwrite newer data. Jobs and metadata are two separate GCS objects, so a publication interrupted between uploads can leave metadata one generation behind.
+PR #11 adds PhonePe's official job snapshot, shared JobPosting parsing, bounded collection windows, earlier detection of incomplete pagination, and a read-only audit command. Previously collected jobs remain in the GCS feed during collection errors. The feed applies explicit official detail closures only from successful sources and can reopen those jobs when later confirmed active. Listings with a temporary detail failure retain a pending flag and carry a null date when no official date is available. Refreshes use the object generations observed before collection to reject writes that would overwrite newer data. Jobs and metadata are two separate GCS objects, so a publication interrupted between uploads can leave metadata one generation behind.
 
 ## Live observations on 27 November 2026
 
@@ -39,6 +39,6 @@ The browser probe is for discovery. Chromium passed a local Playwright fixture c
 
 ## Merge readiness
 
-**Keep PR #11 in draft.** Current results cover the registry inventory and a live attempt for configured sources. The 112 independent portal audits, 95% accessible-source coverage and sampled recall, published duplicate and official-link targets, hourly freshness, and non-regression against production remain open. The collector uses its existing persistent feed and retains missing jobs. Automated removal based on verified closure or complete source scans, recurring rediscovery, and browser extraction in the production image still need implementation or validation.
+**Keep PR #11 in draft.** Current results cover the registry inventory and a live attempt for configured sources. The 112 independent portal audits, 95% accessible-source coverage and sampled recall, published duplicate and official-link targets, hourly freshness, and non-regression against production remain open. The collector uses its existing persistent feed and retains missing jobs. Absence-based expiration from complete source scans, recurring rediscovery, and browser extraction in the production image still need implementation or validation.
 
 The production metadata object returned HTTP 403 from this environment, which has no configured GCP identity. Validate the Cloud Run job, scheduler, dashboard, feed generations, and authorized semantic JD review in isolation before requesting approval. See [Cloud Run staging and rollback](CLOUD_RUN.md#staging-and-rollback-for-collector-changes).

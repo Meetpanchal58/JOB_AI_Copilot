@@ -223,3 +223,32 @@ def test_refresh_rejects_a_feed_published_during_collection(monkeypatch):
         refresh.refresh(bucket, days=7)
     assert bucket.store["jobs.json"] == (newer, 2)
     assert "meta.json" not in bucket.store
+
+
+def test_refresh_applies_only_explicit_closures_from_successful_sources(monkeypatch):
+    bucket = Bucket()
+    jobs = [
+        {"id": "acme_1", "company": "Acme", "reqId": "1", "applyLink": "https://example.com/1"},
+        {"id": "beta_2", "company": "Beta", "reqId": "2", "applyLink": "https://example.com/2"},
+    ]
+    bucket.blob("jobs.json").upload_from_string(json.dumps(jobs))
+    statuses = {
+        job["company"]: {
+            "type": "workday", "listed": 2, "kept": 0, "state": state,
+            "closures": [{"reqId": job["reqId"], "applyLink": job["applyLink"], "reason": "official detail HTTP 410"}],
+        }
+        for job, state in zip(jobs, ("ok", "partial"))
+    }
+    fake_collector(monkeypatch, statuses, [])
+    refresh.refresh(bucket, days=7)
+    entries = {job["id"]: job for job in json.loads(bucket.store["jobs.json"][0])}
+    assert entries["acme_1"]["status"] == "closed"
+    assert "status" not in entries["beta_2"]
+    assert "closures" not in json.loads(bucket.store["meta.json"][0])["sources"]["Acme"]
+
+    updated = {**jobs[0], "title": "Business Analyst", "descriptionText": JD}
+    fake_collector(monkeypatch, {"Acme": {"type": "workday", "listed": 1, "kept": 1, "error": None}}, [updated])
+    refresh.refresh(bucket, days=7)
+    entries = {job["id"]: job for job in json.loads(bucket.store["jobs.json"][0])}
+    assert entries["acme_1"]["status"] == "open"
+    assert "collectorClosure" not in entries["acme_1"]

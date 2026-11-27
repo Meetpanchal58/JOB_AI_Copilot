@@ -197,7 +197,12 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         if current_jobs is not None:
             current_jobs.download_to_filename(jobs_path, if_generation_match=jobs_generation)
 
-        build_feed(listings, out=work)
+        closures = []
+        for name, source in sources.items():
+            signals = source.pop("closures", [])
+            if source["state"] == "ok":
+                closures.extend({**signal, "company": name} for signal in signals)
+        build_feed(listings, out=work, closures=closures)
         meta_path = work / "meta.json"
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         # Only sources that returned listings without errors count as successful; empty, partial and

@@ -7,8 +7,8 @@ Usage
 
 Roles already in web/data/jobs.json keep their firstSeen date and any fields you
 added by hand (areas, shortlist, why, gaps, experience, workMode, status).
-Roles missing from this run are kept; mark them closed with
-`python3 collector/collector.py check` + your own edit, or set "status": "closed".
+Roles missing from this run are kept. The cloud refresh can supply explicit
+closure signals from a successful source.
 """
 import datetime as dt, json, os, sys
 
@@ -20,7 +20,11 @@ def key(j):
     return f"{j.get('company','')}|{j.get('reqId') or j.get('applyLink','')}".lower()
 
 
-def main(path, out=OUT):
+def job_id(job):
+    return key(job).replace(" ", "-").replace("|", "_")[:120]
+
+
+def main(path, out=OUT, closures=None):
     with open(path, encoding="utf-8") as source:
         raw = source.read().strip()
     # Unicode line separators can appear inside a JSON string. JSONL records end at LF.
@@ -30,11 +34,22 @@ def main(path, out=OUT):
     old = {j["id"]: j for j in json.load(open(jobs_path))} if os.path.exists(jobs_path) else {}
     today = dt.date.today().isoformat()
     new = 0
+    active = {job_id(job) for job in run if not job.get("detailPending")}
+    for closure in closures or ():
+        jid = job_id(closure)
+        job = old.get(jid)
+        if job and job.get("applyLink") == closure["applyLink"] and jid not in active and job.get("status") != "closed":
+            job["status"] = "closed"
+            job["collectorClosure"] = closure["reason"]
     for j in run:
-        jid = key(j).replace(" ", "-").replace("|", "_")[:120]
+        jid = job_id(j)
         if jid in old:
             old[jid].update({k: v for k, v in j.items() if v not in (None, "")})
             if not j.get("detailPending"):
+                if old[jid].pop("collectorClosure", None):
+                    old[jid]["status"] = "open"
+                    if not j.get("closingDate") and (old[jid].get("closingDate") or today) < today:
+                        old[jid].pop("closingDate", None)
                 old[jid].pop("detailPending", None)  # the official detail record has now been read
         else:
             new += 1

@@ -452,7 +452,8 @@ def workday_posted_hint(text):
 def workday_detail(base, path):
     status, text = http(f"{base}{path}")
     if status in (404, 410):
-        return {"open": False, "descriptionText": "", "postedDate": None}
+        return {"open": False, "closedReason": f"official detail HTTP {status}",
+                "descriptionText": "", "postedDate": None}
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
     info = json.loads(text).get("jobPostingInfo", {})
@@ -547,6 +548,8 @@ def eightfold(c):
 
 def eightfold_detail(host, domain, pid):
     status, text = http(f"https://{host}/api/pcsx/position_details?position_id={pid}&domain={domain}&hl=en")
+    if status not in (200, 404, 410):
+        raise RuntimeError(f"HTTP {status}")
     d = json.loads(text).get("data") if status == 200 else None
     if not d:
         return {"open": False, "descriptionText": "", "postedDate": None}
@@ -584,7 +587,8 @@ def smartrecruiters(c):
 def smartrecruiters_detail(slug, pid):
     status, text = http(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{pid}")
     if status in (404, 410):
-        return {"open": False, "descriptionText": "", "postedDate": None}
+        return {"open": False, "closedReason": f"official detail HTTP {status}",
+                "descriptionText": "", "postedDate": None}
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
     d = json.loads(text)
@@ -762,7 +766,8 @@ def phenom(c):
 def phenom_detail(url):
     status, page = http(url, accept="text/html")
     if status in (404, 410):
-        return {"open": False, "descriptionText": "", "postedDate": None}
+        return {"open": False, "closedReason": f"official detail HTTP {status}",
+                "descriptionText": "", "postedDate": None}
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
     m = re.search(r"phApp\.ddo\s*=\s*(\{.*?\});\s*phApp", page, re.S)
@@ -773,7 +778,9 @@ def phenom_detail(url):
         except ValueError:
             job = {}
     if not job:
-        return jsonld_detail(url) if "ld+json" in page else {"open": False, "descriptionText": "", "postedDate": None}
+        if "ld+json" in page:
+            return jsonld_detail(url)
+        raise ValueError("Phenom job detail contains no supported structure")
     text = strip_html(job.get("description") or "")
     for key in ("qualifications", "responsibilities"):
         if job.get(key):
@@ -922,7 +929,8 @@ def bofa(c):
 def jsonld_detail(url):
     status, page = http(url, accept="text/html")
     if status in (404, 410):
-        return {"open": False, "descriptionText": "", "postedDate": None}
+        return {"open": False, "closedReason": f"official detail HTTP {status}",
+                "descriptionText": "", "postedDate": None}
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
     jp = jsonld_posting(page)
@@ -952,7 +960,7 @@ def phonepe(c):
     def detail(url):
         status, page = request(url, "text/html")
         if status in (404, 410):
-            return {"open": False}
+            return {"open": False, "closedReason": f"official detail HTTP {status}"}
         if status != 200:
             raise RuntimeError(f"HTTP {status}")
         date = re.search(r'<meta itemprop="datePosted" content="([^"]+)"', page)
@@ -1056,12 +1064,23 @@ def collect_company(c, cutoff, status, roles):
             det = {"detailPending": True}
         except CollectionDeadline:
             raise
-        except Exception as e:  # One failed detail must not discard a listing with a known date.
+        except Exception as e:  # Preserve the official listing while its detail is pending.
             status["detail_errors"] = status.get("detail_errors", 0) + 1
             log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
             det = {"detailPending": True}
         posted = det.get("postedDate") or stub["postedDate"] or stub.get("postedHint")
-        if not det.get("open", True) or not posted or posted < cutoff:
+        closed = det.get("closedReason")
+        explicit_end = det.get("closingDate") or stub.get("closingDate")
+        if explicit_end and explicit_end < today():
+            closed = closed or f"official closing date {explicit_end} passed"
+        if closed:
+            status.setdefault("closures", []).append({
+                "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"], "reason": closed,
+            })
+            continue
+        if not det.get("open", True) or (posted and posted < cutoff):
+            continue
+        if not posted and not det.get("detailPending"):
             continue
         location = det.get("location") or stub["location"]
         if not location_ok(location):
@@ -1203,7 +1222,7 @@ def check_one(link):
         if host == "jobs.lever.co":
             slug, pid = path.strip("/").split("/")[:2]
             status, _ = http(f"https://api.lever.co/v0/postings/{slug}/{pid}")
-            return status == 200, f"HTTP {status}"
+            return (True if status == 200 else False if status in (404, 410) else None), f"HTTP {status}"
         status, page = http(link, accept="text/html")
         if status in (404, 410):
             return False, f"HTTP {status}"

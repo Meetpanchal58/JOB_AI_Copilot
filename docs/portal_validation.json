@@ -417,7 +417,8 @@
       "last_successful_validation_at": null,
       "evidence_urls": [
         "https://careers.nykaa.com/"
-      ]
+      ],
+      "evidence_note": "The official careers page was visible in search. The direct site request returned HTTP 403 from this environment."
     },
     {
       "company": "Media.net",
@@ -665,8 +666,10 @@
       "failure_reason": "RippleHire (hdfcbank.ripplehire.com) JS app; no public JSON confirmed",
       "last_successful_validation_at": null,
       "evidence_urls": [
-        "https://www.hdfc.bank.in/careers"
-      ]
+        "https://www.hdfc.bank.in/careers",
+        "https://hdfcbank.ripplehire.com/robots.txt"
+      ],
+      "evidence_note": "The official employer page links to its RippleHire tenant. The tenant robots URL returned HTTP 302, so automated listing access remains unverified."
     },
     {
       "company": "ICICI Bank",
@@ -712,7 +715,7 @@
       "configured_host": null,
       "configured_adapter": "none",
       "verified_official_career_url": "https://www.axis.bank.in/careers",
-      "ats_provider": null,
+      "ats_provider": "RippleHire",
       "extraction_method": null,
       "listings_observed": null,
       "india_or_eligible_remote_listings": null,
@@ -724,8 +727,10 @@
       "failure_reason": "RippleHire (axisbank.ripplehire.com) JS app; no public JSON confirmed",
       "last_successful_validation_at": null,
       "evidence_urls": [
-        "https://www.axis.bank.in/careers"
-      ]
+        "https://www.axis.bank.in/careers",
+        "https://axisbank.ripplehire.com/robots.txt"
+      ],
+      "evidence_note": "The official employer page links to its RippleHire tenant. The tenant robots URL returned HTTP 302, so automated listing access remains unverified."
     },
     {
       "company": "Bajaj Finance",
@@ -2140,7 +2145,8 @@
       "last_successful_validation_at": null,
       "evidence_urls": [
         "https://careers.urbancompany.com/"
-      ]
+      ],
+      "evidence_note": "The official careers page was visible in search. The direct site request returned HTTP 403 from this environment."
     },
     {
       "company": "Wells Fargo",
