@@ -56,6 +56,8 @@ def test_rate_limit_skips_rest_of_shared_host(tmp_path, monkeypatch):
         {"name": "Separate host", "type": "greenhouse", "slug": "separate"},
     ]}))
     monkeypatch.setattr(collector, "CONFIG", config)
+    monkeypatch.setattr(collector, "CHALLENGE_BACKOFF", (0.0, 0.0))
+    monkeypatch.setattr(collector, "_challenge_spent", {})
     requests = []
 
     def urlopen(request, **_):
@@ -73,9 +75,15 @@ def test_rate_limit_skips_rest_of_shared_host(tmp_path, monkeypatch):
     statuses = collector.collect(7, workers=4)
 
     assert "HTTP 429" in statuses["Limited"]["error"]
+    assert statuses["Limited"]["state"] == "blocked"
     assert statuses["Same host"]["error"].startswith("skipped")
+    assert statuses["Same host"]["state"] == "skipped"
     assert statuses["Separate host"]["error"] is None
-    assert len(requests) == 2
+    # The rate limit is waited out twice (bounded), then the host is reported as blocked.
+    assert sum("limited" in url for url in requests) == 3
+    assert len(requests) == 4
+    # An empty board answered without error but is not counted as a successful collection.
+    assert statuses["Separate host"]["state"] == "empty"
 
 
 def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):

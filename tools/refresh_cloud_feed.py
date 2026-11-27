@@ -2,8 +2,11 @@
 
 import json
 import hashlib
+import re
 from decimal import Decimal
 import datetime as dt
+import time
+import urllib.error
 import urllib.request
 import os
 import subprocess
@@ -14,22 +17,47 @@ from tempfile import TemporaryDirectory
 from google.cloud import storage
 
 from tools.build_feed_json import main as build_feed
+from collector.collector import coverage, source_state
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 ROLES = {"DA", "BA", "PA", "Data Scientist", "ML Engineer", "AI Engineer", "Data Engineer", "Other"}
 
+_EQUIVALENT = {"'": "'\u2018\u2019\u02bc`", '"': '"\u201c\u201d', "-": "-\u2010\u2011\u2012\u2013\u2014\u2212"}
+_EQUIVALENT_OF = {ch: group for group in _EQUIVALENT.values() for ch in group}
+
+
+def verbatim_excerpt(quote, jd):
+    """Return the exact substring of `jd` that `quote` reproduces, or None.
+
+    Accepts differences only in whitespace (runs of spaces, tabs and line breaks) and in typographic
+    quotes and dashes; every word must match exactly, in order. The returned text is always copied from
+    the JD itself, so stored evidence stays verbatim."""
+    quote = (quote or "").strip()
+    if not quote:
+        return None
+    if quote in jd:
+        return quote
+    def char(ch):
+        group = _EQUIVALENT_OF.get(ch)
+        return "[" + re.escape(group) + "]" if group else re.escape(ch)
+    pattern = r"\s+".join("".join(char(ch) for ch in token) for token in quote.split())
+    match = re.search(pattern, jd)
+    return match.group(0) if match else None
+
+
 def automatic_review(bucket, jobs):
     """Persist JD-only reviews and reserve monthly calls before sending requests."""
     key, model = os.getenv("OPENAI_API_KEY"), os.getenv("JD_LLM_MODEL")
     if not key or not model:
-        return {"enabled": False, "reviewed": 0}
+        missing = [name for name, value in (("OPENAI_API_KEY", key), ("JD_LLM_MODEL", model)) if not value]
+        return {"enabled": False, "reviewed": 0, "note": "Not configured on the refresh job: missing " + ", ".join(missing)}
     budget = Decimal(os.getenv("JD_MONTHLY_BUDGET_USD", "5"))
     input_rate = Decimal(os.getenv("JD_INPUT_USD_PER_MILLION", "0"))
     output_rate = Decimal(os.getenv("JD_OUTPUT_USD_PER_MILLION", "0"))
     if min(budget, input_rate, output_rate) <= 0:
-        return {"enabled": False, "note": "Configure positive model pricing and budget"}
+        return {"enabled": False, "reviewed": 0, "note": "Configure positive model pricing and budget"}
     month = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m")
     blob = bucket.get_blob("jd-analysis-cache.json")
     gen = blob.generation if blob else 0
@@ -45,7 +73,8 @@ def automatic_review(bucket, jobs):
         obj = bucket.blob("jd-analysis-cache.json")
         obj.upload_from_string(json.dumps(state), content_type="application/json", if_generation_match=gen)
         gen = obj.generation
-    calls = reviewed = 0
+    calls = reviewed = cached = invalid = budget_skipped = 0
+    stopped = None
     for job in jobs:
         jd = str(job.get("descriptionText") or "").strip()
         title = str(job.get("title") or "")
@@ -55,8 +84,12 @@ def automatic_review(bucket, jobs):
         digest = hashlib.sha256(json.dumps(["role-v2", model, title, jd]).encode()).hexdigest()
         if digest in cache:
             job["semantic_analysis"] = cache[digest]
+            cached += 1
+            continue
+        if stopped:
             continue
         if Decimal(spend[month]) + reserve > budget:
+            budget_skipped += 1
             continue
         spend[month] = str(Decimal(spend[month]) + reserve)
         months[month] = months.get(month, 0) + 1
@@ -67,28 +100,72 @@ def automatic_review(bucket, jobs):
             {"role": "user", "content": json.dumps({"title": title, "description": jd[:16000]})}],
             "response_format": {"type": "json_object"}, "max_completion_tokens": 800}
         try:
-            req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=json.dumps(payload).encode(),
-                                         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=45) as response:
-                raw = json.load(response)
-                result = json.loads(raw["choices"][0]["message"]["content"])
+            raw = _chat_completion(key, payload)
+        except urllib.error.HTTPError as error:
+            # No completion was produced, so nothing was billed: release the reservation.
+            spend[month] = str(Decimal(spend[month]) - reserve)
+            months[month] = max(0, months.get(month, 1) - 1)
+            save()
+            stopped = f"HTTP {error.code}"
+            print("JD review stopped:", stopped, file=sys.stderr)
+            continue
+        except Exception as error:
+            stopped = type(error).__name__
+            print("JD review stopped:", stopped, file=sys.stderr)
+            continue
+        try:
+            result = json.loads(raw["choices"][0]["message"]["content"] or "")
             usage = raw.get("usage", {})
             if "prompt_tokens" in usage and "completion_tokens" in usage:
                 actual = (Decimal(usage["prompt_tokens"]) * input_rate + Decimal(usage["completion_tokens"]) * output_rate) / Decimal(1000000)
                 spend[month] = str(Decimal(spend[month]) - reserve + actual)
                 save()
             evidence = result.get("evidence")
+            if isinstance(evidence, list) and all(isinstance(q, str) for q in evidence):
+                # Store the JD's own text for each quote; a quote that differs only in spacing or
+                # typographic punctuation is mapped back to the exact JD substring.
+                evidence = [verbatim_excerpt(q, jd[:16000]) for q in evidence]
             if result.get("role") not in ROLES or not isinstance(evidence, list) or not 1 <= len(evidence) <= 4 or not all(isinstance(q, str) and 10 <= len(q) <= 500 and q in jd[:16000] for q in evidence):
+                invalid += 1  # unverifiable output is never shown; the deterministic match is used instead
                 continue
             value = {"role": result["role"], "evidence": evidence, "model": model}
             cache[digest] = value
             save()
             job["semantic_analysis"] = value
             reviewed += 1
-        except Exception as error:
-            print("JD review failed:", type(error).__name__, file=sys.stderr)
-            break
-    return {"enabled": True, "reviewed": reviewed, "calls": calls, "monthly_reserved_calls": months.get(month, 0), "monthly_budget_usd": str(budget), "reserved_usd": spend[month]}
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
+            invalid += 1  # malformed or empty model output for this job only
+            print("JD review output rejected:", type(error).__name__, file=sys.stderr)
+    return {"enabled": True, "model": model, "reviewed": reviewed, "cached": cached, "calls": calls,
+            "invalid": invalid, "budget_skipped": budget_skipped, "stopped": stopped,
+            "monthly_reserved_calls": months.get(month, 0), "monthly_budget_usd": str(budget),
+            "reserved_usd": spend[month]}
+
+
+def _chat_completion(key, payload, attempts=2):
+    """POST one chat completion, retrying once on rate limits and server errors."""
+    for attempt in range(attempts):
+        req = urllib.request.Request("https://api.openai.com/v1/chat/completions", data=json.dumps(payload).encode(),
+                                     headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            if error.code in (429, 500, 502, 503, 504) and attempt + 1 < attempts:
+                time.sleep(5)
+                continue
+            raise
+
+
+def _previous_sources(bucket):
+    """Per-source states from the published meta.json, or {} when unavailable (never fails the run)."""
+    try:
+        blob = bucket.get_blob("meta.json")
+        sources = json.loads(blob.download_as_text()).get("sources") if blob is not None else None
+        return {name: {"state": s.get("state")} for name, s in (sources or {}).items() if isinstance(s, dict)}
+    except Exception as error:  # ordering is an optimisation only
+        print("Previous source states unavailable:", type(error).__name__, file=sys.stderr)
+        return {}
 
 
 def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
@@ -96,15 +173,20 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         work = Path(directory)
         status_path = work / "status.json"
         listings = work / "listings.jsonl"
+        command = [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
+                   "--status", str(status_path), "--workers", str(workers)]
+        previous = _previous_sources(bucket)
+        if previous:
+            # Lets the collector start with the sources that were blocked or skipped last run.
+            previous_path = work / "previous_sources.json"
+            previous_path.write_text(json.dumps(previous), encoding="utf-8")
+            command += ["--previous", str(previous_path)]
         with listings.open("w", encoding="utf-8") as output:
-            subprocess.run(
-                [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
-                 "--status", str(status_path), "--workers", str(workers)],
-                stdout=output,
-                check=True,
-            )
+            subprocess.run(command, stdout=output, check=True)
         sources = json.loads(status_path.read_text(encoding="utf-8"))
-        if not any(source["error"] is None or source["kept"] > 0 for source in sources.values()):
+        for source in sources.values():
+            source.setdefault("state", source_state(source))
+        if not any(source["state"] in ("ok", "partial") for source in sources.values()):
             raise RuntimeError("Every career source failed. The existing feed was kept.")
 
         current_jobs = bucket.get_blob("jobs.json")
@@ -116,9 +198,9 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         build_feed(listings, out=work)
         meta_path = work / "meta.json"
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        meta["coverage"] = {"configured": len(sources), "successful": sum(s["error"] is None for s in sources.values()),
-                            "unconfigured": sum(s["type"] == "none" for s in sources.values()),
-                            "failed": sum(s["error"] is not None and s["type"] != "none" for s in sources.values())}
+        # Only sources that returned listings without errors count as successful; empty, partial and
+        # blocked sources are reported separately rather than hidden in either total.
+        meta["coverage"] = coverage(sources)
         meta["sources"] = sources
         jobs = json.loads(jobs_path.read_text(encoding="utf-8"))
         try:

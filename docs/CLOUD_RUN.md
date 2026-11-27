@@ -68,8 +68,27 @@ select the printed `job-copilot-collector` service account, and set the task tim
 to 0. Leave the container command and arguments blank to use the image defaults. The collector checks the past
 seven days by default. You can set `FEED_DAYS` to a larger number for an initial backfill.
 The job checks up to four career hosts at a time by default. Set `FEED_WORKERS` to adjust concurrency. Companies
-on the same host are checked in sequence, and the collector skips the rest of that host for the run if it returns
-HTTP 429. The execution logs show the duration of each company check and of the full collection.
+on the same host are checked in sequence. All Workday tenants (`*.myworkdayjobs.com`) sit behind one Cloudflare
+zone, so their requests are paced as a single group (one request every 3 seconds) regardless of `FEED_WORKERS`.
+Each Workday tenant is read with as few requests as possible: India only (the tenant's country or city facet),
+newest first, stopping at the first page that reaches past the collection window; usually one or two requests.
+If a challenge blocks only a posting's detail page, the role is still kept from the official listing (title,
+location, apply link and the listing's "Posted N days ago" date) with `detailPending: true` and no description;
+a later run fills the description in. Each run starts with the sources that were blocked or skipped in the
+previous run (from `meta.json` → `sources`), so the same companies are not always the ones left out.
+Transient errors (5xx, timeouts) are retried with backoff. A rate limit or Cloudflare challenge is waited out at
+most twice (20 s, then 60 s, honouring `Retry-After`), within a shared budget per rate group
+(`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 600); after that the source is reported as blocked and the rest of
+that exact host is skipped. Challenges are never solved or evaded. The collector stops starting new companies
+after `COLLECT_DEADLINE_SECONDS` (default 2100) so the run finishes within the 2700-second task timeout; any
+company not started is reported as skipped. The execution logs show the duration of each company check, a
+coverage summary and the duration of the full collection.
+
+Each source in `meta.json` → `sources` has a `state`, and `meta.json` → `coverage` counts them:
+`ok` (listings returned, no errors; the only state counted as `successful`), `empty` (answered with zero listings;
+usually a wrong board or site), `partial` (some listings read before an error or block), `blocked`, `failed`,
+`skipped`, `unconfigured` (no integration) and `disabled` (screened candidate not yet enabled). `configured`
+counts enabled sources with an adapter; `failed` is `configured − successful`.
 
 Click **Create**, then **Execute**. After the execution succeeds, reload the dashboard and check **Last refreshed**.
 The collector merges the new results with the current feed in the bucket.
@@ -157,3 +176,28 @@ the failed step. This pipeline sends the step output to Cloud Logging.
 The hosted feed needs no LLM key. For hosted resume tailoring, store the key in Secret Manager with
 `scripts/enable_hosted_tailoring.sh` ([HOSTED_FEATURES.md](HOSTED_FEATURES.md)). Keep keys for the local app in
 your keyring or gitignored `.env`.
+
+## Automatic JD review (optional)
+
+The refresh job can classify each new job description with an OpenAI model, keep only verbatim evidence, and cache
+the result in `gs://${PROJECT_ID}-job-ai-feed/jd-analysis-cache.json` so a description is never paid for twice. It
+stays off until the job has `OPENAI_API_KEY`, `JD_LLM_MODEL` and positive token prices. When it is off,
+`meta.json` → `semantic_review.note` says which setting is missing, and the dashboard's **Collection health**
+shows the same note.
+
+```bash
+bash scripts/enable_automatic_jd_review.sh "$PROJECT_ID" "$REGION" MODEL INPUT_USD_PER_MILLION OUTPUT_USD_PER_MILLION
+```
+
+Use the model's current published prices. Each call reserves a conservative maximum against
+`JD_MONTHLY_BUDGET_USD` (default 5) before the request is sent, and the reservation is reconciled to the reported
+token usage afterwards; a failed API call releases its reservation. To verify, execute the job once and check:
+
+```bash
+gcloud storage cat "gs://${PROJECT_ID}-job-ai-feed/meta.json" \
+  | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['semantic_review'], indent=2))"
+```
+
+`enabled: true` with `reviewed` or `cached` above zero confirms it ran. `invalid` counts outputs rejected because the
+evidence was not verbatim in the description, `budget_skipped` counts descriptions deferred by the monthly budget,
+and `stopped` names an API error that ended the run's reviews early.

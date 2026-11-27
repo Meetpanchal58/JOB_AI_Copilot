@@ -1,5 +1,6 @@
 # Tests, lint and type checks.
 -r requirements.txt
+-r collector/requirements.txt
 pytest==9.2.0
 pytest-asyncio==1.5.0
 pypdf==7.1.1

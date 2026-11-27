@@ -1,0 +1,204 @@
+"""Automatic JD review budget, cache and failure handling in the cloud refresh job."""
+import io
+import json
+from urllib.error import HTTPError
+
+import pytest
+
+pytest.importorskip("google.cloud.storage")
+from tools import refresh_cloud_feed as refresh  # noqa: E402
+
+JD = ("You will build dashboards in Tableau for the pricing team.\n"
+      "Write SQL queries against Snowflake to analyse promotions.\n")
+
+
+class Blob:
+    def __init__(self, store, name):
+        self.store, self.name = store, name
+
+    @property
+    def generation(self):
+        return self.store.get(self.name, (None, 0))[1]
+
+    def download_as_text(self, if_generation_match=None):
+        data, generation = self.store[self.name]
+        assert if_generation_match in (None, generation)
+        return data
+
+    def upload_from_string(self, data, content_type=None, if_generation_match=None):
+        current = self.store.get(self.name, (None, 0))[1]
+        if if_generation_match is not None and if_generation_match != current:
+            raise RuntimeError("precondition failed")
+        self.store[self.name] = (data, current + 1)
+
+    def upload_from_filename(self, path, content_type=None, if_generation_match=None):
+        self.upload_from_string(open(path, encoding="utf-8").read(), content_type, if_generation_match)
+
+    def download_to_filename(self, path, if_generation_match=None):
+        open(path, "w", encoding="utf-8").write(self.download_as_text(if_generation_match))
+
+
+class Bucket:
+    name = "test-bucket"
+
+    def __init__(self):
+        self.store = {}
+
+    def get_blob(self, name):
+        return Blob(self.store, name) if name in self.store else None
+
+    def blob(self, name):
+        return Blob(self.store, name)
+
+
+def completion(role="DA", evidence=("You will build dashboards in Tableau for the pricing team.",)):
+    return {"choices": [{"message": {"content": json.dumps({"role": role, "evidence": list(evidence)})}}],
+            "usage": {"prompt_tokens": 400, "completion_tokens": 60}}
+
+
+@pytest.fixture
+def configured(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("JD_LLM_MODEL", "test-model")
+    monkeypatch.setenv("JD_MONTHLY_BUDGET_USD", "5")
+    monkeypatch.setenv("JD_INPUT_USD_PER_MILLION", "0.4")
+    monkeypatch.setenv("JD_OUTPUT_USD_PER_MILLION", "1.6")
+
+
+def jobs(n=1, title="Data Analyst"):
+    return [{"id": str(i), "title": title, "descriptionText": JD} for i in range(n)]
+
+
+def test_disabled_review_explains_missing_configuration(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("JD_LLM_MODEL", "m")
+    result = refresh.automatic_review(Bucket(), jobs())
+    assert result["enabled"] is False and "OPENAI_API_KEY" in result["note"]
+
+
+def test_review_is_cached_and_reconciled_to_actual_usage(configured, monkeypatch):
+    calls = []
+    monkeypatch.setattr(refresh, "_chat_completion", lambda key, payload: calls.append(payload) or completion())
+    bucket = Bucket()
+    first = refresh.automatic_review(bucket, jobs(2))
+    assert first["reviewed"] == 1 and first["cached"] == 1 and len(calls) == 1
+    assert first["reserved_usd"] == "0.000256"  # 400*0.4/1e6 + 60*1.6/1e6
+    again = jobs(1)
+    second = refresh.automatic_review(bucket, again)
+    assert second["calls"] == 0 and again[0]["semantic_analysis"]["role"] == "DA"
+
+
+def test_budget_blocks_requests_before_they_are_sent(configured, monkeypatch):
+    monkeypatch.setenv("JD_MONTHLY_BUDGET_USD", "0.000001")
+    monkeypatch.setattr(refresh, "_chat_completion", lambda *a: pytest.fail("no paid request expected"))
+    result = refresh.automatic_review(Bucket(), jobs())
+    assert result["calls"] == 0 and result["budget_skipped"] == 1
+
+
+def test_unverifiable_evidence_is_rejected_and_review_continues(configured, monkeypatch):
+    outputs = iter([completion(evidence=("Text that is not in the description at all.",)), completion()])
+    monkeypatch.setattr(refresh, "_chat_completion", lambda *a: next(outputs))
+    result = refresh.automatic_review(Bucket(), jobs(1, "A") + jobs(1, "B"))
+    assert result["invalid"] == 1 and result["reviewed"] == 1
+
+
+def test_empty_model_output_does_not_stop_other_reviews(configured, monkeypatch):
+    outputs = iter([{"choices": [{"message": {"content": ""}}]}, completion()])
+    monkeypatch.setattr(refresh, "_chat_completion", lambda *a: next(outputs))
+    result = refresh.automatic_review(Bucket(), jobs(1, "A") + jobs(1, "B"))
+    assert result["invalid"] == 1 and result["reviewed"] == 1 and result["stopped"] is None
+
+
+def test_api_error_releases_reservation_and_stops(configured, monkeypatch):
+    def fail(*args):
+        raise HTTPError("https://api.openai.com", 401, "unauthorized", {}, io.BytesIO(b""))
+
+    monkeypatch.setattr(refresh, "_chat_completion", fail)
+    bucket = Bucket()
+    result = refresh.automatic_review(bucket, jobs(1, "A") + jobs(1, "B"))
+    assert result["stopped"] == "HTTP 401" and result["calls"] == 1
+    state = json.loads(bucket.store["jd-analysis-cache.json"][0])
+    assert float(state["reserved_usd"][next(iter(state["reserved_usd"]))]) == 0
+    assert result["monthly_reserved_calls"] == 0
+
+
+def test_chat_completion_retries_rate_limit(monkeypatch):
+    attempts = []
+
+    class Ok(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def urlopen(request, timeout):
+        attempts.append(1)
+        if len(attempts) == 1:
+            raise HTTPError(request.full_url, 429, "slow down", {}, io.BytesIO(b""))
+        return Ok(json.dumps(completion()).encode())
+
+    monkeypatch.setattr(refresh.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(refresh.time, "sleep", lambda s: None)
+    assert refresh._chat_completion("k", {})["choices"]
+    assert len(attempts) == 2
+
+
+def fake_collector(monkeypatch, statuses, roles):
+    def run(cmd, stdout, check):
+        status_path = cmd[cmd.index("--status") + 1]
+        json.dump(statuses, open(status_path, "w"))
+        for role in roles:
+            stdout.write(json.dumps(role) + "\n")
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+
+
+def test_refresh_publishes_honest_coverage(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    statuses = {
+        "NIQ": {"type": "smartrecruiters", "listed": 85, "in_cities": 51, "kept": 1, "error": None},
+        "Visa": {"type": "smartrecruiters", "listed": 0, "in_cities": 0, "kept": 0, "error": None},
+        "P&G": {"type": "workday", "listed": 27, "in_cities": 17, "kept": 0, "error": "blocked: HTTP 429"},
+        "Jio": {"type": "none", "listed": 0, "in_cities": 0, "kept": 0, "error": "no portal"},
+    }
+    role = {"company": "NIQ", "title": "Data Analyst", "reqId": "1", "applyLink": "https://x/1", "postedDate": "2026-11-25",
+            "descriptionText": JD}
+    fake_collector(monkeypatch, statuses, [role])
+    bucket = Bucket()
+    refresh.refresh(bucket, days=7)
+    meta = json.loads(bucket.store["meta.json"][0])
+    assert meta["coverage"]["successful"] == 1 and meta["coverage"]["configured"] == 3
+    assert meta["coverage"]["empty"] == 1 and meta["coverage"]["partial"] == 1 and meta["coverage"]["unconfigured"] == 1
+    assert meta["sources"]["Visa"]["state"] == "empty"
+    assert "OPENAI_API_KEY" in meta["semantic_review"]["note"]
+    assert json.loads(bucket.store["jobs.json"][0])[0]["title"] == "Data Analyst"
+
+
+def test_refresh_keeps_feed_when_nothing_was_collected(monkeypatch):
+    statuses = {"Visa": {"type": "smartrecruiters", "listed": 0, "in_cities": 0, "kept": 0, "error": None},
+                "P&G": {"type": "workday", "listed": 0, "in_cities": 0, "kept": 0, "error": "blocked: HTTP 429"}}
+    fake_collector(monkeypatch, statuses, [])
+    bucket = Bucket()
+    with pytest.raises(RuntimeError, match="kept"):
+        refresh.refresh(bucket, days=7)
+    assert "meta.json" not in bucket.store
+
+
+def test_evidence_with_different_spacing_is_stored_as_the_exact_jd_text(configured, monkeypatch):
+    jd = "You will build dashboards in  Tableau\nfor the pricing team – weekly.\n"
+    model_quote = "You will build dashboards in Tableau for the pricing team - weekly."
+    monkeypatch.setattr(refresh, "_chat_completion", lambda *a: completion(evidence=(model_quote,)))
+    job = {"id": "1", "title": "Data Analyst", "descriptionText": jd}
+    result = refresh.automatic_review(Bucket(), [job])
+    assert result["reviewed"] == 1 and result["invalid"] == 0
+    stored = job["semantic_analysis"]["evidence"][0]
+    assert stored == "You will build dashboards in  Tableau\nfor the pricing team – weekly." and stored in jd
+
+
+def test_verbatim_excerpt_requires_the_same_words():
+    jd = "Own the weekly revenue forecast.\nPartner with “growth” marketing."
+    assert refresh.verbatim_excerpt('Partner with "growth" marketing.', jd) == "Partner with “growth” marketing."
+    assert refresh.verbatim_excerpt("Own the monthly revenue forecast.", jd) is None
+    assert refresh.verbatim_excerpt("own the weekly revenue forecast.", jd) is None
+    assert refresh.verbatim_excerpt("   ", jd) is None
