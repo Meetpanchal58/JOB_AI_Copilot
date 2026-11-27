@@ -108,3 +108,29 @@ def test_health_counts_distinct_runs_before_rediscovery(monkeypatch, tmp_path):
     discovery.os.utime(status, ns=(stamp, stamp))
     discovery.main(args)
     assert calls == ["Acme"]
+
+
+def test_wikidata_matches_exact_name_and_rejects_ambiguous_claims():
+    hits = {"search": [{"id": "Q1", "label": "Acme"}, {"id": "Q2", "label": "Acme Holdings"}]}
+    site = {"mainsnak": {"datavalue": {"value": ROOT}}, "rank": "normal"}
+    entities = {"entities": {"Q1": {"claims": {"P856": [site]}}}}
+    def request(**params):
+        if params["action"] == "wbsearchentities":
+            return hits
+        assert params["ids"] == "Q1"
+        return entities
+    assert discovery.wikidata_website("Acme (India)", request=request) == ("Q1", ROOT)
+    entities["entities"]["Q1"]["claims"]["P856"].append(
+        {"mainsnak": {"datavalue": {"value": "https://acme-other.example/"}}}
+    )
+    assert discovery.wikidata_website("Acme", request=request) is None
+
+
+def test_wikidata_lead_cannot_activate_an_adapter(monkeypatch):
+    monkeypatch.setattr(discovery, "wikidata_website", lambda _: ("Q1", ROOT))
+    result = discovery.discover_from_wikidata("Acme", fetch=fixture([posting()]))
+    assert result.validation_status == "partially_verified"
+    assert result.total_jobs_discovered == 1
+    assert result.configuration is None
+    assert result.last_verified_at is None
+    assert result.verification_evidence[0]["reference"] == "https://www.wikidata.org/wiki/Q1"

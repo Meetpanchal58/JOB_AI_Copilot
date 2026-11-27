@@ -79,3 +79,31 @@ browser-observed endpoint paths, and pagination links. They require adapter
 validation before activation. The browser probe limits discovery to public,
 same-origin, permitted GET requests. Use `--cdp` for a local Obscura process
 and `--no-browser` for HTTP-only discovery.
+
+### Keyless discovery
+
+Use Wikidata's official website property (P856) as the starting point for the
+existing portal validator. The lookup requires an exact name or alias and a
+single website claim. Ambiguous results need a reviewed corporate URL.
+
+```bash
+python -m collector.portal_discovery --company "HDFC Bank" --wikidata
+python -m collector.portal_discovery --unconfigured --wikidata --no-browser
+```
+
+Wikidata leads can produce candidate evidence. To activate a supported adapter,
+confirm the employer website separately and supply it with `--website` and
+`--apply`. This mode does not need a Brave API key.
+
+The [first keyless audit](keyless_portal_audit.json) covers all 51 unconfigured
+companies. Wikidata returned 23 website leads. Job Seek had 14 exact normalized
+name matches, including one rejected match for Titan. These figures overlap.
+The automated Wikidata-seeded crawl recorded 44 unresolved and seven blocked
+results. These describe the bounded crawl from the candidate websites.
+
+The targeted follow-up confirmed BNP Paribas India Solutions' public listing
+page. Pages 1, 2 and 44 exposed 10, 10 and five job links respectively. Two
+official detail samples contained descriptions and posting dates. This is a
+candidate for an adapter after application-link and full pagination checks.
+The listed Upstox Lever and Bajaj Finserv PeopleStrong leads returned HTTP 404.
+Crawl policy restricted the Flipkart TurboHire lead.

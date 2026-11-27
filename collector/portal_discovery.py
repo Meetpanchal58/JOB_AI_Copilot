@@ -493,6 +493,67 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
     return result
 
 
+def wikidata_request(**params):
+    url = "https://www.wikidata.org/w/api.php?" + urlencode({"format": "json", **params})
+    request = Request(url, headers={"User-Agent": "JOB_AI_Copilot portal discovery/1.0 (https://github.com/Meetpanchal58/JOB_AI_Copilot)"})
+    with build_opener(NoRedirect()).open(request, timeout=10) as response:
+        return json.load(response)
+
+
+def wikidata_website(company, request=wikidata_request):
+    """Return an exact-name Wikidata website lead, or None for ambiguous names."""
+    name = re.split(r"\s*\(", company, maxsplit=1)[0].strip()
+    normalize = lambda value: "".join(re.findall(r"\w+", value.casefold()))
+    hits = request(action="wbsearchentities", search=name, language="en", limit=8).get("search", [])
+    ids = sorted({
+        hit["id"] for hit in hits
+        if re.fullmatch(r"Q[1-9][0-9]*", hit.get("id", ""))
+        and any(normalize(label) == normalize(name) for label in (
+            hit.get("label", ""), hit.get("match", {}).get("text", ""), *hit.get("aliases", [])
+        ))
+    })
+    if not ids:
+        return None
+    entities = request(action="wbgetentities", ids="|".join(ids), props="claims").get("entities", {})
+    leads = []
+    for entity, data in entities.items():
+        claims = [
+            claim for claim in data.get("claims", {}).get("P856", [])
+            if claim.get("rank") != "deprecated"
+            and candidate_url(claim.get("mainsnak", {}).get("datavalue", {}).get("value", ""))
+        ]
+        preferred = [claim for claim in claims if claim.get("rank") == "preferred"]
+        urls = {claim["mainsnak"]["datavalue"]["value"] for claim in preferred or claims}
+        if len(urls) == 1:
+            leads.append((entity, urls.pop()))
+        elif urls:
+            return None
+    return leads[0] if len(leads) == 1 else None
+
+
+def discover_from_wikidata(company, *, fetch=None, browser=None):
+    """Investigate a public website lead without granting registry-write authority."""
+    try:
+        lead = wikidata_website(company)
+    except (OSError, ValueError) as error:
+        return DiscoveryResult(company, failure_reason=f"Wikidata lookup failed: {error}")
+    if not lead:
+        return DiscoveryResult(company, failure_reason="Wikidata has no unambiguous exact-name official website")
+    entity, website = lead
+    outcome = discover(company, website=website, search=lambda _: [], fetch=fetch, browser=browser)
+    for evidence in outcome.verification_evidence:
+        if evidence["kind"] == "registry_website":
+            evidence["kind"] = "wikidata_website"
+            evidence["reference"] = f"https://www.wikidata.org/wiki/{entity}"
+    outcome.configuration = None
+    if outcome.validation_status in ("verified", "no_openings"):
+        outcome.validation_status = "partially_verified"
+        outcome.failure_reason = "Confirm the Wikidata website lead with --website before activation"
+    outcome.last_verified_at = None
+    outcome.confidence_score = min(outcome.confidence_score, 75)
+    return outcome
+
+
 def choose_with_openai(company, candidates):
     key = os.environ.get("OPENAI_API_KEY")
     model = os.environ.get("PORTAL_DISCOVERY_MODEL")
@@ -559,6 +620,7 @@ def main(argv=None):
     parser.add_argument("--registry", type=Path, default=CONFIG)
     parser.add_argument("--cache", type=Path, default=Path(".cache/portal-discovery.json"))
     parser.add_argument("--apply", action="store_true", help="Update the registry with verified candidates")
+    parser.add_argument("--wikidata", action="store_true", help="Use keyless Wikidata website discovery")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--cdp", help="Local Obscura CDP URL")
@@ -600,15 +662,20 @@ def main(argv=None):
     updated = False
     for entry in companies:
         website = args.website or entry.get("official_website")
-        key = json.dumps([entry["name"].casefold(), website])
+        key = json.dumps([entry["name"].casefold(), website, "wikidata" if args.wikidata else "brave"])
         saved = records.get(key, {})
         now = time.time()
         if not args.force and now - saved.get("attempted_at", 0) < (86400 * 30 if saved.get("result", {}).get("validation_status") == "verified" and not args.health else 86400):
             result = saved["result"]
         else:
-            result = asdict(discover(entry["name"], website=website,
-                                    browser=None if args.no_browser else lambda url: render_portal(url, args.cdp),
-                                    rank=choose_with_openai))
+            browser = None if args.no_browser else lambda url: render_portal(url, args.cdp)
+            if args.wikidata and not website:
+                outcome = discover_from_wikidata(entry["name"], browser=browser)
+            else:
+                outcome = discover(entry["name"], website=website,
+                                   search=(lambda _: []) if args.wikidata else brave_search,
+                                   browser=browser, rank=choose_with_openai)
+            result = asdict(outcome)
             records[key] = {"attempted_at": now, "result": result,
                             "last_known_good": result if result["configuration"] else saved.get("last_known_good")}
         if args.apply and result["validation_status"] == "verified" and result["configuration"]:
