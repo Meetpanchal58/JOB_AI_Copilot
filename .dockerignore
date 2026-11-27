@@ -47,6 +47,7 @@ collector/**
 !collector/ats_config.json
 !collector/collector.py
 !collector/portal_probe.py
+!collector/portal_discovery.py
 !collector/requirements.txt
 !tools/
 tools/**

@@ -1283,6 +1283,16 @@ def main(argv):
         except (OSError, ValueError):
             previous = None
     collect(days, only, status_path, workers, previous=previous)
+    if "--discovery-cache" in argv and status_path and not only:
+        from contextlib import redirect_stdout
+        from collector.portal_discovery import main as discover_portals
+
+        cache_path = argv[argv.index("--discovery-cache") + 1]
+        try:
+            with redirect_stdout(sys.stderr):
+                discover_portals(["--health", str(status_path), "--cache", cache_path, "--registry", str(CONFIG)])
+        except Exception as error:
+            log(f"Portal rediscovery unavailable: {type(error).__name__}: {error}")
 
 
 if __name__ == "__main__":

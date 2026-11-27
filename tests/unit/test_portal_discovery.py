@@ -1,0 +1,110 @@
+import json
+
+import pytest
+
+from collector import portal_discovery as discovery
+
+ROOT = "https://acme.example/"
+CAREER = ROOT + "careers"
+BOARD = "https://job-boards.greenhouse.io/acme"
+DETAIL = BOARD + "/jobs/123"
+API = discovery.board_api(BOARD)[0]
+
+
+def fixture(rows):
+    pages = {
+        ROOT: '<a href="/careers">Careers</a>',
+        CAREER: f'<a href="{BOARD}">Current openings</a>',
+        API: json.dumps({"jobs": rows, "meta": {"total": len(rows)}}),
+        DETAIL: "<title>Data Analyst at Acme</title>",
+    }
+    return lambda url: (200, pages[url], None) if url in pages else (404, "", None)
+
+
+def posting():
+    return {"title": "Data Analyst", "id": 123, "location": {"name": "Mumbai, India"},
+            "content": "<p>Build and maintain datasets</p>", "absolute_url": DETAIL}
+
+
+def test_reviewed_official_site_validates_native_adapter():
+    queries = []
+    result = discovery.discover("Acme", website=ROOT, search=lambda q: queries.append(q) or [],
+                                fetch=fixture([posting()]))
+    assert queries == [f"Acme {suffix}" for suffix in discovery.QUERIES]
+    assert result.validation_status == "verified"
+    assert result.public_api_endpoint == API
+    assert result.careers_landing_url == CAREER
+    assert result.total_jobs_discovered == result.india_jobs_discovered == 1
+    assert result.configuration["slug"] == "acme"
+    assert result.last_verified_at
+
+
+def test_search_inference_returns_candidate_without_registry_activation():
+    hits = [{"url": CAREER, "title": "Acme Careers"}, {"url": BOARD, "title": "Acme Jobs"}]
+    result = discovery.discover("Acme", search=lambda _: hits, fetch=fixture([posting()]))
+    assert result.validation_status == "partially_verified"
+    assert result.job_listing_url == BOARD
+    assert result.configuration is None
+
+
+def test_genuine_empty_api_and_failed_sample_are_distinct():
+    empty = discovery.discover("Acme", website=ROOT, search=lambda _: [], fetch=fixture([]))
+    broken = discovery.discover("Acme", website=ROOT, search=lambda _: [],
+                                fetch=fixture([{**posting(), "absolute_url": BOARD + "/jobs/404"}]))
+    assert empty.validation_status == "no_openings" and empty.total_jobs_discovered == 0
+    assert broken.validation_status == "partially_verified" and broken.configuration is None
+
+
+def test_blocked_path_does_not_fall_back_to_browser():
+    def fetch(url):
+        if url == CAREER:
+            raise discovery.Restricted("robots exclusion")
+        return fixture([])(url)
+
+    result = discovery.discover("Acme", website=ROOT, search=lambda _: [], fetch=fetch,
+                                browser=lambda _: pytest.fail("browser must not retry restricted path"))
+    assert result.validation_status == "blocked"
+
+
+def test_search_result_and_unrelated_redirect_do_not_authorize_third_party():
+    landing = '<a href="https://linkedin.com/jobs/acme">Jobs</a>'
+    result = discovery.discover("Acme", website=ROOT,
+                                search=lambda _: [{"url": BOARD, "title": "Acme jobs"}],
+                                fetch=lambda url: (200, landing, None))
+    assert result.job_listing_url is None
+    assert result.configuration is None
+
+
+def test_registry_apply_preserves_existing_source_on_failed_rediscovery(monkeypatch, tmp_path, capsys):
+    registry = tmp_path / "registry.json"
+    cache = tmp_path / "cache.json"
+    original = {"companies": [{"name": "Acme", "type": "none"}]}
+    registry.write_text(json.dumps(original))
+    monkeypatch.setattr(discovery, "discover", lambda *a, **kw: discovery.DiscoveryResult("Acme"))
+    args = ["--company", "Acme", "--registry", str(registry), "--cache", str(cache), "--apply", "--force"]
+    discovery.main(args)
+    assert json.loads(registry.read_text()) == original
+    monkeypatch.setattr(discovery, "discover", lambda *a, **kw: discovery.DiscoveryResult(
+        "Acme", official_website=ROOT, validation_status="verified",
+        configuration={"type": "greenhouse", "slug": "acme", "verified": True}))
+    discovery.main(args)
+    assert json.loads(registry.read_text())["companies"][0]["slug"] == "acme"
+    capsys.readouterr()
+
+
+def test_health_counts_distinct_runs_before_rediscovery(monkeypatch, tmp_path):
+    registry = tmp_path / "registry.json"
+    cache = tmp_path / "cache.json"
+    status = tmp_path / "status.json"
+    registry.write_text(json.dumps({"companies": [{"name": "Acme", "type": "lever"}]}))
+    status.write_text('{"Acme":{"state":"failed"}}')
+    calls = []
+    monkeypatch.setattr(discovery, "discover", lambda company, **kw: calls.append(company) or discovery.DiscoveryResult(company))
+    args = ["--health", str(status), "--registry", str(registry), "--cache", str(cache)]
+    discovery.main(args)
+    discovery.main(args)
+    assert calls == []
+    stamp = status.stat().st_mtime_ns + 1_000_000
+    discovery.os.utime(status, ns=(stamp, stamp))
+    discovery.main(args)
+    assert calls == ["Acme"]

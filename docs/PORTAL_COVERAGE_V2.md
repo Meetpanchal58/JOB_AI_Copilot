@@ -47,3 +47,35 @@ The browser probe is for discovery. Chromium passed a local Playwright fixture c
 **Keep PR #11 in draft.** Current results cover the registry inventory and a live attempt for configured sources. The 112 independent portal audits, 95% accessible-source coverage and sampled recall, published duplicate and official-link targets, hourly freshness, and non-regression against production remain open. The collector uses its existing persistent feed and retains missing jobs. Absence-based expiration from complete source scans, recurring rediscovery, and browser extraction in the production image still need implementation or validation.
 
 The collector image passed an offline entry-point smoke test. The local build used the managed proxy CA as a temporary BuildKit secret. The production metadata object returned HTTP 403 from this environment, which has no configured GCP identity. Validate the Cloud Run job, scheduler, dashboard, feed generations, and authorized semantic JD review in isolation before requesting approval. See [Cloud Run staging and rollback](CLOUD_RUN.md#staging-and-rollback-for-collector-changes).
+
+## Official portal discovery
+
+Set `BRAVE_SEARCH_API_KEY` to query Brave. A reviewed company website also
+supports discovery without a search key. Use `OPENAI_API_KEY` and
+`PORTAL_DISCOVERY_MODEL` to enable optional tie-breaking among observed domains.
+The model can return a candidate index and discovery still validates the evidence.
+
+```bash
+python -m collector.portal_discovery --company "HDFC Bank"
+python -m collector.portal_discovery --company "HDFC Bank" --website https://www.hdfc.bank.in/careers
+python -m collector.portal_discovery --unconfigured
+python -m collector.portal_discovery --health /tmp/status.json
+```
+
+The CLI caches attempts locally for one day and verified results for 30 days.
+Use `--force` to refresh and `--cache` to select a persistent path. Run the
+collector as a module with `--status /tmp/status.json --discovery-cache /path/to/cache.json`
+to discover unconfigured sources and queue configured sources after two distinct
+unhealthy reports. URL differences in a health report also trigger discovery.
+Health-triggered proposals leave the active registry unchanged. The Cloud Run
+refresh is unchanged and this discovery step can run separately with a persistent cache.
+
+The default CLI is read-only for the registry. For a confirmed official
+corporate website, use `--apply` to persist a verified adapter proposal.
+A search-inferred domain needs an explicit `--website` review before activation.
+Greenhouse and Lever have live-verification and registry adapters. Other ATSs
+can be identified and produce evidence, including structured job samples,
+browser-observed endpoint paths, and pagination links. They require adapter
+validation before activation. The browser probe limits discovery to public,
+same-origin, permitted GET requests. Use `--cdp` for a local Obscura process
+and `--no-browser` for HTTP-only discovery.

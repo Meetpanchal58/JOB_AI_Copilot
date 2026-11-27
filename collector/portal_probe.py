@@ -60,15 +60,19 @@ def read_robots(origin, timeout=15):
     return robots
 
 
-def probe(url, endpoint=None):
+def probe(url, endpoint=None, *, validate_url=None):
     from playwright.sync_api import Error, sync_playwright
 
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
         raise ValueError("Expected reviewed HTTPS career URL")
+    if validate_url:
+        validate_url(url)
     origin = f"https://{parts.netloc}"
     robots = read_robots(origin)
     if not robots.can_fetch(PROBE_AGENT, url):
+        return {"state": "restricted"}
+    if validate_url and robots.crawl_delay(PROBE_AGENT):
         return {"state": "restricted"}
     redirect = None
 
@@ -102,6 +106,17 @@ def probe(url, endpoint=None):
             context = browser.new_context(user_agent=PROBE_AGENT, service_workers="block")
             context.route("**/*", route_request)
             page = context.new_page()
+            public_json_responses = set()
+
+            def observe(response):
+                target = urlsplit(response.url)
+                if (response.ok and response.request.method == "GET"
+                        and (target.scheme, target.netloc) == (parts.scheme, parts.netloc)
+                        and "json" in response.headers.get("content-type", "").lower()
+                        and re.search(r"job|vacanc|position|requisition", target.path, re.I)):
+                    public_json_responses.add(target._replace(query="", fragment="").geturl())
+
+            page.on("response", observe)
             try:
                 response = page.goto(url, wait_until="domcontentloaded", timeout=20000)
             except Error:
@@ -121,7 +136,8 @@ def probe(url, endpoint=None):
             candidates = [a for a in links if a["title"] and urlsplit(a["url"]).scheme == "https"
                           and re.search(r"job|career|vacanc|position|requisition", urlsplit(a["url"]).path, re.I)]
             return {"state": "needs_validation", "postings": extract_postings(blocks),
-                    "candidate_links": candidates[:200], "url": page.url}
+                    "candidate_links": candidates[:200], "url": page.url,
+                    "public_json_responses": sorted(public_json_responses)[:20]}
         finally:
             browser.close()
 
