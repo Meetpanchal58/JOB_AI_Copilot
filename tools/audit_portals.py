@@ -6,31 +6,8 @@ import datetime as dt
 import json
 from io import StringIO
 from pathlib import Path
-from urllib.parse import urlsplit
-from urllib.request import BaseHandler, build_opener, install_opener
 
 from collector import collector
-from collector.portal_probe import NoRedirect, PROBE_AGENT, read_robots
-
-
-class RobotsPolicy(BaseHandler):
-    def __init__(self):
-        self.rules = {}
-
-    def https_request(self, request):
-        url = request.full_url
-        origin = f"https://{urlsplit(url).netloc}"
-        if origin not in self.rules:
-            try:
-                self.rules[origin] = read_robots(origin)
-            except OSError as error:
-                raise collector.PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
-        if not self.rules[origin].can_fetch(PROBE_AGENT, url):
-            raise collector.PortalRestricted(f"robots.txt excludes {urlsplit(url).path} on {origin}")
-        return request
-
-    def http_request(self, request):
-        raise collector.PortalRestricted("Insecure portal request")
 
 
 def main():
@@ -42,15 +19,20 @@ def main():
     args = parser.parse_args()
     companies = json.loads(Path(collector.CONFIG).read_text(encoding="utf-8"))["companies"]
     started = dt.datetime.now(dt.timezone.utc).isoformat()
-    install_opener(build_opener(RobotsPolicy(), NoRedirect()))
+    collector.install_portal_policy()
 
     output = StringIO()
     with redirect_stdout(output):
         statuses = collector.collect(args.days, workers=args.workers, deadline=args.deadline)
     descriptions = {}
+    observed_requisitions = set()
+    duplicate_rows = 0
     for line in output.getvalue().split("\n"):
         if line:
             job = json.loads(line)
+            identity = (job["company"].casefold(), job["reqId"])
+            duplicate_rows += identity in observed_requisitions
+            observed_requisitions.add(identity)
             if job.get("descriptionText") and not job.get("detailPending"):
                 name = job["company"]
                 descriptions[name] = descriptions.get(name, 0) + 1
@@ -85,6 +67,8 @@ def main():
         "days": args.days,
         "scope": "Automated extraction observations. Official URL ownership, pagination and job details require independent validation.",
         "collector_coverage": collector.coverage(statuses),
+        "duplicate_company_requisition_rows": duplicate_rows,
+        "relevant_rows_observed": len(observed_requisitions) + duplicate_rows,
         "companies": rows,
         "disabled_expansion_companies": [c["name"] for c in companies if not c.get("enabled", True)],
     }

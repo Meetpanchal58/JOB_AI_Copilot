@@ -46,11 +46,11 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def read_robots(origin):
+def read_robots(origin, timeout=15):
     robots = RobotFileParser()
     request = Request(f"{origin}/robots.txt", headers={"User-Agent": PROBE_AGENT})
     try:
-        with build_opener(NoRedirect()).open(request, timeout=15) as response:
+        with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
             robots.parse(response.read(512_000).decode("utf-8", errors="replace").splitlines())
     except HTTPError as error:
         with error:
@@ -61,7 +61,7 @@ def read_robots(origin):
 
 
 def probe(url, endpoint=None):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error, sync_playwright
 
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
@@ -75,13 +75,20 @@ def probe(url, endpoint=None):
     def route_request(route):
         nonlocal redirect
         target = urlsplit(route.request.url)
+        if route.request.method not in {"GET", "HEAD"}:
+            route.abort()
+            return
         if (target.scheme, target.netloc) != (parts.scheme, parts.netloc):
             route.abort()
             return
         if not robots.can_fetch(PROBE_AGENT, route.request.url):
             route.abort()
             return
-        response = route.fetch(max_redirects=0, timeout=15000)
+        try:
+            response = route.fetch(max_redirects=0, timeout=15000)
+        except Error:
+            route.abort()
+            return
         if 300 <= response.status < 400 and response.headers.get("location"):
             if route.request.is_navigation_request():
                 redirect = response.headers["location"]
@@ -97,7 +104,7 @@ def probe(url, endpoint=None):
             page = context.new_page()
             try:
                 response = page.goto(url, wait_until="domcontentloaded", timeout=20000)
-            except Exception:
+            except Error:
                 if redirect is not None:
                     return {"state": "redirect_review", "url": redirect}
                 raise

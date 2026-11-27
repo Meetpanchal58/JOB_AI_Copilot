@@ -201,3 +201,13 @@ gcloud storage cat "gs://${PROJECT_ID}-job-ai-feed/meta.json" \
 `enabled: true` with `reviewed` or `cached` above zero confirms it ran. `invalid` counts outputs rejected because the
 evidence was not verbatim in the description, `budget_skipped` counts descriptions deferred by the monthly budget,
 and `stopped` names an API error that ended the run's reviews early.
+
+## Staging and rollback for collector changes
+
+Build the collector image with `docker build -f collector/Dockerfile -t collector-pr-test .`. The pull request workflow checks that its refresh entry point imports in a container with networking disabled. Browser discovery runs separately from the deployed collector.
+
+Create a separate staging job and dashboard in `us-central1`. Give the staging collector service account read and write access to objects in an isolated feed bucket. Give the staging dashboard read access to that bucket. To deploy and execute the staging job, the operator needs Artifact Registry image access, Cloud Run job creation and execution permissions, and Service Account User on the staging runtime account. A scheduler identity needs Run Invoker on the staging job. For semantic review, configure `JD_LLM_MODEL`, the budget and model rates on the staging job, and grant the staging runtime account Secret Accessor on its authorized `OPENAI_API_KEY` secret.
+
+Run at least two scheduled refreshes against the staging bucket. Check the execution time, memory, per-source state, eligible job counts, list and detail rendering, and the semantic review status. Exercise a failed source and verify its existing jobs remain available. Confirm time budgets with `COLLECT_DEADLINE_SECONDS` and `COLLECT_COMPANY_DEADLINE_SECONDS` (defaults 2100 and 180 seconds). Check scheduler and job logs before promoting an image.
+
+Before deployment, record the current job image digest and save copies of the matching `jobs.json` and `meta.json` generations. For rollback, pause the affected scheduler and wait for any running execution to finish or cancel it. Update the job to the previous image digest. If feed recovery is needed, restore both saved files using generation preconditions. Verify the dashboard and run the restored job once before resuming the scheduler. Production promotion and rollback require the operator's approval.

@@ -202,3 +202,24 @@ def test_verbatim_excerpt_requires_the_same_words():
     assert refresh.verbatim_excerpt("Own the monthly revenue forecast.", jd) is None
     assert refresh.verbatim_excerpt("own the weekly revenue forecast.", jd) is None
     assert refresh.verbatim_excerpt("   ", jd) is None
+
+
+def test_refresh_rejects_a_feed_published_during_collection(monkeypatch):
+    bucket = Bucket()
+    initial = '[{"id":"initial"}]'
+    newer = '[{"id":"newer"}]'
+    bucket.blob("jobs.json").upload_from_string(initial)
+    fake_collector(monkeypatch, {
+        "Acme": {"type": "lever", "listed": 1, "kept": 0, "error": None},
+    }, [])
+    run = refresh.subprocess.run
+
+    def concurrent_refresh(*args, **kwargs):
+        run(*args, **kwargs)
+        bucket.blob("jobs.json").upload_from_string(newer, if_generation_match=1)
+
+    monkeypatch.setattr(refresh.subprocess, "run", concurrent_refresh)
+    with pytest.raises(AssertionError):
+        refresh.refresh(bucket, days=7)
+    assert bucket.store["jobs.json"] == (newer, 2)
+    assert "meta.json" not in bucket.store

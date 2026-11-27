@@ -43,6 +43,7 @@
 !collector/ats_config.json
 !collector/cloudbuild.yaml
 !collector/collector.py
+!collector/portal_probe.py
 !collector/requirements.txt
 !tools/
 !tools/build_feed_json.py

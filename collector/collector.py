@@ -118,6 +118,46 @@ def pause(seconds):
     time.sleep(seconds)
 
 
+class RobotsPolicy(urllib.request.BaseHandler):
+    """Check each HTTPS request before it reaches a portal."""
+
+    def __init__(self):
+        self.rules = {}
+        self.next_request = {}
+        self.lock = threading.Lock()
+
+    def https_request(self, request):
+        parts = urllib.parse.urlsplit(request.full_url)
+        origin = f"https://{parts.netloc}"
+        rules = self.rules.get(origin)
+        if rules is None:
+            try:
+                rules = read_robots(origin, timeout=min(15, remaining()))
+            except OSError as error:
+                raise PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
+            self.rules[origin] = rules
+        if not rules.can_fetch(UA, request.full_url):
+            raise PortalRestricted(f"robots.txt excludes {parts.path} on {origin}")
+        delay = rules.crawl_delay(UA)
+        if delay:
+            with self.lock:
+                now = time.monotonic()
+                wait = max(0, self.next_request.get(origin, now) - now)
+                if wait >= remaining():
+                    raise CollectionDeadline("crawl delay exceeds the collection time budget")
+                self.next_request[origin] = now + wait + delay
+            if wait:
+                pause(wait)
+        return request
+
+    def http_request(self, request):
+        raise PortalRestricted("Insecure portal request")
+
+
+def install_portal_policy():
+    urllib.request.install_opener(urllib.request.build_opener(RobotsPolicy(), NoRedirect()))
+
+
 # ---------------------------------------------------------------- helpers
 def rate_group(host):
     host = (host or "").lower().rstrip(".")
@@ -324,6 +364,7 @@ def workday(c):
         facet = c.get("country_facet", "locationCountry")
         queries = [({facet: [WORKDAY_INDIA]} if facet else {}, "", WORKDAY_MAX_PAGES)]
     for facets, term, max_pages in queries:
+        query_paths = set()
         for page in range(max_pages):
             body = {"appliedFacets": facets, "limit": 20, "offset": page * 20, "searchText": term}
             status, text = http(f"{base}/jobs", body)
@@ -346,7 +387,12 @@ def workday(c):
             if status != 200:
                 raise RuntimeError(f"HTTP {status} from {base}/jobs")
             d = json.loads(text)
-            posts = d.get("jobPostings", [])
+            posts = d["jobPostings"]
+            total = d["total"]
+            paths = {p["externalPath"] for p in posts if p.get("externalPath")}
+            if page * 20 < total and not paths.difference(query_paths):
+                raise RuntimeError(f"Workday pagination stalled at offset {page * 20} of {total}")
+            query_paths.update(paths)
             hints = []
             for p in posts:
                 path = p.get("externalPath", "")
@@ -359,12 +405,14 @@ def workday(c):
                        "reqId": (p.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0],
                        "applyLink": public + path, "postedDate": None, "postedHint": hint,
                        "detail": lambda path=path: workday_detail(base, path)}
-            if (page + 1) * 20 >= d.get("total", 0) or not posts:
+            if page * 20 + len(posts) >= total:
                 break
             # Newest-first listing: once a page ends past the window, later pages are older still.
             if not term and cutoff and hints and hints[-1] and hints[-1] < cutoff:
                 break
             pause(PAUSE)
+        else:
+            raise RuntimeError(f"Workday pagination reached the {max_pages}-page limit")
         pause(PAUSE)
 
 
@@ -896,18 +944,9 @@ def phonepe(c):
     """Read the public snapshot linked by PhonePe's careers page."""
     feed = c["feed_url"]
     detail_host = "jobs.smartrecruiters.com"
-    opener = urllib.request.build_opener(NoRedirect())
-    robots = {}
+    opener = urllib.request.build_opener(RobotsPolicy(), NoRedirect())
 
     def request(url, accept):
-        origin = f"https://{urllib.parse.urlsplit(url).netloc}"
-        if origin not in robots:
-            try:
-                robots[origin] = read_robots(origin)
-            except OSError as error:
-                raise PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
-        if not robots[origin].can_fetch(UA, url):
-            raise PortalRestricted(f"robots.txt excludes {url}")
         return http(url, accept=accept, opener=opener)
 
     def detail(url):
@@ -1197,6 +1236,7 @@ def check(path):
 
 
 def main(argv):
+    install_portal_policy()
     if argv and argv[0] == "check":
         return check(argv[1])
     days = int(argv[argv.index("--days") + 1]) if "--days" in argv else 2

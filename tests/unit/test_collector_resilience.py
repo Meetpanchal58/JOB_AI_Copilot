@@ -509,10 +509,6 @@ def test_smartrecruiters_empty_page_before_total_is_incomplete(monkeypatch):
 
 
 def test_phonepe_uses_public_rows_and_official_posting_date(monkeypatch):
-    class Allow:
-        def can_fetch(self, agent, url):
-            return True
-
     snapshot = {
         "totalCount": 2,
         "results": [
@@ -524,7 +520,6 @@ def test_phonepe_uses_public_rows_and_official_posting_date(monkeypatch):
     }
     page = '<meta itemprop="datePosted" content="2026-11-25T10:00:00Z">'
     page += '<section class="job-section" id="st-jobDescription"><p>Analyze pricing.</p></section>'
-    monkeypatch.setattr(collector, "read_robots", lambda origin: Allow())
     monkeypatch.setattr(collector, "http", lambda url, **kw: (
         200, json.dumps(snapshot) if url.endswith(".json") else page
     ))
@@ -544,3 +539,26 @@ def test_company_deadline_stops_retry_wait(monkeypatch):
             collector.pause(2)
     finally:
         collector._company_deadline.reset(token)
+
+
+def test_workday_repeated_page_is_incomplete(monkeypatch):
+    payload = json.dumps(_workday_page(["Posted Today"] * 20, 50))
+    monkeypatch.setattr(collector, "http", lambda *a, **kw: (200, payload))
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    with pytest.raises(RuntimeError, match="pagination stalled"):
+        list(collector.workday({"host": "a.wd1.myworkdayjobs.com", "tenant": "a", "site": "S"}))
+
+
+def test_portal_policy_checks_rules_for_each_path(monkeypatch):
+    from urllib.request import Request
+    from urllib.robotparser import RobotFileParser
+    rules = RobotFileParser()
+    rules.parse(["User-agent: *", "Disallow: /private", "Crawl-delay: 2"])
+    calls = []
+    monkeypatch.setattr(collector, "read_robots", lambda origin, **kwargs: calls.append(origin) or rules)
+    policy = collector.RobotsPolicy()
+    public_request = Request("https://careers.example.com/public")
+    assert policy.https_request(public_request) is public_request
+    with pytest.raises(collector.PortalRestricted, match="robots.txt excludes"):
+        policy.https_request(Request("https://careers.example.com/private"))
+    assert calls == ["https://careers.example.com"]
