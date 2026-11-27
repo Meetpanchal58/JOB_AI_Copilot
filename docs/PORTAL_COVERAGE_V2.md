@@ -107,3 +107,36 @@ official detail samples contained descriptions and posting dates. This is a
 candidate for an adapter after application-link and full pagination checks.
 The listed Upstox Lever and Bajaj Finserv PeopleStrong leads returned HTTP 404.
 Crawl policy restricted the Flipkart TurboHire lead.
+
+### Supplied career portal checks
+
+The [supplied portal audit](supplied_portal_audit.json) covers 53 URLs across
+51 registry entries. An initial HTTP check found structured job details for
+BNP Paribas and candidate detail links for NatWest and Aditya Birla Capital.
+Other URLs returned page content without confirmed listings, access
+restrictions, unreviewed redirects, or HTTP errors. These are per-URL
+observations and do not imply that the employer has zero vacancies.
+
+The BNP adapter walked the official India results through linked pagination
+and counted 449 distinct listing URLs, including 449 India listings and 346
+with Mumbai in the listing location. Four detail samples had structured
+requisition IDs, posting dates, and descriptions. The adapter includes an
+opt-in description-first collection mode so unfamiliar titles reach the
+existing profile matcher. The source remains staged while runtime and
+application routing are evaluated.
+
+The isolated seven-day collector trial for BNP reached its 240-second company
+budget after 272 cards and emitted 71 rows. The listings-only count matched
+the advertised 449, but the detail run was partial. The application URL was
+visible on the official detail page, and the ATS path was excluded by its
+robots file. BNP remains disabled for production collection.
+
+NatWest's regional results and official details were validated live. The India
+board exposed 49 location-specific listing rows in the first trial. The final
+run deduplicated by the employer's requisition reference, finding 29 unique
+requisitions and emitting 20 seven-day rows with descriptions in 23.3 seconds.
+Eleven were Bengaluru and nine were Gurugram/Noida. The existing role matcher
+classified six in its data or business families and fourteen as Other. This
+classification is not a measured relevance evaluation. The isolated feed
+build retained twenty distinct job IDs. NatWest is configured on this draft
+branch and will require a staging refresh before release.

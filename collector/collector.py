@@ -926,7 +926,85 @@ def bofa(c):
         raise RuntimeError(f"search service returned {len(jobs)} of {total} jobs; raise 'rows'")
 
 
-def jsonld_detail(url):
+def bnp_paribas(c):
+    """Read the official India results, following the board's next-page links."""
+    yield from html_job_board(
+        c, cards=r'<article class="[^"]*\bcard-offer\b[^"]*">(.*?)</article>',
+        link=r'<a href="([^"]+)" class="card-link"', title=r'<h3[^>]*>(.*?)</h3>',
+        location=r'<div class="offer-location">(.*?)</div>', detail_path=r'/en/careers/job-offer/[^/]+',
+        next_page=r'<a href="([^"]+)"[^>]*aria-label="Go to the next page"',
+        detail=lambda url: jsonld_detail(url, bnp_application=True),
+        remaining_count=r"See more job offers \(([0-9,]+) left\)",
+    )
+
+
+def natwest(c):
+    yield from html_job_board(
+        c, cards=r'(<a class="job" [^>]*data-job-card="true"[^>]*>.*?</a>)',
+        link=r'href="([^"]+)"', title=r'<p class="job__title">(.*?)</p>',
+        location=r'<p class="job__location">(.*?)</p>', detail_path=r'/jobs/\d+-[^/]+',
+        next_page=r'<link rel="next" href="([^"]+)"', detail=jsonld_detail,
+        requisition=r'<p class="job__reference">(.*?)</p>',
+    )
+
+
+def html_job_board(c, *, cards, link, title, location, detail_path, next_page, detail, remaining_count=None, requisition=None):
+    start = c["career_url"]
+    origin = urllib.parse.urlsplit(start)
+    url = start
+    seen_pages = set()
+    seen_jobs = set()
+    expected_total = None
+    while url:
+        if url in seen_pages or len(seen_pages) >= 100:
+            raise ValueError("Listing pagination loop or page limit")
+        seen_pages.add(url)
+        status, page = http(url, accept="text/html")
+        if status != 200:
+            raise RuntimeError(f"Listing HTTP {status}")
+        job_cards = re.findall(cards, page, re.S)
+        if not job_cards:
+            raise ValueError("Listing contains no recognized job cards")
+        if len(seen_pages) == 1 and remaining_count:
+            count = re.search(remaining_count, page)
+            if count:
+                expected_total = len(job_cards) + int(count[1].replace(",", ""))
+        new_jobs = 0
+        for card in job_cards:
+            href = re.search(link, card, re.S)
+            job_title = re.search(title, card, re.S)
+            job_location = re.search(location, card, re.S)
+            if not (href and job_title and job_location):
+                raise ValueError("Job card schema changed")
+            detail_url = urllib.parse.urljoin(start, html.unescape(href[1]))
+            parts = urllib.parse.urlsplit(detail_url)
+            if (parts.scheme, parts.netloc) != (origin.scheme, origin.netloc) or not re.fullmatch(detail_path, parts.path):
+                raise ValueError("Unexpected job detail URL")
+            reference = re.search(requisition, card, re.S) if requisition else None
+            if requisition and not reference:
+                raise ValueError("Job card has no requisition identifier")
+            job_id = strip_html(reference[1]) if reference else parts.path.rsplit("/", 1)[-1]
+            if job_id in seen_jobs:
+                continue
+            seen_jobs.add(job_id)
+            new_jobs += 1
+            yield {"title": strip_html(job_title[1]), "location": strip_html(job_location[1]),
+                   "reqId": job_id, "postedDate": None, "applyLink": detail_url,
+                   "detail": lambda detail_url=detail_url: detail(detail_url)}
+        if not new_jobs:
+            raise ValueError("Listing pagination returned no new listings")
+        next_links = re.findall(next_page, page)
+        url = urllib.parse.urljoin(start, html.unescape(next_links[0])) if next_links else None
+        if url:
+            parts = urllib.parse.urlsplit(url)
+            if (parts.scheme, parts.netloc, parts.path) != (origin.scheme, origin.netloc, origin.path):
+                raise ValueError("Unexpected next-page URL")
+            pause(PAUSE)
+    if expected_total is not None and len(seen_jobs) != expected_total:
+        raise ValueError(f"Listing count mismatch: {len(seen_jobs)} of {expected_total} advertised jobs")
+
+
+def jsonld_detail(url, *, bnp_application=False):
     status, page = http(url, accept="text/html")
     if status in (404, 410):
         return {"open": False, "closedReason": f"official detail HTTP {status}",
@@ -956,7 +1034,23 @@ def jsonld_detail(url):
         for requirement in requirements
     ):
         parts.append("Remote India")
-    return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")), "descriptionText": strip_html(jp.get("description", "")),
+    application_url = None
+    if bnp_application:
+        for href in re.findall(r'href="([^"]+)"', page):
+            candidate = html.unescape(href)
+            link = urllib.parse.urlsplit(candidate)
+            if (link.scheme == "https" and link.netloc == "bwelcome.hr.bnpparibas"
+                    and link.path == "/en_US/externalcareers/JobDetails"
+                    and urllib.parse.parse_qs(link.query).get("jobId")):
+                application_url = candidate
+                break
+        if application_url is None:
+            raise ValueError("BNP Paribas detail has no official application link")
+    identifier = jp.get("identifier")
+    requisition = identifier.get("value") if isinstance(identifier, dict) else None
+    return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")),
+            "descriptionText": strip_html(jp.get("description", "")), "officialReqId": requisition,
+            **({"officialApplicationUrl": application_url} if application_url else {}),
             "open": bool(jp) and not (expired and expired < today()), "closingDate": expired}
 
 
@@ -1003,7 +1097,7 @@ def phonepe(c):
 ADAPTERS = {"workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
-            "phonepe": phonepe}
+            "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",
@@ -1062,7 +1156,7 @@ def collect_company(c, cutoff, status, roles):
         if not location_ok(stub["location"]) and not c.get("detail_location"):
             continue
         status["in_cities"] += 1
-        if not title_ok(stub["title"]) or (stub["postedDate"] and stub["postedDate"] < cutoff):
+        if (not c.get("description_first") and not title_ok(stub["title"])) or (stub["postedDate"] and stub["postedDate"] < cutoff):
             continue
         if stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
@@ -1104,6 +1198,8 @@ def collect_company(c, cutoff, status, roles):
         roles.append({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
                       "location": location, "city": city_of(location), "postedDate": posted, "closingDate": closing,
                       "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
+                      **({"officialReqId": str(det["officialReqId"])} if det.get("officialReqId") else {}),
+                      **({"officialApplicationUrl": det["officialApplicationUrl"]} if det.get("officialApplicationUrl") else {}),
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"],
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
         pause(PAUSE / 2)

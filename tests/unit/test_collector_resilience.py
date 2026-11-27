@@ -592,3 +592,73 @@ def test_jsonld_remote_eligibility_requires_india(monkeypatch):
     assert not collector.location_ok(collector.jsonld_detail(url)["location"])
     posting["applicantLocationRequirements"].append({"@type": "Country", "name": "India"})
     assert collector.jsonld_detail(url)["location"] == "Remote India"
+
+
+def test_bnp_paribas_follows_linked_pages_and_rejects_repeated_results(monkeypatch):
+    start = "https://group.bnpparibas/en/careers/all-job-offers/india"
+    next_page = start + "?page=2"
+    def card(slug, title):
+        return (f'<article class="card-custom card-offer category-2">'
+                f'<a href="/en/careers/job-offer/{slug}" class="card-link">'
+                f'<h3>{title}</h3><div class="offer-location">Mumbai, India</div></a></article>')
+    pages = {
+        start: card("first", "Decision Science Specialist") +
+        '<a href="?page=2" aria-label="Go to the next page">Next</a>',
+        next_page: card("second", "Pricing Analyst"),
+    }
+    monkeypatch.setattr(collector, "http", lambda url, **kwargs: (200, pages[url]))
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    config = {"career_url": start}
+    assert [job["reqId"] for job in collector.bnp_paribas(config)] == ["first", "second"]
+    pages[next_page] = card("first", "Decision Science Specialist")
+    with pytest.raises(ValueError, match="no new listings"):
+        list(collector.bnp_paribas(config))
+
+
+def test_description_first_keeps_role_without_title_keyword(monkeypatch):
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    def adapter(_):
+        yield {"title": "Commercial Associate", "location": "Mumbai, India", "reqId": "123",
+               "postedDate": "2026-11-27", "applyLink": "https://example.com/jobs/123",
+               "detail": lambda: {"descriptionText": "Build SQL dashboards and pricing models."}}
+    monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
+    assert not collector.title_ok("Commercial Associate")
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "test", "description_first": True},
+                              "2026-11-20", {"listed": 0, "in_cities": 0, "kept": 0}, roles)
+    assert roles[0]["descriptionText"] == "Build SQL dashboards and pricing models."
+
+
+def test_bnp_application_link_must_point_to_employer_ats(monkeypatch):
+    detail = '<script type="application/ld+json">{"@type":"JobPosting","title":"Analyst","description":"Model data","identifier":{"value":"REQ1"}}</script>'
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (
+        200, detail + '<a href="https://bwelcome.hr.bnpparibas/en_US/externalcareers/JobDetails?jobId=42&amp;source=official">Apply</a>'))
+    job = collector.jsonld_detail("https://group.bnpparibas/example", bnp_application=True)
+    assert job["officialReqId"] == "REQ1"
+    assert job["officialApplicationUrl"].endswith("jobId=42&source=official")
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (
+        200, detail + '<a href="https://example.com/en_US/externalcareers/JobDetails?jobId=42">Apply</a>'))
+    with pytest.raises(ValueError, match="no official application"):
+        collector.jsonld_detail("https://group.bnpparibas/example", bnp_application=True)
+
+
+def test_natwest_india_cards_keep_location_and_original_detail_url(monkeypatch):
+    start = "https://jobs.natwestgroup.com/search/jobs/in/country/india"
+    page = ('<a class="job" href="/jobs/123-example" data-job-card="true">'
+            '<p class="job__title">Commercial Associate</p>'
+            '<p class="job__location">Mumbai, India</p><p class="job__reference">R-123</p></a>')
+    monkeypatch.setattr(collector, "http", lambda url, **kwargs: (200, page))
+    [job] = collector.natwest({"career_url": start})
+    assert job["applyLink"] == "https://jobs.natwestgroup.com/jobs/123-example"
+    assert job["reqId"] == "R-123"
+    assert job["title"] == "Commercial Associate"
+    assert job["location"] == "Mumbai, India"
+
+
+def test_bnp_advertised_count_detects_missing_next_link(monkeypatch):
+    page = ('<article class="card-offer"><a href="/en/careers/job-offer/one" class="card-link">'
+            '<h3>Commercial Associate</h3><div class="offer-location">Mumbai, India</div></a></article>'
+            '<button>See more job offers (10 left)</button>')
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    with pytest.raises(ValueError, match="1 of 11"):
+        list(collector.bnp_paribas({"career_url": "https://group.bnpparibas/en/careers/all-job-offers/india"}))

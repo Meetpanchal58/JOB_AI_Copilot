@@ -1127,9 +1127,11 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Gurugram, Bengaluru",
-      "type": "none",
-      "reason": "2026-11-26: rbs.wd3 site 'natwestgroup' answers 404 (wrong site name); jobs.natwestgroup.com answers a Cloudflare challenge (403) to automated reads, so the correct Workday site could not be confirmed.",
-      "verified": false
+      "type": "natwest",
+      "verified": true,
+      "host": "jobs.natwestgroup.com",
+      "career_url": "https://jobs.natwestgroup.com/search/jobs/in/country/india",
+      "description_first": true
     },
     {
       "name": "Novo Nordisk",
