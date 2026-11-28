@@ -85,13 +85,13 @@
       "type": "workday",
       "host": "morningstar.wd5.myworkdayjobs.com",
       "tenant": "morningstar",
-      "site": "Americas",
-      "verified": false,
-      "note": "2026-11-26: Cloudflare challenge; site 'Americas' may not hold India roles (unconfirmed).",
+      "site": "morningstar",
+      "verified": true,
+      "note": "2026-11-28: the official morningstar board returned India jobs; the Americas board returned zero for the same filter.",
       "score": 9,
       "decision": "Keep",
       "cities": "Navi Mumbai",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-28: listings verified"
     },
     {
       "name": "Procter & Gamble",
@@ -347,12 +347,13 @@
       "host": "db.wd3.myworkdayjobs.com",
       "tenant": "db",
       "site": "DBWebsite",
-      "verified": false,
-      "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
+      "country_facet": "Country",
+      "verified": true,
+      "note": "2026-11-28: the official listing advertises Country; the default country facet names return HTTP 400.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Pune, Mumbai, Bengaluru",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-28: listings verified"
     },
     {
       "name": "UBS",
