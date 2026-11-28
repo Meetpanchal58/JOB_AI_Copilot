@@ -265,6 +265,98 @@ def test_radancy_path_prefix(monkeypatch):
                                               "https://search.jobs.example/job/mumbai/quant-analyst/13015/2"]
 
 
+@pytest.mark.parametrize("total", [3, 4])
+def test_radancy_country_board_reconciles_pagination(monkeypatch, total):
+    urls = []
+
+    def http(url, **kwargs):
+        urls.append(url)
+        number = len(urls)
+        cards = (BARCLAYS, LEGACY)[number - 1]
+        return 200, (f'<section id="search-results" data-total-results="{total}" '
+                     f'data-total-pages="2" data-current-page="{number}">{cards}</section>')
+
+    monkeypatch.setattr(collector, "http", http)
+    jobs = collector.radancy({"host": "search.jobs.example", "country_board": "/en/india"})
+    assert [next(jobs)["reqId"] for _ in range(3)] == ["1", "2", "9"]
+    assert urls == ["https://search.jobs.example/en/india/1", "https://search.jobs.example/en/india/2"]
+    if total == 3:
+        assert list(jobs) == []
+    else:
+        with pytest.raises(ValueError, match="3 of 4"):
+            next(jobs)
+
+
+def test_peoplestrong_advances_by_returned_rows_and_checks_detail_dates(monkeypatch):
+    host = "careers.peoplestrong.test"
+    urls = []
+
+    def get_json(url, body=None):
+        urls.append(url)
+        if "/jobs/" in url:
+            number = len(urls)
+            return {"totalRecords": 2, "response": [{"jobCode": f"J/{number}", "jobTitle": "Analyst",
+                    "jobDetailUrl": f"https://{host}/job/detail/J_{number}", "jobPostedDate": "2026-11-27",
+                    "locationHierarchyComplete": "India>Maharashtra>Mumbai"}]}
+        return {"response": {"requisitionCode": "J/1", "CandidatePortalStartDate": "2026-11-26"}}
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    jobs = list(collector.peoplestrong({"host": host}))
+    assert [job["reqId"] for job in jobs] == ["J/1", "J/2"]
+    assert "offset=1" in urls[1]
+    with pytest.raises(ValueError, match="posting dates disagree"):
+        jobs[0]["detail"]()
+
+
+def test_my_next_hire_requires_separate_publication_dates(monkeypatch):
+    row = {"reqId": 42, "reqTitle": "Analyst", "location": "Mumbai", "approvedOn": "2026-10-01"}
+    publications = [{"requisitionId": 42, "publishedOn": "2026-11-01"},
+                    {"requisitionId": 42, "publishedOn": "2026-11-27"}]
+    monkeypatch.setattr(collector, "get_json", lambda url, body: {"reqDetailsBOList": [row]}
+                        if "reqlist" in url else {"data": {"careersJobPostingDatesList": publications}})
+    config = {"host": "example.mynexthire.test", "career_url": "https://example.test/careers/"}
+    assert list(collector.my_next_hire(config))[0]["postedDate"] == "2026-11-27"
+    publications.clear()
+    with pytest.raises(ValueError, match="0 of 1 jobs"):
+        list(collector.my_next_hire(config))
+
+
+def test_skima_requires_corroboration_for_empty_board(monkeypatch):
+    root = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    empty = 'Currently there are no job postings available.'
+    sitemap = f'<urlset xmlns="{root}"></urlset>'
+    monkeypatch.setattr(collector, "http", lambda url, **kwargs: (200, sitemap if url.endswith(".xml") else empty))
+    config = {"host": "careers.example.test"}
+    assert list(collector.skima(config)) == []
+    sitemap = (f'<urlset xmlns="{root}"><url><loc>https://careers.example.test/'
+               '957a708c-c02b-4d68-beab-777e800a7ee7</loc></url></urlset>')
+    with pytest.raises(ValueError, match="inventories disagree"):
+        list(collector.skima(config))
+
+
+def test_check_one_preserves_structured_expiration(monkeypatch):
+    page = ('<script type="application/ld+json">{"@type":"JobPosting",'
+            '"title":"Analyst","validThrough":"2000-01-01"}</script>')
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    assert collector.check_one("https://careers.example.com/job/1") == (False, "validThrough passed")
+
+
+def test_check_one_uses_public_detail_for_configured_smartrecruiters_routes(monkeypatch, tmp_path):
+    config = tmp_path / "registry.json"
+    config.write_text(json.dumps({"companies": [{"slug": "hmgroup", "public_board": "hm"}]}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    urls = []
+
+    def http(url, **kwargs):
+        urls.append(url)
+        return 410, ""
+
+    monkeypatch.setattr(collector, "http", http)
+    link = "https://jobs.smartrecruiters.com/HMGroup/123-title"
+    assert collector.check_one(link) == (False, "official detail HTTP 410")
+    assert urls == [link]
+
+
 def test_phenom_pages_india_results(monkeypatch):
     bodies = []
     pages = [{"refineSearch": {"status": 200, "totalHits": 3, "data": {"jobs": [

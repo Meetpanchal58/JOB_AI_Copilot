@@ -103,6 +103,104 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
 
 
 @pytest.mark.e2e
+@pytest.mark.parametrize("width", [390, 1280])
+def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, monkeypatch, width):
+    from backend.services import personalized_match
+
+    monkeypatch.setattr(personalized_match, "match", lambda job, _: job["fixture_match"])
+    today = datetime.now(UTC).date()
+    recent = today.isoformat()
+    yesterday = (today - timedelta(days=1)).isoformat()
+    older = (today - timedelta(days=10)).isoformat()
+
+    def job(company, location, role, visibility, priority, score, posted=recent, **fields):
+        return {
+            "id": company, "company": company, "title": company + " vacancy", "location": location,
+            "postedDate": posted, "descriptionText": "Review business requirements.",
+            "applyLink": "https://careers.example.test/jobs/" + company,
+            "fixture_match": {"role": role, "visibility": visibility, "priority": priority, "score": score},
+            **fields,
+        }
+
+    acme = job("Acme", "Thane and Pune", "BA", "recommended", "high", 80, target=True)
+    beacon = job("Beacon", "BLR", "Data Engineer", "recommended", "very_high", 97, yesterday)
+    stretch = job("Cobalt", "Gurugram", "DA", "stretch", "medium", 60)
+    old = job("Dune", "Remote India", "ML Engineer", "recommended", "low", 40, older)
+    closed = job("Closed", "Mumbai", "AI Engineer", "recommended", "high", 80, status="closed")
+    expired = job("Expired", "Pune", "AI Engineer", "recommended", "high", 80, closingDate=yesterday)
+    feed = tmp_path / "jobs.json"
+    feed.write_text(json.dumps([acme, beacon, stretch, old, closed, expired]), encoding="utf-8")
+    origin = "https://dashboard.example.run.app"
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=_CHROMIUM or None)
+        page = browser.new_page(timezone_id="UTC", viewport={"width": width, "height": 860})
+
+        def serve(route):
+            response = dashboard.get(route.request.url)
+            route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
+
+        page.route(origin + "/**", serve)
+        page.goto(origin + "/")
+        cards = page.locator("#feed article")
+        count = page.locator("#role-count")
+        company = page.locator("#company")
+        expect(count).to_have_text("2 listings")
+        expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Beacon"])
+        expect(page.locator("#city option")).to_have_text(["All cities", "Mumbai", "Pune", "Bengaluru"])
+        expect(page.locator("#role option")).to_have_text(["All roles", "Business Analyst", "Data Engineer"])
+        expect(page.locator("#priority option")).to_have_text(["All priorities", "Very high", "High"])
+        expect(page.locator("#feed-scope")).to_contain_text("2 closed or past deadline")
+        expect(page.locator("#feed-scope")).to_contain_text("1 outside this relevance view")
+        expect(cards.first).to_contain_text("Acme vacancy")
+        page.locator("#sort").select_option("match")
+        expect(cards.first).to_contain_text("Beacon vacancy")
+        first = cards.first
+        first.get_by_role("button", name="Job description").click()
+        expect(first.locator(".jd")).to_be_visible()
+        expect(first.get_by_role("link", name="Apply on company site")).to_have_attribute(
+            "href", "https://careers.example.test/jobs/Beacon"
+        )
+        company.select_option("Acme")
+        page.locator("#city").select_option("Bengaluru")
+        expect(cards).to_have_count(0)
+        expect(count).to_have_text("0 listings")
+        expect(page.get_by_text("No roles match these filters.")).to_be_visible()
+        page.get_by_role("button", name="Reset filters").click()
+        expect(cards).to_have_count(2)
+        page.locator("#relevance").select_option("all")
+        expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Beacon", "Cobalt"])
+        page.locator("#date").select_option("")
+        expect(company.locator("option").last).to_have_text("Dune")
+        company.select_option("Dune")
+
+        # Replace the jobs file without changing the metadata, as can happen between cloud object writes.
+        echo = job("Echo", "Pune", "PA", "recommended", "medium", 70)
+        feed.write_text(json.dumps([acme, echo]), encoding="utf-8")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Echo"])
+        expect(company).to_have_value("")
+        expect(count).to_have_text("2 listings")
+        company.select_option("Acme")
+        feed.write_text(json.dumps([acme]), encoding="utf-8")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme"])
+        expect(company).to_have_value("Acme")
+        expect(count).to_have_text("1 listing")
+
+        feed.write_text("{broken", encoding="utf-8")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator("#runline")).to_contain_text("Showing the last loaded listings")
+        expect(cards).to_have_count(1)
+        feed.write_text("[]", encoding="utf-8")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.get_by_text("The feed has no open listings.")).to_be_visible()
+        expect(company.locator("option")).to_have_text(["All companies"])
+        expect(count).to_have_text("0 listings")
+        browser.close()
+
+
+@pytest.mark.e2e
 def test_local_app_preselects_dashboard_listing(env):
     from backend.main import app as local_app
 

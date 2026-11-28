@@ -19,7 +19,7 @@ def registry(config):
                    "reason": company.get("reason", ""),
                    "host": company.get("host")}
 
-def extract_postings(blocks):
+def extract_postings(blocks, *, strict=True):
     result = []
     def visit(node):
         if isinstance(node, list):
@@ -33,7 +33,7 @@ def extract_postings(blocks):
             visit(node.get("@graph"))
     for block in blocks:
         try:
-            visit(json.loads(block))
+            visit(json.loads(block, strict=strict))
         except (ValueError, TypeError):
             continue
     return result
