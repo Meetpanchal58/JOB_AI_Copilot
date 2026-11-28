@@ -125,7 +125,7 @@ class PortalHTTP:
         origin = f"https://{host(url)}"
         if origin not in self.robots:
             try:
-                self.robots[origin] = read_robots(origin, timeout=8)
+                self.robots[origin] = read_robots(origin, timeout=8, validate_url=public_host)
             except OSError as error:
                 raise Restricted(f"robots.txt unavailable ({error})") from error
         rules = self.robots[origin]

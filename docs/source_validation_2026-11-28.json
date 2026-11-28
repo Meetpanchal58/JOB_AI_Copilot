@@ -1,0 +1,361 @@
+{
+  "generated_at": "2026-11-28T10:08:11.945505+00:00",
+  "scope": "Isolated full pagination and seven-day extraction. Counts are mutable live snapshots. Candidate counts are not measured profile relevance. No production publishing.",
+  "companies": [
+    {
+      "company": "JioStar",
+      "configuration": {
+        "name": "JioStar",
+        "type": "workday",
+        "host": "jiostar.wd102.myworkdayjobs.com",
+        "tenant": "jiostar",
+        "site": "JioStar",
+        "country_facet": null,
+        "detail_location": true,
+        "career_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar"
+      },
+      "checked_at": "2026-11-28T10:03:54.495374+00:00",
+      "status": "ok",
+      "total_listings": 193,
+      "unique_requisitions": 193,
+      "mumbai_listings": 52,
+      "samples": [
+        {
+          "title": "Director - Growth Strategy",
+          "id": "JR10100",
+          "url": "https://jiostar.wd102.myworkdayjobs.com/en-US/JioStar/job/Mumbai---OUC/Director---Growth-Strategy_JR10100",
+          "location": "Mumbai - OUC",
+          "posted_date": "2026-10-22",
+          "description_length": 3310,
+          "open": true
+        },
+        {
+          "title": "Senior Data Scientist",
+          "id": "JR11897",
+          "url": "https://jiostar.wd102.myworkdayjobs.com/en-US/JioStar/job/Bengaluru--We-Work/Senior-Data-Scientist_JR11897",
+          "location": "Bengaluru- We Work",
+          "posted_date": "2026-06-15",
+          "description_length": 4134,
+          "open": true
+        }
+      ],
+      "collector_status": {
+        "type": "workday",
+        "listed": 193,
+        "in_cities": 193,
+        "kept": 35,
+        "error": null
+      },
+      "emitted_with_descriptions": 35,
+      "undated_emitted": 0,
+      "seconds": 150.97,
+      "relevant_jobs": null,
+      "relevance_evaluation": "Not measured; emitted records are candidates for downstream profile matching."
+    },
+    {
+      "company": "Titan",
+      "configuration": {
+        "name": "Titan",
+        "type": "phenom",
+        "host": "careers.titan.in",
+        "locale": "in/en",
+        "career_url": "https://careers.titan.in/in/en/search-results"
+      },
+      "checked_at": "2026-11-28T10:03:54.496398+00:00",
+      "status": "ok",
+      "total_listings": 272,
+      "unique_requisitions": 272,
+      "mumbai_listings": 24,
+      "samples": [
+        {
+          "title": "Quality Control Manager",
+          "id": "P-102514",
+          "url": "https://careers.titan.in/in/en/job/P-102514",
+          "location": "Bengaluru, Karnataka, India | Bengaluru, Karnataka, India",
+          "posted_date": "2025-05-26",
+          "description_length": 2436,
+          "open": true
+        },
+        {
+          "title": "Manager-Talent Management",
+          "id": "P-103223",
+          "url": "https://careers.titan.in/in/en/job/P-103223",
+          "location": "Bengaluru, Karnataka, India | Bengaluru, Karnataka, India",
+          "posted_date": "2025-08-06",
+          "description_length": 5045,
+          "open": true
+        }
+      ],
+      "collector_status": {
+        "type": "phenom",
+        "listed": 272,
+        "in_cities": 140,
+        "kept": 6,
+        "error": null
+      },
+      "emitted_with_descriptions": 6,
+      "undated_emitted": 0,
+      "seconds": 23.97,
+      "relevant_jobs": null,
+      "relevance_evaluation": "Not measured; emitted records are candidates for downstream profile matching."
+    },
+    {
+      "company": "IDFC First Bank",
+      "configuration": {
+        "name": "IDFC First Bank",
+        "type": "phenom",
+        "host": "careers.idfcfirst.bank.in",
+        "locale": "in/en",
+        "career_url": "https://careers.idfcfirst.bank.in/in/en/search-results"
+      },
+      "checked_at": "2026-11-28T10:05:29.786745+00:00",
+      "status": "ok",
+      "total_listings": 1279,
+      "unique_requisitions": 1279,
+      "mumbai_listings": 222,
+      "samples": [
+        {
+          "title": "Credit Manager-FI Risk",
+          "id": "P-188149",
+          "url": "https://careers.idfcfirst.bank.in/in/en/job/P-188149",
+          "location": "Mumbai, Maharashtra, India | Mumbai, Maharashtra, India | {'country': 'India', 'city': 'Mumbai', 'location': 'Bandra Kurla Complex, Bandra East, Mumbai, Maharashtra, India', 'state': 'Maharashtra', 'cityState': 'Mumbai, Maharashtra', 'cityCountry': 'Mumbai, India', 'stateCountry': 'Maharashtra, India', 'cityStateCountry': 'Mumbai, Maharashtra, India', 'latlong': {'lat': 19.059769, 'lon': 72.866773}}",
+          "posted_date": "2025-11-11",
+          "description_length": 2126,
+          "open": true
+        },
+        {
+          "title": "Credit Manager-Commercial Banking",
+          "id": "P-191080",
+          "url": "https://careers.idfcfirst.bank.in/in/en/job/P-191080",
+          "location": "Mumbai, Maharashtra, India | Mumbai, Maharashtra, India | {'country': 'India', 'city': 'Mumbai', 'location': 'Mumbai, Maharashtra, India', 'state': 'Maharashtra', 'cityState': 'Mumbai, Maharashtra', 'cityCountry': 'Mumbai, India', 'stateCountry': 'Maharashtra, India', 'cityStateCountry': 'Mumbai, Maharashtra, India', 'latlong': {'lat': 19.0759837, 'lon': 72.8776559}}",
+          "posted_date": "2025-10-15",
+          "description_length": 2926,
+          "open": true
+        }
+      ],
+      "collector_status": {
+        "type": "phenom",
+        "listed": 1279,
+        "in_cities": 474,
+        "kept": 34,
+        "error": null
+      },
+      "emitted_with_descriptions": 34,
+      "undated_emitted": 0,
+      "listing_page_observations": [
+        {
+          "offset": 0,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 50,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 100,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 150,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 200,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 250,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 300,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 350,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 400,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 450,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 500,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 550,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 600,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 650,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 700,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 750,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 800,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 850,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 900,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 950,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1000,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1050,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1100,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1150,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1200,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1250,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1300,
+          "advertised_total": 1376,
+          "rows": 50
+        },
+        {
+          "offset": 1350,
+          "advertised_total": 1376,
+          "rows": 26
+        }
+      ],
+      "seconds": 85.12,
+      "relevant_jobs": null,
+      "relevance_evaluation": "Not measured; emitted records are candidates for downstream profile matching."
+    },
+    {
+      "company": "BNP Paribas",
+      "checked_at": "2026-11-28",
+      "configuration": {
+        "career_url": "https://group.bnpparibas/en/careers/all-job-offers/india",
+        "type": "bnp_paribas",
+        "timeout_seconds": 600
+      },
+      "status": "ok",
+      "total_listings": 432,
+      "collector_status": {
+        "type": "bnp_paribas",
+        "listed": 432,
+        "in_cities": 432,
+        "kept": 77,
+        "error": null,
+        "state": "ok",
+        "seconds": 339.8
+      },
+      "emitted_with_descriptions": 77,
+      "emitted_mumbai": 63,
+      "unique_emitted_requisitions": 77,
+      "seconds": 339.8,
+      "relevant_jobs": null,
+      "application_access": "Public official detail pages verified; linked application ATS excludes crawlers and was not fetched.",
+      "samples": [
+        {
+          "title": "Assistant Manager - SMS Accounting & Controls",
+          "url": "https://group.bnpparibas/en/careers/job-offer/assistant-manager-sms-accounting-controls",
+          "id": "assistant-manager-sms-accounting-controls",
+          "official_requisition": "1234567890100126019",
+          "posted_date": "2026-11-27",
+          "description_length": 7462
+        },
+        {
+          "title": "AVP Continuous Improvement",
+          "url": "https://group.bnpparibas/en/careers/job-offer/avp-continuous-improvement",
+          "id": "avp-continuous-improvement",
+          "official_requisition": "612345678901014313",
+          "posted_date": "2026-11-27",
+          "description_length": 7043
+        },
+        {
+          "title": "Associate - Asset Management Client Institutional Reporting",
+          "url": "https://group.bnpparibas/en/careers/job-offer/associate-asset-management-client-institutional-reporting",
+          "id": "associate-asset-management-client-institutional-reporting",
+          "official_requisition": "1234567890100118689",
+          "posted_date": "2026-11-27",
+          "description_length": 8052
+        }
+      ]
+    }
+  ],
+  "regressions_fixed": [
+    {
+      "source": "JioStar",
+      "before": "40 of 193: later pages report total=0",
+      "after": "193 of 193 advertised requisitions traversed"
+    },
+    {
+      "source": "IDFC First Bank",
+      "before": "Stopped at 1000 raw rows without reporting truncation",
+      "after": "1376 advertised location rows traversed; 1279 unique requisitions in final snapshot"
+    },
+    {
+      "source": "BNP Paribas",
+      "before": "240-second budget exhausted during detail collection",
+      "after": "432 listings traversed in 339.8 seconds, 77 dated candidates with descriptions"
+    }
+  ]
+}

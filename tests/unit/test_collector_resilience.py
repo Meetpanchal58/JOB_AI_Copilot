@@ -624,7 +624,7 @@ def test_description_first_keeps_role_without_title_keyword(monkeypatch):
     monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
     assert not collector.title_ok("Commercial Associate")
     roles = []
-    collector.collect_company({"name": "Acme", "type": "test", "description_first": True},
+    collector.collect_company({"name": "Acme", "type": "test"},
                               "2026-11-20", {"listed": 0, "in_cities": 0, "kept": 0}, roles)
     assert roles[0]["descriptionText"] == "Build SQL dashboards and pricing models."
 
@@ -662,3 +662,73 @@ def test_bnp_advertised_count_detects_missing_next_link(monkeypatch):
     monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
     with pytest.raises(ValueError, match="1 of 11"):
         list(collector.bnp_paribas({"career_url": "https://group.bnpparibas/en/careers/all-job-offers/india"}))
+
+
+def test_undated_official_job_is_retained_without_inventing_freshness(monkeypatch):
+    def adapter(_):
+        yield {"title": "Commercial Associate", "location": "Mumbai, India", "reqId": "undated",
+               "postedDate": None, "applyLink": "https://example.com/jobs/undated",
+               "detail": lambda: {"descriptionText": "Build SQL dashboards and pricing models.", "open": True}}
+    monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "test"}, "2026-11-20",
+                              {"listed": 0, "in_cities": 0, "kept": 0}, roles)
+    assert len(roles) == 1
+    assert roles[0]["postedDate"] is None
+    assert roles[0]["postingDateUnknown"] is True
+    assert "detailPending" not in roles[0]
+
+
+@pytest.mark.parametrize('payload', [{}, {'data': {'jobs': []}},
+    {'totalHits': 3, 'data': {'jobs': []}}])
+def test_phenom_missing_or_incomplete_results_are_not_successful_zero(monkeypatch, payload):
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw: {'refineSearch': payload})
+    with pytest.raises(ValueError):
+        list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+
+
+def test_phenom_explicit_zero_and_duplicate_page(monkeypatch):
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw:
+                        {'refineSearch': {'totalHits': 0, 'data': {'jobs': []}}})
+    assert list(collector.phenom({'host': 'example.com', 'page_id': 'p'})) == []
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw:
+                        {'refineSearch': {'totalHits': 3, 'data': {'jobs': [{'jobId': '1'}]}}})
+    with pytest.raises(ValueError, match='stalled|repeated'):
+        list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+
+
+def test_workday_zero_total_on_later_pages_does_not_truncate(monkeypatch):
+    offsets = []
+    def http(url, body=None, **kwargs):
+        offset = body['offset']
+        offsets.append(offset)
+        jobs = [{'title': 'Commercial Associate', 'externalPath': f'/job/{i}',
+                 'locationsText': 'Mumbai', 'bulletFields': [str(i)]}
+                for i in range(offset, min(offset + 20, 43))]
+        return 200, json.dumps({'total': 43 if offset == 0 else 0, 'jobPostings': jobs})
+    monkeypatch.setattr(collector, 'http', http)
+    rows = list(collector.workday({'host': 'example.com', 'tenant': 'acme', 'site': 'jobs'}))
+    assert len(rows) == 43
+    assert offsets == [0, 20, 40]
+
+
+def test_phenom_traverses_more_than_one_thousand_rows(monkeypatch):
+    offsets = []
+    def get_json(url, body=None, **kwargs):
+        offset = body['from']; offsets.append(offset)
+        return {'refineSearch': {'totalHits': 1001, 'data': {'jobs': [
+            {'jobId': str(i), 'title': 'Commercial Associate', 'location': 'Mumbai'}
+            for i in range(offset, min(offset + 50, 1001))]}}}
+    monkeypatch.setattr(collector, 'get_json', get_json)
+    rows = list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+    assert len(rows) == 1001
+    assert offsets[-1] == 1000
+
+
+def test_phenom_total_counts_location_copies_but_emits_unique_requisitions(monkeypatch):
+    jobs = [{'jobId': '1', 'location': 'Mumbai'}, {'jobId': '1', 'location': 'Pune'},
+            {'jobId': '2', 'location': 'Mumbai'}]
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw:
+                        {'refineSearch': {'totalHits': 3, 'data': {'jobs': jobs}}})
+    rows = list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+    assert [r['reqId'] for r in rows] == ['1', '2']

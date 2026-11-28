@@ -236,12 +236,19 @@
     {
       "name": "JioStar",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "careers page not found at jiostar.com/careers",
+      "type": "workday",
+      "verified": true,
+      "reason": "2026-11-28: All 193 advertised public Workday requisitions traversed; official job details checked. Later API pages report total=0 and require preserving the initial count.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "jiostar.wd102.myworkdayjobs.com",
+      "tenant": "jiostar",
+      "site": "JioStar",
+      "country_facet": null,
+      "detail_location": true,
+      "timeout_seconds": 300,
+      "career_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar"
     },
     {
       "name": "Reliance Retail (JioMart, Ajio)",
@@ -370,12 +377,15 @@
     {
       "name": "BNP Paribas",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "group.bnpparibas careers answers 403 to automated reads",
+      "type": "bnp_paribas",
+      "verified": true,
+      "reason": "2026-11-28: Complete paced official India listing traversal: 432 listings, 77 seven-day records with descriptions in 339.8s. Application ATS path excludes crawling; official public detail pages remain the feed links.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "career_url": "https://group.bnpparibas/en/careers/all-job-offers/india",
+      "host": "group.bnpparibas",
+      "timeout_seconds": 600
     },
     {
       "name": "Standard Chartered",
@@ -456,12 +466,16 @@
     {
       "name": "IDFC First Bank",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "careers.idfcfirstbank.com has a broken TLS certificate",
+      "type": "phenom",
+      "verified": true,
+      "reason": "2026-11-28: Complete official India widget pagination: 1279 unique requisitions, 34 seven-day candidates with descriptions. The previous 1000-row cap was removed.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "careers.idfcfirst.bank.in",
+      "locale": "in/en",
+      "career_url": "https://careers.idfcfirst.bank.in/in/en/search-results",
+      "timeout_seconds": 300
     },
     {
       "name": "Hindustan Unilever",
@@ -815,11 +829,14 @@
       "name": "Titan",
       "target": false,
       "cities": "Bengaluru",
-      "type": "none",
-      "verified": false,
-      "reason": "titancompany.in/careers has no machine-readable listing (Ashby 'titan' is a different company)",
+      "type": "phenom",
+      "verified": true,
+      "reason": "2026-11-28: Complete India widget pagination traversed; 268 unique requisitions after deduplicating location rows. Official detail samples include full descriptions.",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "host": "careers.titan.in",
+      "locale": "in/en",
+      "career_url": "https://careers.titan.in/in/en/search-results"
     },
     {
       "name": "Uber",

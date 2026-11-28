@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
 
@@ -46,18 +46,43 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def read_robots(origin, timeout=15):
+def read_robots(origin, timeout=15, validate_url=None):
     robots = RobotFileParser()
-    request = Request(f"{origin}/robots.txt", headers={"User-Agent": PROBE_AGENT})
-    try:
-        with build_opener(NoRedirect()).open(request, timeout=timeout) as response:
-            robots.parse(response.read(512_000).decode("utf-8", errors="replace").splitlines())
-    except HTTPError as error:
-        with error:
-            if error.code not in (404, 410):
-                raise
-        robots.parse([])
-    return robots
+    url = f"{origin}/robots.txt"
+    initial = urlsplit(url)
+    seen = set()
+    opener = build_opener(NoRedirect())
+    for _ in range(5):
+        if url in seen:
+            raise OSError("robots.txt redirect loop")
+        seen.add(url)
+        if validate_url:
+            validate_url(url)
+        request = Request(url, headers={"User-Agent": PROBE_AGENT})
+        try:
+            with opener.open(request, timeout=timeout) as response:
+                body = response.read(512_001).decode("utf-8", errors="replace")
+                if len(body.encode("utf-8")) > 512_000 or re.search(r"<html\b|<!doctype\s+html", body, re.I):
+                    raise OSError("robots.txt returned HTML or exceeded size limit")
+                robots.parse(body.splitlines())
+                return robots
+        except HTTPError as error:
+            with error:
+                if error.code in (404, 410):
+                    robots.parse([])
+                    return robots
+                if error.code not in (301, 302, 303, 307, 308) or not error.headers.get("Location"):
+                    raise
+                target = urljoin(url, error.headers["Location"])
+                parts = urlsplit(target)
+                # Allow the employer's canonical www spelling, never unrelated hosts,
+                # login/home redirects, credentials, or a downgrade to plain HTTP.
+                if (parts.scheme != "https" or parts.username or parts.password
+                        or parts.port != initial.port or parts.path != "/robots.txt"
+                        or (parts.hostname or "").removeprefix("www.") != (initial.hostname or "").removeprefix("www.")):
+                    raise OSError("robots.txt redirected outside its canonical policy URL") from error
+                url = target
+    raise OSError("robots.txt redirect limit reached")
 
 
 def probe(url, endpoint=None, *, validate_url=None):
@@ -69,7 +94,7 @@ def probe(url, endpoint=None, *, validate_url=None):
     if validate_url:
         validate_url(url)
     origin = f"https://{parts.netloc}"
-    robots = read_robots(origin)
+    robots = read_robots(origin, validate_url=validate_url)
     if not robots.can_fetch(PROBE_AGENT, url):
         return {"state": "restricted"}
     if validate_url and robots.crawl_delay(PROBE_AGENT):

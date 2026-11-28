@@ -1,5 +1,51 @@
 # Career portal coverage V2
 
+## Follow-up validation on 28 November 2026
+
+Four previously unconfigured sources now use validated existing adapters. The registry
+contains **66 configured and 46 unconfigured** enabled companies, plus the unchanged
+seven disabled expansion entries. Configuration is not a claim of successful collection.
+[Isolated live evidence](source_validation_2026-11-28.json) records the following snapshots:
+
+| Company | Source requisitions | Seven-day candidates | Candidates with descriptions | Seconds |
+| --- | ---: | ---: | ---: | ---: |
+| BNP Paribas | 432 | 77 | 77 | 339.8 |
+| JioStar | 193 | 35 | 35 | 151.0 |
+| Titan | 272 | 6 | 6 | 24.0 |
+| IDFC FIRST Bank | 1,279 | 34 | 34 | 85.1 |
+
+These 152 candidates are **not** 152 verified profile matches. Precision and recall
+against labeled descriptions remain unmeasured. Counts change between live requests.
+JioStar's initial 193-listing reference was traversed completely after fixing a
+Workday bug: later pages report `total: 0` despite returning jobs. IDFC's final
+reference contained 1,376 location rows and 1,279 unique requisitions. The previous
+Phenom adapter silently stopped at 1,000 rows. Phenom now checks the advertised
+row count, deduplicates requisitions and reports missing, repeated or capped pages
+as incomplete rather than successful zero results.
+
+BNP now has a 600-second source budget within the overall refresh deadline. Its
+paced crawl completed without increasing request frequency. Official public job
+detail pages are the feed links; the linked application ATS excludes crawling
+and was not fetched. This does not certify the end-to-end application flow.
+
+Collection no longer requires title keywords before reading job descriptions.
+Undated official vacancies are retained with `postingDateUnknown`, without inventing
+a posting date. A subsequent verified date clears that flag. The profile matcher
+sends conflicting title/description cases for review rather than rejecting solely
+by title. Some native adapters still use configured search terms, so global
+95% recall is not established by this change.
+
+Robots checks support bounded HTTPS canonical `www` redirects to `/robots.txt`.
+Home/login redirects, unrelated hosts and HTML masquerading as a policy remain
+errors. Discovery revalidates the public address of each policy redirect.
+
+Keep PR #11 in draft. Full source coverage, labeled matching evaluation, production
+browser fallback and authenticated Cloud Run staging remain outstanding. No merge
+or production deployment was performed. The older comparison below is historical
+and used title-filtered collection; its emitted counts are not comparable to the
+new broader candidate counts.
+
+
 PR #11 adds PhonePe's official job snapshot, shared JobPosting parsing, bounded collection windows, earlier detection of incomplete pagination, structured India-eligible remote matching, and a read-only audit command. Previously collected jobs remain in the GCS feed during collection errors. The feed applies explicit official detail closures only from successful sources and can reopen those jobs when later confirmed active. Listings with a temporary detail failure retain a pending flag and carry a null date when no official date is available. Refreshes use the object generations observed before collection to reject writes that would overwrite newer data. Jobs and metadata are two separate GCS objects, so a publication interrupted between uploads can leave metadata one generation behind.
 
 ## Live observations on 27 November 2026

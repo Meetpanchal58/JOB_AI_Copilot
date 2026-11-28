@@ -45,6 +45,8 @@ def main(path, out=OUT, closures=None):
         jid = job_id(j)
         if jid in old:
             old[jid].update({k: v for k, v in j.items() if v not in (None, "")})
+            if old[jid].get("postedDate"):
+                old[jid].pop("postingDateUnknown", None)
             if not j.get("detailPending"):
                 if old[jid].pop("collectorClosure", None):
                     old[jid]["status"] = "open"

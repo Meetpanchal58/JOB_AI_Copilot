@@ -7,8 +7,8 @@ the company's own. Standard library only.
 
 Usage
   python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json]
-      Prints one JSON line per role in Mumbai MMR, Pune, Gurugram/Noida or Bengaluru whose title fits
-      Meet's areas and that was posted in the last N days (by the company's date).
+      Prints one JSON line per opportunity in the configured locations, posted within N days
+      or explicitly flagged as undated. Profile relevance is evaluated downstream.
   python3 collector.py check FILE
       FILE holds JSON lines (or a JSON list) of {"id": ..., "applyLink": ...}.
       Confirms each posting is still live on the official system and prints the
@@ -365,6 +365,7 @@ def workday(c):
         queries = [({facet: [WORKDAY_INDIA]} if facet else {}, "", WORKDAY_MAX_PAGES)]
     for facets, term, max_pages in queries:
         query_paths = set()
+        expected_total = None
         for page in range(max_pages):
             body = {"appliedFacets": facets, "limit": 20, "offset": page * 20, "searchText": term}
             status, text = http(f"{base}/jobs", body)
@@ -388,7 +389,13 @@ def workday(c):
                 raise RuntimeError(f"HTTP {status} from {base}/jobs")
             d = json.loads(text)
             posts = d["jobPostings"]
-            total = d["total"]
+            reported_total = d["total"]
+            if not isinstance(reported_total, int) or reported_total < 0:
+                raise ValueError("Workday response has no valid total")
+            # Workday can return total=0 on every page after the first, even
+            # while returning full pages. Preserve the query's advertised total.
+            expected_total = max(expected_total or 0, reported_total)
+            total = expected_total
             paths = {p["externalPath"] for p in posts if p.get("externalPath")}
             if page * 20 < total and not paths.difference(query_paths):
                 raise RuntimeError(f"Workday pagination stalled at offset {page * 20} of {total}")
@@ -406,6 +413,8 @@ def workday(c):
                        "applyLink": public + path, "postedDate": None, "postedHint": hint,
                        "detail": lambda path=path: workday_detail(base, path)}
             if page * 20 + len(posts) >= total:
+                if len(query_paths) != total:
+                    raise ValueError(f"Workday count mismatch: {len(query_paths)} of {total}")
                 break
             # Newest-first listing: once a page ends past the window, later pages are older still.
             if not term and cutoff and hints and hints[-1] and hints[-1] < cutoff:
@@ -734,7 +743,8 @@ def phenom(c):
         m = re.search(r'"pageId"\s*:\s*"([^"]+)"', page)
         page_id = m.group(1) if m else "page1"
     seen, offset, size = set(), 0, 50
-    while offset < 1000:
+    seen_pages = set()
+    while offset < 10000:
         body = {"lang": f"{lang}_{country}", "deviceType": "desktop", "country": country, "pageName": "search-results",
                 "ddoKey": "refineSearch", "sortBy": "Most recent", "subsearch": "", "from": offset, "jobs": True,
                 "counts": True, "all_fields": ["country", "city"], "size": size, "clearAll": False,
@@ -744,10 +754,23 @@ def phenom(c):
         d = get_json(f"https://{host}/widgets", body).get("refineSearch", {})
         if d.get("status") not in (200, None):
             raise RuntimeError(f"search service status {d.get('status')}")
-        jobs = d.get("data", {}).get("jobs", [])
+        data = d.get("data")
+        if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+            raise ValueError("Phenom response has no jobs array")
+        jobs = data["jobs"]
+        total = d.get("totalHits", data.get("totalHits"))
+        if not isinstance(total, int) or isinstance(total, bool) or total < 0:
+            raise ValueError("Phenom response has no valid totalHits")
+        before = len(seen)
+        signature = json.dumps(jobs, sort_keys=True)
+        if jobs and signature in seen_pages:
+            raise ValueError(f"Phenom pagination repeated a page at offset {offset}")
+        seen_pages.add(signature)
         for j in jobs:
             jid = str(j.get("jobId") or j.get("jobSeqNo") or "")
-            if not jid or jid in seen:
+            if not jid:
+                raise ValueError("Phenom listing has no requisition identifier")
+            if jid in seen:
                 continue
             seen.add(jid)
             loc = " | ".join(filter(None, [j.get("location"), j.get("cityStateCountry"), j.get("city"),
@@ -758,9 +781,16 @@ def phenom(c):
             yield {"title": j.get("title", ""), "location": loc, "reqId": jid, "postedDate": to_date(j.get("postedDate")),
                    "applyLink": full, "detail": lambda full=full: phenom_detail(full)}
         offset += len(jobs)
-        if not jobs or offset >= (d.get("totalHits") or 0):
+        if len(seen) == before and offset < total:
+            raise ValueError(f"Phenom pagination stalled at {offset} of {total}")
+        if offset >= total:
+            # The portal total includes location-specific copies of requisitions.
+            if offset != total:
+                raise ValueError(f"Phenom count mismatch: {offset} rows of {total}")
             break
         pause(PAUSE)
+    else:
+        raise ValueError("Phenom pagination reached the 10000-row limit")
 
 
 def phenom_detail(url):
@@ -1156,7 +1186,9 @@ def collect_company(c, cutoff, status, roles):
         if not location_ok(stub["location"]) and not c.get("detail_location"):
             continue
         status["in_cities"] += 1
-        if (not c.get("description_first") and not title_ok(stub["title"])) or (stub["postedDate"] and stub["postedDate"] < cutoff):
+        # Collection is deliberately broader than recommendation. The profile matcher
+        # needs the responsibilities before it can judge an unfamiliar role title.
+        if stub["postedDate"] and stub["postedDate"] < cutoff:
             continue
         if stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
@@ -1186,8 +1218,6 @@ def collect_company(c, cutoff, status, roles):
             continue
         if not det.get("open", True) or (posted and posted < cutoff):
             continue
-        if not posted and not det.get("detailPending"):
-            continue
         location = det.get("location") or stub["location"]
         if not location_ok(location):
             continue
@@ -1201,6 +1231,7 @@ def collect_company(c, cutoff, status, roles):
                       **({"officialReqId": str(det["officialReqId"])} if det.get("officialReqId") else {}),
                       **({"officialApplicationUrl": det["officialApplicationUrl"]} if det.get("officialApplicationUrl") else {}),
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"],
+                      **({"postingDateUnknown": True} if not posted else {}),
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
         pause(PAUSE / 2)
 
@@ -1260,7 +1291,17 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             else:
                 if index:
                     pause(PAUSE)
-                expires = min(company_started + COMPANY_DEADLINE, started + limit if limit else float("inf"))
+                # Large HTML boards need a longer sequential crawl, not faster requests.
+                # The global run deadline still bounds any source-specific allowance.
+                try:
+                    budget = float(c.get("timeout_seconds", COMPANY_DEADLINE))
+                except (TypeError, ValueError):
+                    budget = 0
+                if not 0 < budget <= 3600:
+                    st["error"] = "Invalid timeout_seconds: expected 0 < seconds <= 3600"
+                    st["state"] = source_state(st)
+                    continue
+                expires = min(company_started + budget, started + limit if limit else float("inf"))
                 deadline_token = _company_deadline.set(expires)
                 try:
                     collect_company(c, cutoff, st, roles[name])

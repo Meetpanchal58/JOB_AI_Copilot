@@ -138,12 +138,12 @@ def visibility(job, result):
     score = result.get("score")
     required = result.get("experience", {}).get("min")
     years = result.get("candidate_years")
-    if EXCLUDED_TITLE.search(title):
-        return "excluded", "Unrelated function or seniority"
     if not jd.strip():
         return "review", "Job description unavailable"
     if result.get("role") == "Other" or not TECH_SIGNALS.search(jd):
         return "excluded", "No clear target-role technical responsibilities"
+    if EXCLUDED_TITLE.search(title):
+        return "review", "Description has target responsibilities; verify the title's function or seniority"
     if required is not None and (required >= 5 or (years is not None and required - years > 1.5)):
         return "excluded", "Experience requirement substantially exceeds profile"
     if result.get("education_fit") == 0:
