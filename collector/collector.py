@@ -39,6 +39,7 @@ from contextvars import ContextVar
 from functools import cache
 from http.client import IncompleteRead
 from html.parser import HTMLParser
+from statistics import median
 from xml.etree import ElementTree
 
 try:
@@ -68,6 +69,12 @@ CHALLENGE_BUDGET = float(os.getenv("COLLECT_CHALLENGE_BUDGET_SECONDS", "600"))
 _rate_lock = threading.Lock()
 _rate_next = {}
 _challenge_spent = {}
+PEOPLESTRONG_API_PATH = "/api/cp/rest/altone/cp"
+PEOPLESTRONG_LIST_PATH = PEOPLESTRONG_API_PATH + "/jobs/v1"
+
+
+def is_peoplestrong_host(host):
+    return bool(host and host.endswith(".peoplestrong.com"))
 
 # Cities Meet is open to (updated 24 Nov 2026). CITY_TERMS drive location searches on each system;
 # CITY_OF maps a posting's location text to one of the four city labels shown on the feed.
@@ -143,14 +150,23 @@ class RobotsPolicy(urllib.request.BaseHandler):
             self.rules[origin] = rules
         if not rules.can_fetch(UA, request.full_url):
             raise PortalRestricted(f"robots.txt excludes {parts.path} on {origin}")
-        delay = rules.crawl_delay(UA)
-        if delay:
+        delay = rules.crawl_delay(UA) or 0
+        intervals = {origin: delay} if delay else {}
+        if is_peoplestrong_host(parts.hostname):
+            # Pace from the start of the request so time spent on a response or detail
+            # can satisfy the interval before the next page. Robots may require longer.
+            intervals[origin] = max(delay, PAUSE / 2)
+            if parts.path == PEOPLESTRONG_LIST_PATH:
+                intervals[(origin, "listing")] = PAUSE
+        if intervals:
             with self.lock:
                 now = time.monotonic()
-                wait = max(0, self.next_request.get(origin, now) - now)
+                start = max(now, *(self.next_request.get(key, now) for key in intervals))
+                wait = start - now
                 if wait >= remaining():
                     raise CollectionDeadline("crawl delay exceeds the collection time budget")
-                self.next_request[origin] = now + wait + delay
+                for key, interval in intervals.items():
+                    self.next_request[key] = start + interval
             if wait:
                 pause(wait)
         return request
@@ -1679,7 +1695,7 @@ def peoplestrong_detail(base, slug, job_code, listing_date):
 
 def peoplestrong(c):
     host = c["host"]
-    base = f"https://{host}/api/cp/rest/altone/cp"
+    base = f"https://{host}{PEOPLESTRONG_API_PATH}"
     organization_unit = c.get("organization_unit")
     offset, total = 0, None
     seen = set()
@@ -1719,7 +1735,8 @@ def peoplestrong(c):
         if offset == total:
             log(f"PeopleStrong listing pagination complete: {page} pages, {total} jobs")
             return
-        pause(PAUSE)
+        if not is_peoplestrong_host(host):
+            pause(PAUSE)
     raise ValueError("PeopleStrong listing exceeded its page limit")
 
 
@@ -1906,6 +1923,7 @@ def coverage(statuses):
 def collect_company(c, cutoff, status, roles):
     detail_blocked = None
     listing_date_authoritative = c.get("listing_date_authoritative", False)
+    details_are_paced = c["type"] == "peoplestrong" and is_peoplestrong_host(c.get("host"))
     for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
         remaining()
         status["listed"] += 1
@@ -1964,7 +1982,11 @@ def collect_company(c, cutoff, status, roles):
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"],
                       **({"postingDateUnknown": True} if not posted else {}),
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
-        pause(PAUSE / 2)
+        if not details_are_paced:
+            pause(PAUSE / 2)
+
+
+SETTLED_SOURCE_STATES = {"ok", "partial", "empty"}
 
 
 def prioritise(companies, previous):
@@ -1975,8 +1997,27 @@ def prioritise(companies, previous):
     last time spreads coverage across runs instead of always losing the same ones."""
     if not previous:
         return companies
-    done = {"ok", "partial", "empty"}
-    return sorted(companies, key=lambda c: (previous.get(c["name"]) or {}).get("state") in done)
+    return sorted(companies, key=lambda c: (previous.get(c["name"]) or {}).get("state") in SETTLED_SOURCE_STATES)
+
+
+def order_collection_lanes(lanes, previous):
+    """Start longer lanes first within each retry priority, keeping sources on the same lane."""
+    prior = previous or {}
+    durations = {}
+    for name, record in prior.items():
+        record = record or {}
+        seconds = record.get("seconds")
+        if record.get("state") != "skipped" and type(seconds) in (int, float) and 0 <= seconds <= 3600:
+            durations[name] = seconds
+    fallback = (median(durations.values()) if durations else 0) or 1.0
+
+    def priority(lane):
+        first = prior.get(lane[0]["name"]) or {}
+        settled = first.get("state") in SETTLED_SOURCE_STATES
+        estimated_seconds = sum(durations.get(source["name"], fallback) for source in lane)
+        return settled, -estimated_seconds
+
+    return sorted(lanes, key=priority)
 
 
 def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None):
@@ -2056,8 +2097,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
+    lanes = order_collection_lanes(hosts.values(), previous) if workers > 1 else hosts.values()
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        list(pool.map(collect_host, hosts.values()))
+        list(pool.map(collect_host, lanes))
     for st in status.values():
         st.setdefault("state", source_state(st))
     for company_roles in roles.values():

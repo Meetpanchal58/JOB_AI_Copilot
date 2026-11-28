@@ -175,6 +175,26 @@ def test_refresh_publishes_honest_coverage(monkeypatch):
     assert json.loads(bucket.store["jobs.json"][0])[0]["title"] == "Data Analyst"
 
 
+def test_refresh_passes_previous_source_durations_to_the_collector(monkeypatch, capsys):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    previous = {"Acme": {"state": "ok", "seconds": 30.5}}
+    bucket.blob("meta.json").upload_from_string(json.dumps({"sources": previous}))
+
+    def run(command, stdout, check):
+        from pathlib import Path
+
+        prior_path = Path(command[command.index("--previous") + 1])
+        assert json.loads(prior_path.read_text()) == previous
+        status_path = Path(command[command.index("--status") + 1])
+        current = {"Acme": {"type": "workday", "state": "ok", "listed": 1, "kept": 0}}
+        status_path.write_text(json.dumps(current))
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    refresh.refresh(bucket, days=7)
+    assert "collect " in capsys.readouterr().out
+
+
 def test_refresh_keeps_feed_when_nothing_was_collected(monkeypatch):
     statuses = {"Visa": {"type": "smartrecruiters", "listed": 0, "in_cities": 0, "kept": 0, "error": None},
                 "P&G": {"type": "workday", "listed": 0, "in_cities": 0, "kept": 0, "error": "blocked: HTTP 429"}}

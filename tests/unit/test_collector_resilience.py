@@ -308,6 +308,42 @@ def test_peoplestrong_advances_by_returned_rows_and_checks_detail_dates(monkeypa
         jobs[0]["detail"]()
 
 
+@pytest.mark.parametrize("robots_delay, expected", [
+    (None, [0, 0.5, 1.0, 1.5]),
+    (2, [0, 2, 4, 6]),
+])
+def test_peoplestrong_paces_request_starts_and_honors_robots(monkeypatch, robots_delay, expected):
+    from urllib.request import Request
+    from urllib.robotparser import RobotFileParser
+
+    robots = RobotFileParser()
+    robots.parse(["User-agent: *"] + ([f"Crawl-delay: {robots_delay}"] if robots_delay else []))
+    monkeypatch.setattr(collector, "read_robots", lambda *a, **kw: robots)
+    monkeypatch.setattr(collector, "PAUSE", 1)
+    clock = [0.0]
+    waits = []
+
+    def sleep(seconds):
+        waits.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr(collector.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(collector, "pause", sleep)
+    opener = collector.RobotsPolicy()
+    origin = "https://bflcareers.peoplestrong.com"
+    listing = collector.PEOPLESTRONG_LIST_PATH
+    starts = []
+    for path in (listing, "/api/cp/rest/altone/cp/job/J_1/v2", listing, "/job/detail/J_2"):
+        opener.https_request(Request(origin + path))
+        starts.append(clock[0])
+        clock[0] += 0.2  # Time spent inside the request also counts toward pacing.
+    assert starts == expected
+    before = clock[0]
+    opener.https_request(Request("https://hdfcergocareers.peoplestrong.com" + listing))
+    assert clock[0] == before
+    assert len(waits) == 3
+
+
 def test_my_next_hire_requires_separate_publication_dates(monkeypatch):
     row = {"reqId": 42, "reqTitle": "Analyst", "location": "Mumbai", "approvedOn": "2026-10-01"}
     publications = [{"requisitionId": 42, "publishedOn": "2026-11-01"},
@@ -554,6 +590,21 @@ def test_previous_misses_go_first():
     previous = {"A": {"state": "ok"}, "B": {"state": "blocked"}, "C": {"state": "skipped"}}
     assert [c["name"] for c in collector.prioritise(companies, previous)] == ["B", "C", "A"]
     assert collector.prioritise(companies, None) == companies
+
+
+def test_longer_collection_lanes_start_earlier_without_reordering_their_sources():
+    quick_retry = [{"name": "A"}]
+    shared_retry_lane = [{"name": "B"}, {"name": "C"}]
+    settled = [{"name": "D"}]
+    previous = {
+        "A": {"state": "blocked", "seconds": 5},
+        "B": {"state": "skipped", "seconds": 0},
+        "C": {"state": "ok", "seconds": 30},
+        "D": {"state": "ok", "seconds": 100},
+    }
+    lanes = [quick_retry, settled, shared_retry_lane]
+    assert collector.order_collection_lanes(lanes, previous) == [shared_retry_lane, quick_retry, settled]
+    assert collector.order_collection_lanes(lanes, None) == [shared_retry_lane, quick_retry, settled]
 
 
 def test_jibe_reads_listing_with_descriptions_and_stops_at_window(monkeypatch):
