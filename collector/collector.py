@@ -69,6 +69,12 @@ CHALLENGE_BUDGET = float(os.getenv("COLLECT_CHALLENGE_BUDGET_SECONDS", "600"))
 _rate_lock = threading.Lock()
 _rate_next = {}
 _challenge_spent = {}
+PEOPLESTRONG_API_PATH = "/api/cp/rest/altone/cp"
+PEOPLESTRONG_LIST_PATH = PEOPLESTRONG_API_PATH + "/jobs/v1"
+
+
+def is_peoplestrong_host(host):
+    return bool(host and host.endswith(".peoplestrong.com"))
 
 # Cities Meet is open to (updated 24 Nov 2026). CITY_TERMS drive location searches on each system;
 # CITY_OF maps a posting's location text to one of the four city labels shown on the feed.
@@ -144,14 +150,23 @@ class RobotsPolicy(urllib.request.BaseHandler):
             self.rules[origin] = rules
         if not rules.can_fetch(UA, request.full_url):
             raise PortalRestricted(f"robots.txt excludes {parts.path} on {origin}")
-        delay = rules.crawl_delay(UA)
-        if delay:
+        delay = rules.crawl_delay(UA) or 0
+        intervals = {origin: delay} if delay else {}
+        if is_peoplestrong_host(parts.hostname):
+            # Pace from the start of the request so time spent on a response or detail
+            # can satisfy the interval before the next page. Robots may require longer.
+            intervals[origin] = max(delay, PAUSE / 2)
+            if parts.path == PEOPLESTRONG_LIST_PATH:
+                intervals[(origin, "listing")] = PAUSE
+        if intervals:
             with self.lock:
                 now = time.monotonic()
-                wait = max(0, self.next_request.get(origin, now) - now)
+                start = max(now, *(self.next_request.get(key, now) for key in intervals))
+                wait = start - now
                 if wait >= remaining():
                     raise CollectionDeadline("crawl delay exceeds the collection time budget")
-                self.next_request[origin] = now + wait + delay
+                for key, interval in intervals.items():
+                    self.next_request[key] = start + interval
             if wait:
                 pause(wait)
         return request
@@ -1680,7 +1695,7 @@ def peoplestrong_detail(base, slug, job_code, listing_date):
 
 def peoplestrong(c):
     host = c["host"]
-    base = f"https://{host}/api/cp/rest/altone/cp"
+    base = f"https://{host}{PEOPLESTRONG_API_PATH}"
     organization_unit = c.get("organization_unit")
     offset, total = 0, None
     seen = set()
@@ -1720,7 +1735,8 @@ def peoplestrong(c):
         if offset == total:
             log(f"PeopleStrong listing pagination complete: {page} pages, {total} jobs")
             return
-        pause(PAUSE)
+        if not is_peoplestrong_host(host):
+            pause(PAUSE)
     raise ValueError("PeopleStrong listing exceeded its page limit")
 
 
@@ -1907,6 +1923,7 @@ def coverage(statuses):
 def collect_company(c, cutoff, status, roles):
     detail_blocked = None
     listing_date_authoritative = c.get("listing_date_authoritative", False)
+    details_are_paced = c["type"] == "peoplestrong" and is_peoplestrong_host(c.get("host"))
     for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
         remaining()
         status["listed"] += 1
@@ -1965,7 +1982,8 @@ def collect_company(c, cutoff, status, roles):
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"],
                       **({"postingDateUnknown": True} if not posted else {}),
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
-        pause(PAUSE / 2)
+        if not details_are_paced:
+            pause(PAUSE / 2)
 
 
 SETTLED_SOURCE_STATES = {"ok", "partial", "empty"}

@@ -83,9 +83,13 @@ that exact host is skipped. Challenges are never solved or evaded. The collector
 after `COLLECT_DEADLINE_SECONDS` (default 2100) so the run finishes within the 2700-second task timeout; any
 company not started is reported as skipped. With multiple workers, the collector uses the previous run's
 per-source durations to start longer groups ahead of shorter groups within the same retry priority.
-Host pacing and the number of workers stay the same. The execution logs show the duration of each
+The shared Workday pacing and the number of workers stay the same. The execution logs show the duration of each
 company check, a coverage summary, and separate timings for collection, preparation, semantic review,
 and publication. Compare these timings and coverage in staging before increasing the scheduler frequency.
+
+PeopleStrong counts time spent in network requests toward its pacing intervals. For each tenant the
+collector spaces request starts by at least 0.5 seconds and listing-page starts by at least one second.
+It honors any longer robots crawl delay. All listing pages and eligible details are still requested.
 
 Each source in `meta.json` → `sources` has a `state`, and `meta.json` → `coverage` counts them:
 `ok` (listings returned, no errors; the only state counted as `successful`), `empty` (answered with zero listings;
