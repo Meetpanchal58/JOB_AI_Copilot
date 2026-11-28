@@ -732,3 +732,37 @@ def test_phenom_total_counts_location_copies_but_emits_unique_requisitions(monke
                         {'refineSearch': {'totalHits': 3, 'data': {'jobs': jobs}}})
     rows = list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
     assert [r['reqId'] for r in rows] == ['1', '2']
+
+
+def test_workday_short_page_preserves_observed_jobs_and_reports_partial(tmp_path, monkeypatch, capsys):
+    company = {"name": "Acme", "type": "workday", "host": "acme.wd1.myworkdayjobs.com",
+               "tenant": "acme", "site": "careers"}
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"companies": [company]}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    offsets = []
+
+    def http(_url, body):
+        offset = body["offset"]
+        offsets.append(offset)
+        jobs = [
+            {"title": "Data Analyst", "externalPath": f"/job/{i}",
+             "locationsText": "Mumbai", "bulletFields": [str(i)], "postedOn": "Posted Today"}
+            for i in range(offset, 20 if offset == 0 else 22)
+        ]
+        if offset:
+            jobs[-1]["postedOn"] = "Posted 30 Days Ago"
+        return 200, json.dumps({"total": 50 if offset == 0 else 0, "jobPostings": jobs})
+
+    monkeypatch.setattr(collector, "http", http)
+    monkeypatch.setattr(collector, "workday_detail", lambda *_: {
+        "postedDate": collector.today(), "descriptionText": "Build dashboards.", "open": True,
+    })
+    status = collector.collect(7)["Acme"]
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert offsets == [0, 20]
+    assert status["state"] == "partial"
+    assert "short page at offset 20" in status["error"]
+    assert status["listed"] == 22
+    assert {r["reqId"] for r in rows} == {str(i) for i in range(21)}

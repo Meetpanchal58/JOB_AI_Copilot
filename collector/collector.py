@@ -416,6 +416,8 @@ def workday(c):
                 if len(query_paths) != total:
                     raise ValueError(f"Workday count mismatch: {len(query_paths)} of {total}")
                 break
+            if len(posts) < body["limit"]:
+                raise ValueError(f"Workday short page at offset {body['offset']}: {len(posts)} of {body['limit']}")
             # Newest-first listing: once a page ends past the window, later pages are older still.
             if not term and cutoff and hints and hints[-1] and hints[-1] < cutoff:
                 break
