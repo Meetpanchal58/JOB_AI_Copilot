@@ -1,0 +1,555 @@
+{
+  "checked_on_utc": "2026-11-27",
+  "scope": "All enabled sources with type none. Job Seek name matches and Wikidata P856 are candidate leads. Automated HTTP traversal was bounded; sampled follow-up evidence is recorded separately.",
+  "sources": {
+    "job_seek_companies": "https://github.com/colophon-group/jobseek/blob/main/apps/crawler/data/companies.csv",
+    "job_seek_boards": "https://github.com/colophon-group/jobseek/blob/main/apps/crawler/data/boards.csv",
+    "wikidata_property": "https://www.wikidata.org/wiki/Property:P856"
+  },
+  "companies": [
+    {
+      "company_name": "Jio Platforms",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.jio.com/",
+      "failure_reason": "www.jio.com: [Errno -2] Name or service not known",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q96418672",
+      "previously_reviewed_official_url": "https://careers.jio.com/"
+    },
+    {
+      "company_name": "JioStar",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://www.startv.com/",
+      "failure_reason": "www.startv.com: robots.txt unavailable (HTTP Error 301: Moved Permanently)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q5919785",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Reliance Retail (JioMart, Ajio)",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://relianceretail.com",
+      "failure_reason": "relianceretail.com: [Errno -2] Name or service not known",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q7311028",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Nykaa",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": "https://careers.nykaa.com/"
+    },
+    {
+      "company_name": "Media.net",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.media.net",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q24885109",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Netcore Cloud",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Goldman Sachs",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.goldmansachs.com/",
+      "failure_reason": "www.goldmansachs.com: Response exceeds discovery size limit",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q193326",
+      "previously_reviewed_official_url": "https://higher.gs.com/results?&page=1&sort=RELEVANCE",
+      "job_seek_match": {
+        "website_lead": "https://www.goldmansachs.com",
+        "board_leads": [
+          "https://higher.gs.com/results",
+          "https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CampusHiring/requisitions"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "UBS",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": "https://www.ubs.com/global/en/careers/search-jobs.html",
+      "job_seek_match": {
+        "website_lead": "https://www.ubs.com",
+        "board_leads": [
+          "https://jobs.ubs.com/TGnewUI/Search/home/HomeWithPreLoad?partnerid=25008&siteid=5012&PageType=searchResults&SearchType=linkquery&LinkID=15231",
+          "https://jobs.ubs.com/TGnewUI/Search/home/HomeWithPreLoad?partnerid=25008&siteid=5131&PageType=searchResults&SearchType=linkquery&LinkID=15232"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "HSBC",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://hsbc.com/",
+      "failure_reason": "hsbc.com: robots.txt unavailable (HTTP Error 301: Moved Permanently)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q190464",
+      "previously_reviewed_official_url": "https://portal.careers.hsbc.com/careers?location=India",
+      "job_seek_match": {
+        "website_lead": "https://www.hsbc.com",
+        "board_leads": [
+          "https://apply.careers.hsbc.com/search/",
+          "https://karriere.hsbc.de/karriere/stellenboerse",
+          "https://www.hsbc.com.mt/careers/hbmt/",
+          "https://mycareer.hsbc.com/en_GB/external/SearchJobs/",
+          "https://careers.hsbcsaudi.com/search/"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "BNP Paribas",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://group.bnpparibas",
+        "board_leads": [
+          "https://group.bnpparibas/en/careers/all-job-offers"
+        ],
+        "status": "candidate"
+      },
+      "live_check": {
+        "status": "listing_and_detail_samples_verified",
+        "listing_url": "https://group.bnpparibas/en/careers/all-job-offers/bnp-paribas-india-solutions",
+        "listing_counts_by_sampled_page": {
+          "1": 10,
+          "2": 10,
+          "44": 5
+        },
+        "last_linked_page": 44,
+        "detail_examples": [
+          "https://group.bnpparibas/en/careers/job-offer/assistant-manager-sms-accounting-controls",
+          "https://group.bnpparibas/en/careers/job-offer/avp-continuous-improvement"
+        ],
+        "detail_examples_posting_date": "2026-11-27",
+        "notes": "Distinct links from pages 2 and 44 compared with page 1. Both detail samples contain descriptions. Full pagination and application URLs have yet to be verified."
+      }
+    },
+    {
+      "company_name": "Nomura",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "HDFC Bank",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://hdfc.bank.in/",
+      "failure_reason": "hdfc.bank.in: robots.txt unavailable (HTTP Error 301: Moved Permanently)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q631047",
+      "previously_reviewed_official_url": "https://www.hdfc.bank.in/careers",
+      "job_seek_match": {
+        "website_lead": "https://www.hdfcbank.com",
+        "board_leads": [
+          "https://homeloans.hdfc.bank.in/careers/current-vacancies"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "ICICI Bank",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://www.icici.bank.in/",
+      "failure_reason": "cadigital.icici.bank.in: robots.txt unavailable (HTTP Error 403: Forbidden)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q1653258",
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.icicibank.com",
+        "board_leads": [
+          "https://www.icicicareers.com/CareerApplicant/career/job-listing/"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "Axis Bank",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.axis.bank.in/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q2003549",
+      "previously_reviewed_official_url": "https://www.axis.bank.in/careers",
+      "job_seek_match": {
+        "website_lead": "https://www.axisbank.com",
+        "board_leads": [
+          "https://axisbank.ripplehire.com/candidate/#list"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "Bajaj Finance",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "IDFC First Bank",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.idfcfirst.bank.in/",
+      "failure_reason": "www.idfcfirst.bank.in: Response exceeds discovery size limit",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q22031467",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Godrej Consumer Products",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Marico",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Pidilite",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Mahindra & Mahindra",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Bajaj Finserv",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://nearme.bajajfinserv.in/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q18636352",
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.bajajfinserv.in",
+        "board_leads": [
+          "https://bflcareers.peoplestrong.com/job/joblist"
+        ],
+        "status": "candidate"
+      },
+      "live_check": {
+        "status": "stale_board_lead",
+        "board_http_status": 404
+      }
+    },
+    {
+      "company_name": "Aditya Birla Capital",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "AB InBev",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Walmart Global Tech",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Bharti Airtel",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://www.airtel.com",
+      "failure_reason": "www.airtel.com: robots.txt unavailable (HTTP Error 301: Moved Permanently)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q854867",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Flipkart",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.flipkart.com/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q1381966",
+      "previously_reviewed_official_url": "https://www.flipkartcareers.com/jobslist",
+      "job_seek_match": {
+        "website_lead": "https://www.flipkartcareers.com",
+        "board_leads": [
+          "https://flipkart.turbohire.co/careerpage/4d757ba0-3d57-448a-b82c-238ed87ac90f"
+        ],
+        "status": "candidate"
+      },
+      "live_check": {
+        "status": "crawl_restricted",
+        "note": "Employer robots URL redirected. TurboHire robots rules exclude the candidate listing path."
+      }
+    },
+    {
+      "company_name": "Myntra",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://www.myntra.com/",
+      "failure_reason": "careers.myntra.com: robots.txt unavailable (HTTP Error 301: Moved Permanently)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q6947830",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Sainsbury's",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.sainsburys.co.uk/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q152096",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Titan",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.titan.com",
+        "board_leads": [
+          "https://jobs.ashbyhq.com/titan"
+        ],
+        "status": "rejected_wrong_employer"
+      }
+    },
+    {
+      "company_name": "Uber",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.uber.com/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q780442",
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.uber.com",
+        "board_leads": [
+          "https://www.uber.com/us/en/careers/list/",
+          "https://job-boards.greenhouse.io/careem",
+          "https://job-boards.greenhouse.io/uberfreight",
+          "https://university-uber.icims.com/jobs/search"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "Zomato & Blinkit (Eternal)",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Angel One",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Axis Max Life",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Bajaj Allianz (General & Life)",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Google",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://about.google/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q95",
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.google.com",
+        "board_leads": [
+          "https://www.google.com/about/careers/applications/jobs/results/"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "HDFC ERGO",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "HDFC Life",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.hdfclife.com",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q5629189",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "ICICI Lombard",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.icicilombard.com/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q5969591",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "ICICI Prudential Life",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "IndiGo",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Info Edge (Naukri)",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "L&T Finance",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "MakeMyTrip",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.makemytrip.com/",
+      "failure_reason": "www.makemytrip.com: The read operation timed out",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q3630923",
+      "previously_reviewed_official_url": "https://careers.makemytrip.com/jobs"
+    },
+    {
+      "company_name": "Marks & Spencer",
+      "wikidata_status": "blocked",
+      "wikidata_website_lead": "https://marksandspencer.ie",
+      "failure_reason": "marksandspencer.ie: robots.txt unavailable (HTTP Error 301: Moved Permanently)",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q714491",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "NatWest",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.natwest.com/",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q2740021",
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Novo Nordisk",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": "https://www.novonordisk.com",
+      "failure_reason": "No validated job listing endpoint found",
+      "wikidata_item": "https://www.wikidata.org/wiki/Q818846",
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.novonordisk.com",
+        "board_leads": [
+          "https://careers.novonordisk.com/search/?locale=en_GB"
+        ],
+        "status": "candidate"
+      }
+    },
+    {
+      "company_name": "Ralph Lauren",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "SBI Card",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Tata Digital (Tata Neu)",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null
+    },
+    {
+      "company_name": "Upstox",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": null,
+      "job_seek_match": {
+        "website_lead": "https://www.upstox.com",
+        "board_leads": [
+          "https://jobs.lever.co/upstox"
+        ],
+        "status": "candidate"
+      },
+      "live_check": {
+        "status": "stale_board_lead",
+        "official_careers_url": "https://upstox.com/careers/",
+        "board_http_status": 404
+      }
+    },
+    {
+      "company_name": "Urban Company",
+      "wikidata_status": "unresolved",
+      "wikidata_website_lead": null,
+      "failure_reason": "Wikidata has no unambiguous exact-name official website",
+      "wikidata_item": null,
+      "previously_reviewed_official_url": "https://careers.urbancompany.com/"
+    }
+  ]
+}

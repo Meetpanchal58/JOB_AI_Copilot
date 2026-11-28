@@ -121,3 +121,23 @@ def test_data_engineering_and_remote_filters():
 def test_explicit_closing_date():
     assert collector.closing_from_description("Application deadline: 15 December 2026") == "2026-12-15"
     assert collector.closing_from_description("Posted 15 December 2026") is None
+
+
+@pytest.mark.parametrize('budget', ['invalid', -1, 0, 3601, None])
+def test_bad_source_budget_does_not_interrupt_next_company(tmp_path, monkeypatch, budget):
+    config = tmp_path / 'registry.json'
+    config.write_text(json.dumps({'companies': [
+        {'name': 'Bad', 'type': 'test', 'timeout_seconds': budget},
+        {'name': 'Good', 'type': 'test', 'timeout_seconds': 600}]}))
+    monkeypatch.setattr(collector, 'CONFIG', config)
+    monkeypatch.setattr(collector, 'PAUSE', 0)
+    observed = []
+    def adapter(c):
+        observed.append((c['name'], collector.remaining()))
+        return iter([])
+    monkeypatch.setitem(collector.ADAPTERS, 'test', adapter)
+    statuses = collector.collect(7, deadline=30)
+    assert statuses['Bad']['state'] == 'failed'
+    assert statuses['Good']['state'] == 'empty'
+    assert observed[0][0] == 'Good'
+    assert 0 < observed[0][1] <= 30

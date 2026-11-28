@@ -60,13 +60,17 @@ def health() -> dict[str, bool]:
 
 
 @app.get("/api/feed/jobs")
-def jobs() -> list[dict[str, Any]]:
+def jobs(response: Response) -> list[dict[str, Any]]:
     try:
         from backend.services.applicant_profile import load_base_resume
         from backend.services.personalized_match import match
         base = load_base_resume() if hosted_tailoring.enabled() else None
-        return [{**j, "match": match(j, base)} for j in all_jobs()
-                if j.get("status") != "closed" and not (j.get("closingDate") and j["closingDate"] < date.today().isoformat())]
+        stored = all_jobs()
+        today = date.today().isoformat()
+        visible = [j for j in stored if j.get("status") != "closed"
+                   and (not j.get("closingDate") or j["closingDate"] >= today)]
+        response.headers["X-Feed-Closed-Or-Expired"] = str(len(stored) - len(visible))
+        return [{**j, "match": match(j, base)} for j in visible]
     except (OSError, ValueError) as error:
         raise HTTPException(503, "The job feed could not be read.") from error
 

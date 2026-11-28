@@ -265,6 +265,98 @@ def test_radancy_path_prefix(monkeypatch):
                                               "https://search.jobs.example/job/mumbai/quant-analyst/13015/2"]
 
 
+@pytest.mark.parametrize("total", [3, 4])
+def test_radancy_country_board_reconciles_pagination(monkeypatch, total):
+    urls = []
+
+    def http(url, **kwargs):
+        urls.append(url)
+        number = len(urls)
+        cards = (BARCLAYS, LEGACY)[number - 1]
+        return 200, (f'<section id="search-results" data-total-results="{total}" '
+                     f'data-total-pages="2" data-current-page="{number}">{cards}</section>')
+
+    monkeypatch.setattr(collector, "http", http)
+    jobs = collector.radancy({"host": "search.jobs.example", "country_board": "/en/india"})
+    assert [next(jobs)["reqId"] for _ in range(3)] == ["1", "2", "9"]
+    assert urls == ["https://search.jobs.example/en/india/1", "https://search.jobs.example/en/india/2"]
+    if total == 3:
+        assert list(jobs) == []
+    else:
+        with pytest.raises(ValueError, match="3 of 4"):
+            next(jobs)
+
+
+def test_peoplestrong_advances_by_returned_rows_and_checks_detail_dates(monkeypatch):
+    host = "careers.peoplestrong.test"
+    urls = []
+
+    def get_json(url, body=None):
+        urls.append(url)
+        if "/jobs/" in url:
+            number = len(urls)
+            return {"totalRecords": 2, "response": [{"jobCode": f"J/{number}", "jobTitle": "Analyst",
+                    "jobDetailUrl": f"https://{host}/job/detail/J_{number}", "jobPostedDate": "2026-11-27",
+                    "locationHierarchyComplete": "India>Maharashtra>Mumbai"}]}
+        return {"response": {"requisitionCode": "J/1", "CandidatePortalStartDate": "2026-11-26"}}
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    jobs = list(collector.peoplestrong({"host": host}))
+    assert [job["reqId"] for job in jobs] == ["J/1", "J/2"]
+    assert "offset=1" in urls[1]
+    with pytest.raises(ValueError, match="posting dates disagree"):
+        jobs[0]["detail"]()
+
+
+def test_my_next_hire_requires_separate_publication_dates(monkeypatch):
+    row = {"reqId": 42, "reqTitle": "Analyst", "location": "Mumbai", "approvedOn": "2026-10-01"}
+    publications = [{"requisitionId": 42, "publishedOn": "2026-11-01"},
+                    {"requisitionId": 42, "publishedOn": "2026-11-27"}]
+    monkeypatch.setattr(collector, "get_json", lambda url, body: {"reqDetailsBOList": [row]}
+                        if "reqlist" in url else {"data": {"careersJobPostingDatesList": publications}})
+    config = {"host": "example.mynexthire.test", "career_url": "https://example.test/careers/"}
+    assert list(collector.my_next_hire(config))[0]["postedDate"] == "2026-11-27"
+    publications.clear()
+    with pytest.raises(ValueError, match="0 of 1 jobs"):
+        list(collector.my_next_hire(config))
+
+
+def test_skima_requires_corroboration_for_empty_board(monkeypatch):
+    root = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+    empty = 'Currently there are no job postings available.'
+    sitemap = f'<urlset xmlns="{root}"></urlset>'
+    monkeypatch.setattr(collector, "http", lambda url, **kwargs: (200, sitemap if url.endswith(".xml") else empty))
+    config = {"host": "careers.example.test"}
+    assert list(collector.skima(config)) == []
+    sitemap = (f'<urlset xmlns="{root}"><url><loc>https://careers.example.test/'
+               '957a708c-c02b-4d68-beab-777e800a7ee7</loc></url></urlset>')
+    with pytest.raises(ValueError, match="inventories disagree"):
+        list(collector.skima(config))
+
+
+def test_check_one_preserves_structured_expiration(monkeypatch):
+    page = ('<script type="application/ld+json">{"@type":"JobPosting",'
+            '"title":"Analyst","validThrough":"2000-01-01"}</script>')
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    assert collector.check_one("https://careers.example.com/job/1") == (False, "validThrough passed")
+
+
+def test_check_one_uses_public_detail_for_configured_smartrecruiters_routes(monkeypatch, tmp_path):
+    config = tmp_path / "registry.json"
+    config.write_text(json.dumps({"companies": [{"slug": "hmgroup", "public_board": "hm"}]}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    urls = []
+
+    def http(url, **kwargs):
+        urls.append(url)
+        return 410, ""
+
+    monkeypatch.setattr(collector, "http", http)
+    link = "https://jobs.smartrecruiters.com/HMGroup/123-title"
+    assert collector.check_one(link) == (False, "official detail HTTP 410")
+    assert urls == [link]
+
+
 def test_phenom_pages_india_results(monkeypatch):
     bodies = []
     pages = [{"refineSearch": {"status": 200, "totalHits": 3, "data": {"jobs": [
@@ -485,3 +577,284 @@ def test_jibe_reads_listing_with_descriptions_and_stops_at_window(monkeypatch):
     assert stubs[0]["applyLink"] == "https://careers.example.com/jobs/1"
     det = stubs[0]["detail"]()
     assert det["postedDate"] == today.isoformat() and "Build dashboards" in det["descriptionText"] and "SQL" in det["descriptionText"]
+
+
+def test_transient_detail_preserves_dated_listing(monkeypatch):
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    def detail():
+        raise TimeoutError("detail timed out")
+    def adapter(company):
+        yield {"title": "Pricing Analyst", "location": "Mumbai, India", "reqId": "priced",
+               "postedDate": "2026-11-26", "applyLink": "https://example.com/job/priced", "detail": detail}
+    monkeypatch.setitem(collector.ADAPTERS, "lever", adapter)
+    status = {"listed": 0, "in_cities": 0, "kept": 0}
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "lever"}, "2026-11-20", status, roles)
+    assert status["detail_errors"] == 1
+    assert len(roles) == 1 and roles[0]["detailPending"]
+
+
+def test_smartrecruiters_empty_page_before_total_is_incomplete(monkeypatch):
+    monkeypatch.setattr(collector, "get_json", lambda url: {"content": [], "totalFound": 1})
+    with pytest.raises(RuntimeError, match="pagination ended"):
+        list(collector.smartrecruiters({"slug": "acme"}))
+
+
+def test_phonepe_uses_public_rows_and_official_posting_date(monkeypatch):
+    snapshot = {
+        "totalCount": 2,
+        "results": [
+            {"status": "PRIVATE", "applyUrl": None},
+            {"status": "PUBLIC", "title": "Business Analyst", "location": "Bengaluru",
+             "applyUrl": "https://jobs.smartrecruiters.com/PHONEPELIMITED/10001-business-analyst",
+             "updatedAt": "/Date(1794441600000)/"},
+        ],
+    }
+    page = '<meta itemprop="datePosted" content="2026-11-25T10:00:00Z">'
+    page += '<section class="job-section" id="st-jobDescription"><p>Analyze pricing.</p></section>'
+    monkeypatch.setattr(collector, "http", lambda url, **kw: (
+        200, json.dumps(snapshot) if url.endswith(".json") else page
+    ))
+    [job] = collector.phonepe({"feed_url": "https://www.phonepe.com/jobs.json"})
+    assert job["reqId"] == "10001"
+    assert job["postedDate"] is None
+    assert job["detail"]() == {"postedDate": "2026-11-25", "descriptionText": "Analyze pricing."}
+
+
+def test_company_deadline_stops_retry_wait(monkeypatch):
+    token = collector._company_deadline.set(collector.time.monotonic() + 1)
+    try:
+        def fail_sleep(seconds):
+            pytest.fail("sleep would exceed the company deadline")
+        monkeypatch.setattr(collector.time, "sleep", fail_sleep)
+        with pytest.raises(collector.CollectionDeadline):
+            collector.pause(2)
+    finally:
+        collector._company_deadline.reset(token)
+
+
+def test_workday_repeated_page_is_incomplete(monkeypatch):
+    payload = json.dumps(_workday_page(["Posted Today"] * 20, 50))
+    monkeypatch.setattr(collector, "http", lambda *a, **kw: (200, payload))
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    with pytest.raises(RuntimeError, match="pagination stalled"):
+        list(collector.workday({"host": "a.wd1.myworkdayjobs.com", "tenant": "a", "site": "S"}))
+
+
+def test_portal_policy_checks_rules_for_each_path(monkeypatch):
+    from urllib.request import Request
+    from urllib.robotparser import RobotFileParser
+    rules = RobotFileParser()
+    rules.parse(["User-agent: *", "Disallow: /private", "Crawl-delay: 2"])
+    calls = []
+    monkeypatch.setattr(collector, "read_robots", lambda origin, **kwargs: calls.append(origin) or rules)
+    policy = collector.RobotsPolicy()
+    public_request = Request("https://careers.example.com/public")
+    assert policy.https_request(public_request) is public_request
+    with pytest.raises(collector.PortalRestricted, match="robots.txt excludes"):
+        policy.https_request(Request("https://careers.example.com/private"))
+    assert calls == ["https://careers.example.com"]
+
+
+def test_unknown_date_is_preserved_when_detail_is_temporarily_unavailable(monkeypatch):
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    def detail():
+        raise TimeoutError("detail timed out")
+    def adapter(company):
+        yield {"title": "Data Analyst", "location": "Mumbai, India", "reqId": "1",
+               "postedDate": None, "applyLink": "https://example.com/jobs/1", "detail": detail}
+    monkeypatch.setitem(collector.ADAPTERS, "workday", adapter)
+    status = {"listed": 0, "in_cities": 0, "kept": 0}
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "workday"}, "2026-11-20", status, roles)
+    assert roles[0]["postedDate"] is None
+    assert roles[0]["detailPending"]
+    assert collector.source_state({**status, "type": "workday"}) == "partial"
+
+
+def test_jsonld_remote_eligibility_requires_india(monkeypatch):
+    posting = {"@type": "JobPosting", "title": "Growth Analyst", "jobLocationType": "TELECOMMUTE",
+               "applicantLocationRequirements": [{"@type": "Country", "name": "US"}]}
+
+    def http(*args, **kwargs):
+        return 200, f'<script type="application/ld+json">{json.dumps(posting)}</script>'
+
+    monkeypatch.setattr(collector, "http", http)
+    url = "https://careers.example.com/job/123"
+    assert not collector.location_ok(collector.jsonld_detail(url)["location"])
+    posting["applicantLocationRequirements"].append({"@type": "Country", "name": "India"})
+    assert collector.jsonld_detail(url)["location"] == "Remote India"
+
+
+def test_bnp_paribas_follows_linked_pages_and_rejects_repeated_results(monkeypatch):
+    start = "https://group.bnpparibas/en/careers/all-job-offers/india"
+    next_page = start + "?page=2"
+    def card(slug, title):
+        return (f'<article class="card-custom card-offer category-2">'
+                f'<a href="/en/careers/job-offer/{slug}" class="card-link">'
+                f'<h3>{title}</h3><div class="offer-location">Mumbai, India</div></a></article>')
+    pages = {
+        start: card("first", "Decision Science Specialist") +
+        '<a href="?page=2" aria-label="Go to the next page">Next</a>',
+        next_page: card("second", "Pricing Analyst"),
+    }
+    monkeypatch.setattr(collector, "http", lambda url, **kwargs: (200, pages[url]))
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    config = {"career_url": start}
+    assert [job["reqId"] for job in collector.bnp_paribas(config)] == ["first", "second"]
+    pages[next_page] = card("first", "Decision Science Specialist")
+    with pytest.raises(ValueError, match="no new listings"):
+        list(collector.bnp_paribas(config))
+
+
+def test_description_first_keeps_role_without_title_keyword(monkeypatch):
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    def adapter(_):
+        yield {"title": "Commercial Associate", "location": "Mumbai, India", "reqId": "123",
+               "postedDate": "2026-11-27", "applyLink": "https://example.com/jobs/123",
+               "detail": lambda: {"descriptionText": "Build SQL dashboards and pricing models."}}
+    monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
+    assert not collector.title_ok("Commercial Associate")
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "test"},
+                              "2026-11-20", {"listed": 0, "in_cities": 0, "kept": 0}, roles)
+    assert roles[0]["descriptionText"] == "Build SQL dashboards and pricing models."
+
+
+def test_bnp_application_link_must_point_to_employer_ats(monkeypatch):
+    detail = '<script type="application/ld+json">{"@type":"JobPosting","title":"Analyst","description":"Model data","identifier":{"value":"REQ1"}}</script>'
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (
+        200, detail + '<a href="https://bwelcome.hr.bnpparibas/en_US/externalcareers/JobDetails?jobId=42&amp;source=official">Apply</a>'))
+    job = collector.jsonld_detail("https://group.bnpparibas/example", bnp_application=True)
+    assert job["officialReqId"] == "REQ1"
+    assert job["officialApplicationUrl"].endswith("jobId=42&source=official")
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (
+        200, detail + '<a href="https://example.com/en_US/externalcareers/JobDetails?jobId=42">Apply</a>'))
+    with pytest.raises(ValueError, match="no official application"):
+        collector.jsonld_detail("https://group.bnpparibas/example", bnp_application=True)
+
+
+def test_natwest_india_cards_keep_location_and_original_detail_url(monkeypatch):
+    start = "https://jobs.natwestgroup.com/search/jobs/in/country/india"
+    page = ('<a class="job" href="/jobs/123-example" data-job-card="true">'
+            '<p class="job__title">Commercial Associate</p>'
+            '<p class="job__location">Mumbai, India</p><p class="job__reference">R-123</p></a>')
+    monkeypatch.setattr(collector, "http", lambda url, **kwargs: (200, page))
+    [job] = collector.natwest({"career_url": start})
+    assert job["applyLink"] == "https://jobs.natwestgroup.com/jobs/123-example"
+    assert job["reqId"] == "R-123"
+    assert job["title"] == "Commercial Associate"
+    assert job["location"] == "Mumbai, India"
+
+
+def test_bnp_advertised_count_detects_missing_next_link(monkeypatch):
+    page = ('<article class="card-offer"><a href="/en/careers/job-offer/one" class="card-link">'
+            '<h3>Commercial Associate</h3><div class="offer-location">Mumbai, India</div></a></article>'
+            '<button>See more job offers (10 left)</button>')
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    with pytest.raises(ValueError, match="1 of 11"):
+        list(collector.bnp_paribas({"career_url": "https://group.bnpparibas/en/careers/all-job-offers/india"}))
+
+
+def test_undated_official_job_is_retained_without_inventing_freshness(monkeypatch):
+    def adapter(_):
+        yield {"title": "Commercial Associate", "location": "Mumbai, India", "reqId": "undated",
+               "postedDate": None, "applyLink": "https://example.com/jobs/undated",
+               "detail": lambda: {"descriptionText": "Build SQL dashboards and pricing models.", "open": True}}
+    monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
+    roles = []
+    collector.collect_company({"name": "Acme", "type": "test"}, "2026-11-20",
+                              {"listed": 0, "in_cities": 0, "kept": 0}, roles)
+    assert len(roles) == 1
+    assert roles[0]["postedDate"] is None
+    assert roles[0]["postingDateUnknown"] is True
+    assert "detailPending" not in roles[0]
+
+
+@pytest.mark.parametrize('payload', [{}, {'data': {'jobs': []}},
+    {'totalHits': 3, 'data': {'jobs': []}}])
+def test_phenom_missing_or_incomplete_results_are_not_successful_zero(monkeypatch, payload):
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw: {'refineSearch': payload})
+    with pytest.raises(ValueError):
+        list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+
+
+def test_phenom_explicit_zero_and_duplicate_page(monkeypatch):
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw:
+                        {'refineSearch': {'totalHits': 0, 'data': {'jobs': []}}})
+    assert list(collector.phenom({'host': 'example.com', 'page_id': 'p'})) == []
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw:
+                        {'refineSearch': {'totalHits': 3, 'data': {'jobs': [{'jobId': '1'}]}}})
+    with pytest.raises(ValueError, match='stalled|repeated'):
+        list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+
+
+def test_workday_zero_total_on_later_pages_does_not_truncate(monkeypatch):
+    offsets = []
+    def http(url, body=None, **kwargs):
+        offset = body['offset']
+        offsets.append(offset)
+        jobs = [{'title': 'Commercial Associate', 'externalPath': f'/job/{i}',
+                 'locationsText': 'Mumbai', 'bulletFields': [str(i)]}
+                for i in range(offset, min(offset + 20, 43))]
+        return 200, json.dumps({'total': 43 if offset == 0 else 0, 'jobPostings': jobs})
+    monkeypatch.setattr(collector, 'http', http)
+    rows = list(collector.workday({'host': 'example.com', 'tenant': 'acme', 'site': 'jobs'}))
+    assert len(rows) == 43
+    assert offsets == [0, 20, 40]
+
+
+def test_phenom_traverses_more_than_one_thousand_rows(monkeypatch):
+    offsets = []
+    def get_json(url, body=None, **kwargs):
+        offset = body['from']; offsets.append(offset)
+        return {'refineSearch': {'totalHits': 1001, 'data': {'jobs': [
+            {'jobId': str(i), 'title': 'Commercial Associate', 'location': 'Mumbai'}
+            for i in range(offset, min(offset + 50, 1001))]}}}
+    monkeypatch.setattr(collector, 'get_json', get_json)
+    rows = list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+    assert len(rows) == 1001
+    assert offsets[-1] == 1000
+
+
+def test_phenom_total_counts_location_copies_but_emits_unique_requisitions(monkeypatch):
+    jobs = [{'jobId': '1', 'location': 'Mumbai'}, {'jobId': '1', 'location': 'Pune'},
+            {'jobId': '2', 'location': 'Mumbai'}]
+    monkeypatch.setattr(collector, 'get_json', lambda *a, **kw:
+                        {'refineSearch': {'totalHits': 3, 'data': {'jobs': jobs}}})
+    rows = list(collector.phenom({'host': 'example.com', 'page_id': 'p'}))
+    assert [r['reqId'] for r in rows] == ['1', '2']
+
+
+def test_workday_short_page_preserves_observed_jobs_and_reports_partial(tmp_path, monkeypatch, capsys):
+    company = {"name": "Acme", "type": "workday", "host": "acme.wd1.myworkdayjobs.com",
+               "tenant": "acme", "site": "careers"}
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"companies": [company]}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    offsets = []
+
+    def http(_url, body):
+        offset = body["offset"]
+        offsets.append(offset)
+        jobs = [
+            {"title": "Data Analyst", "externalPath": f"/job/{i}",
+             "locationsText": "Mumbai", "bulletFields": [str(i)], "postedOn": "Posted Today"}
+            for i in range(offset, 20 if offset == 0 else 22)
+        ]
+        if offset:
+            jobs[-1]["postedOn"] = "Posted 30 Days Ago"
+        return 200, json.dumps({"total": 50 if offset == 0 else 0, "jobPostings": jobs})
+
+    monkeypatch.setattr(collector, "http", http)
+    monkeypatch.setattr(collector, "workday_detail", lambda *_: {
+        "postedDate": collector.today(), "descriptionText": "Build dashboards.", "open": True,
+    })
+    status = collector.collect(7)["Acme"]
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert offsets == [0, 20]
+    assert status["state"] == "partial"
+    assert "short page at offset 20" in status["error"]
+    assert status["listed"] == 22
+    assert {r["reqId"] for r in rows} == {str(i) for i in range(21)}

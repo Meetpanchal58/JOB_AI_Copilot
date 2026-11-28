@@ -1,0 +1,571 @@
+{
+  "audit_date_utc": "2026-11-27",
+  "scope": "53 user-provided URLs for 51 enabled unconfigured companies. Static HTTP checks with crawl policy, same-host redirects, link heuristics and up to two structured detail probes. HTTP 200 alone counts only as page access.",
+  "counts_by_url_status": {
+    "page_only": 31,
+    "restricted": 12,
+    "structured_jobs_observed": 1,
+    "candidate_job_links": 2,
+    "redirect_needs_review": 2,
+    "http_error": 5
+  },
+  "urls": [
+    {
+      "company": "Jio Platforms",
+      "supplied_url": "https://careers.jio.com/",
+      "checked_url": "https://careers.jio.com/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "JioStar",
+      "supplied_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar",
+      "checked_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar",
+      "http_status": 200,
+      "ats_hint": "workday",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Reliance Retail (JioMart, Ajio)",
+      "supplied_url": "https://www.ril.com/careers/search-apply",
+      "checked_url": "https://www.ril.com/careers/search-apply",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Nykaa",
+      "supplied_url": "https://careers.nykaa.com/",
+      "checked_url": "https://careers.nykaa.com/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Media.net",
+      "supplied_url": "https://careers.media.net/",
+      "checked_url": "https://careers.media.net/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Netcore Cloud",
+      "supplied_url": "https://netcorecloud.com/careers/",
+      "checked_url": "https://netcorecloud.com/careers/",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 301: Moved Permanently)"
+    },
+    {
+      "company": "Goldman Sachs",
+      "supplied_url": "https://higher.gs.com/",
+      "checked_url": "https://higher.gs.com/results",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "UBS",
+      "supplied_url": "https://jobs.ubs.com/TGnewUI/Search/home/HomeWithPreLoad?LinkID=5746&PageType=searchResults&SearchType=linkquery&partnerid=25008&siteid=5012",
+      "checked_url": "https://jobs.ubs.com/TGnewUI/Search/home/HomeWithPreLoad?LinkID=5746&PageType=searchResults&SearchType=linkquery&partnerid=25008&siteid=5012",
+      "http_status": 200,
+      "ats_hint": "brassring",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "HSBC",
+      "supplied_url": "https://portal.careers.hsbc.com/careers?location=India",
+      "checked_url": "https://portal.careers.hsbc.com/careers?location=India",
+      "status": "restricted",
+      "reason": "robots.txt excludes this path"
+    },
+    {
+      "company": "BNP Paribas",
+      "supplied_url": "https://group.bnpparibas/en/careers/all-job-offers/india",
+      "checked_url": "https://group.bnpparibas/en/careers/all-job-offers/india",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 10,
+      "samples": [
+        {
+          "title": "Assistant Manager - SMS Accounting &amp; Controls",
+          "date_posted": "2026-11-27",
+          "source": "https://group.bnpparibas/en/careers/job-offer/assistant-manager-sms-accounting-controls"
+        },
+        {
+          "title": "AVP Continuous Improvement",
+          "date_posted": "2026-11-27",
+          "source": "https://group.bnpparibas/en/careers/job-offer/avp-continuous-improvement"
+        }
+      ],
+      "status": "structured_jobs_observed",
+      "collector_trial": {
+        "status": {
+          "type": "bnp_paribas",
+          "listed": 272,
+          "in_cities": 272,
+          "kept": 71,
+          "error": "CollectionDeadline: collection time budget reached",
+          "state": "partial",
+          "seconds": 240.0
+        },
+        "rows_with_descriptions": 71,
+        "distinct_requisitions": 71,
+        "mumbai_emitted": 60,
+        "run_date_utc": "2026-11-27"
+      }
+    },
+    {
+      "company": "Nomura",
+      "supplied_url": "https://careers.nomura.com/Nomura/go/Career-Opportunities-India/9050900/",
+      "checked_url": "https://careers.nomura.com/Nomura/go/Career-Opportunities-India/9050900/",
+      "http_status": 200,
+      "ats_hint": "successfactors",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "HDFC Bank",
+      "supplied_url": "https://www.hdfc.bank.in/careers",
+      "checked_url": "https://www.hdfc.bank.in/careers",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 403: Forbidden)"
+    },
+    {
+      "company": "ICICI Bank",
+      "supplied_url": "https://careers.icici.bank.in/CareerApplicant/career/job-listing/",
+      "checked_url": "https://careers.icici.bank.in/CareerApplicant/career/job-listing/",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 302: Found)"
+    },
+    {
+      "company": "Axis Bank",
+      "supplied_url": "https://www.axis.bank.in/Careers",
+      "checked_url": "https://www.axis.bank.in/careers",
+      "http_status": 200,
+      "ats_hint": "ripplehire",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Bajaj Finance",
+      "supplied_url": "https://www.bajajfinserv.in/careers",
+      "checked_url": "https://www.bajajfinserv.in/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Bajaj Finserv",
+      "supplied_url": "https://www.bajajfinserv.in/careers",
+      "checked_url": "https://www.bajajfinserv.in/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "IDFC First Bank",
+      "supplied_url": "https://careers.idfcfirst.bank.in/in/en/search-results",
+      "checked_url": "https://careers.idfcfirst.bank.in/in/en/search-results",
+      "http_status": 200,
+      "ats_hint": "phenom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Godrej Consumer Products",
+      "supplied_url": "https://www.godrejcp.com/careers",
+      "checked_url": "https://www.godrejcp.com/careers",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Marico",
+      "supplied_url": "https://marico.sensehq.com/careers",
+      "checked_url": "https://marico.sensehq.com/careers",
+      "http_status": 200,
+      "ats_hint": "sensehq",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Pidilite",
+      "supplied_url": "https://www.pidilite.com/careers/",
+      "checked_url": "https://www.pidilite.com/careers/working-with-us",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Mahindra & Mahindra",
+      "supplied_url": "https://jobs.mahindracareers.com/",
+      "checked_url": "https://jobs.mahindracareers.com/",
+      "http_status": 200,
+      "ats_hint": "successfactors",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Aditya Birla Capital",
+      "supplied_url": "https://www.adityabirlacapital.com/careers/jobs",
+      "checked_url": "https://www.adityabirlacapital.com/careers/jobs",
+      "http_status": 200,
+      "ats_hint": "peoplestrong",
+      "candidate_detail_links": 11,
+      "samples": [],
+      "status": "candidate_job_links"
+    },
+    {
+      "company": "AB InBev",
+      "supplied_url": "https://www.ab-inbev.com/careers",
+      "checked_url": "https://www.ab-inbev.com/careers",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Walmart Global Tech",
+      "supplied_url": "https://careers.walmart.com/technology",
+      "checked_url": "https://careers.walmart.com/us/en/home/careers-areas/technology",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Bharti Airtel",
+      "supplied_url": "https://www.airtel.in/careers/",
+      "checked_url": "https://www.airtel.in/careers/",
+      "status": "redirect_needs_review",
+      "redirect_url": "https://careers.airtel.com"
+    },
+    {
+      "company": "Flipkart",
+      "supplied_url": "https://www.flipkartcareers.com/jobslist",
+      "checked_url": "https://www.flipkartcareers.com/jobslist",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 301: Moved Permanently)"
+    },
+    {
+      "company": "Myntra",
+      "supplied_url": "https://careers.myntra.com/",
+      "checked_url": "https://careers.myntra.com/",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 301: Moved Permanently)"
+    },
+    {
+      "company": "Sainsbury's",
+      "supplied_url": "https://sainsburys.jobs/",
+      "checked_url": "https://sainsburys.jobs/",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 301: Moved Permanently)"
+    },
+    {
+      "company": "Titan",
+      "supplied_url": "https://careers.titan.in/in/en/search-results",
+      "checked_url": "https://careers.titan.in/in/en/search-results",
+      "http_status": 200,
+      "ats_hint": "phenom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Uber",
+      "supplied_url": "https://www.uber.com/global/en/careers/list/",
+      "checked_url": "https://www.uber.com/global/en/careers/list/",
+      "http_status": 406,
+      "status": "http_error"
+    },
+    {
+      "company": "Zomato & Blinkit (Eternal)",
+      "supplied_url": "https://www.eternal.com/careers",
+      "checked_url": "https://www.eternal.com/careers/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Zomato & Blinkit (Eternal)",
+      "supplied_url": "https://blinkit.com/careers",
+      "checked_url": "https://blinkit.com/careers",
+      "status": "restricted",
+      "reason": "HTTP 403"
+    },
+    {
+      "company": "Angel One",
+      "supplied_url": "https://www.angelone.in/careers",
+      "checked_url": "https://www.angelone.in/careers",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Axis Max Life",
+      "supplied_url": "https://career.axismaxlife.com/axismaxlife/",
+      "checked_url": "https://career.axismaxlife.com/axismaxlife/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Bajaj Allianz (General & Life)",
+      "supplied_url": "https://www.bajajallianz.com/careers.html",
+      "checked_url": "https://www.bajajallianz.com/careers.html",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 301: Moved Permanently)"
+    },
+    {
+      "company": "Bajaj Allianz (General & Life)",
+      "supplied_url": "https://www.bajajallianzlife.com/careers.html",
+      "checked_url": "https://www.bajajallianzlife.com/careers.html",
+      "status": "redirect_needs_review",
+      "redirect_url": "https://www.bajajlifeinsurance.com/careers.html"
+    },
+    {
+      "company": "Google",
+      "supplied_url": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+      "checked_url": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+      "status": "restricted",
+      "reason": "robots.txt excludes this path"
+    },
+    {
+      "company": "HDFC ERGO",
+      "supplied_url": "https://hdfcergocareers.peoplestrong.com/",
+      "checked_url": "https://hdfcergocareers.peoplestrong.com/",
+      "http_status": 200,
+      "ats_hint": "peoplestrong",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "HDFC Life",
+      "supplied_url": "https://www.hdfclife.com/hdfc-careers/find-your-fit.html",
+      "checked_url": "https://www.hdfclife.com/hdfc-careers/find-your-fit.html",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "ICICI Lombard",
+      "supplied_url": "https://www.icicilombard.com/careers",
+      "checked_url": "https://www.icicilombard.com/support/contact-us",
+      "http_status": 404,
+      "status": "http_error"
+    },
+    {
+      "company": "ICICI Prudential Life",
+      "supplied_url": "https://www.iciciprulife.com/careers.html",
+      "checked_url": "https://www.iciciprulife.com/careers.html",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 301: Moved Permanently)"
+    },
+    {
+      "company": "IndiGo",
+      "supplied_url": "https://www.goindigo.in/careers/job-search.html",
+      "checked_url": "https://www.goindigo.in/careers/job-search.html",
+      "status": "restricted",
+      "reason": "robots.txt unavailable (HTTP Error 403: Forbidden)"
+    },
+    {
+      "company": "Info Edge (Naukri)",
+      "supplied_url": "https://careers.infoedge.com/infoedge/",
+      "checked_url": "https://careers.infoedge.com/infoedge/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "L&T Finance",
+      "supplied_url": "https://www.ltfinance.com/careers",
+      "checked_url": "https://www.ltfinance.com/careers",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "MakeMyTrip",
+      "supplied_url": "https://careers.makemytrip.com/jobs",
+      "checked_url": "https://careers.makemytrip.com/jobs",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Marks & Spencer",
+      "supplied_url": "https://jobs.marksandspencer.com/",
+      "checked_url": "https://jobs.marksandspencer.com/",
+      "http_status": 200,
+      "ats_hint": "oracle",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "NatWest",
+      "supplied_url": "https://jobs.natwestgroup.com/search/jobs",
+      "checked_url": "https://jobs.natwestgroup.com/search/jobs",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 36,
+      "samples": [],
+      "status": "candidate_job_links",
+      "collector_trial": {
+        "status": {
+          "type": "natwest",
+          "listed": 29,
+          "in_cities": 21,
+          "kept": 20,
+          "error": null,
+          "state": "ok",
+          "seconds": 23.3
+        },
+        "rows_with_descriptions": 20,
+        "distinct_requisitions": 20,
+        "mumbai_emitted": 0,
+        "run_date_utc": "2026-11-27"
+      }
+    },
+    {
+      "company": "Novo Nordisk",
+      "supplied_url": "https://careers.novonordisk.com/",
+      "checked_url": "https://careers.novonordisk.com/",
+      "http_status": 200,
+      "ats_hint": "successfactors",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Ralph Lauren",
+      "supplied_url": "https://careers.ralphlauren.com/CareersCorporate/SearchJobs",
+      "checked_url": "https://careers.ralphlauren.com/en_US/CareersCorporate/SearchJobs",
+      "http_status": 202,
+      "status": "http_error"
+    },
+    {
+      "company": "SBI Card",
+      "supplied_url": "https://www.sbicard.com/en/careers.page",
+      "checked_url": "https://www.sbicard.com/en/careers.page",
+      "http_status": 404,
+      "status": "http_error"
+    },
+    {
+      "company": "Tata Digital (Tata Neu)",
+      "supplied_url": "https://www.tata.com/careers/jobs",
+      "checked_url": "https://www.tata.com/careers/jobs",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    },
+    {
+      "company": "Upstox",
+      "supplied_url": "https://jobs.lever.co/upstox",
+      "checked_url": "https://jobs.lever.co/upstox",
+      "http_status": 404,
+      "status": "http_error"
+    },
+    {
+      "company": "Urban Company",
+      "supplied_url": "https://careers.urbancompany.com/",
+      "checked_url": "https://careers.urbancompany.com/",
+      "http_status": 200,
+      "ats_hint": "custom",
+      "candidate_detail_links": 0,
+      "samples": [],
+      "status": "page_only"
+    }
+  ],
+  "bnp_india_listing_run": {
+    "counts": {
+      "listed": 449,
+      "india": 449,
+      "mumbai": 346
+    },
+    "samples": [
+      {
+        "url": "https://group.bnpparibas/en/careers/job-offer/assistant-manager-sms-accounting-controls",
+        "title": "Assistant Manager - SMS Accounting & Controls",
+        "location": "Mumbai, Maharashtra, India",
+        "id": "1234567890100126019",
+        "date": "2026-11-27",
+        "description_length": 7462
+      },
+      {
+        "url": "https://group.bnpparibas/en/careers/job-offer/avp-continuous-improvement",
+        "title": "AVP Continuous Improvement",
+        "location": "Bengaluru, Karnataka, India",
+        "id": "612345678901014313",
+        "date": "2026-11-27",
+        "description_length": 7043
+      },
+      {
+        "url": "https://group.bnpparibas/en/careers/job-offer/associate-asset-management-client-institutional-reporting",
+        "title": "Associate - Asset Management Client Institutional Reporting",
+        "location": "Mumbai, Madhya Pradesh, India",
+        "id": "1234567890100118689",
+        "date": "2026-11-27",
+        "description_length": 8052
+      },
+      {
+        "url": "https://group.bnpparibas/en/careers/job-offer/director-head-of-core-banking-it-ispl",
+        "title": "Director - Head of Core Banking IT, ISPL",
+        "location": "Mumbai, Tamil Nadu, India",
+        "id": "1234567890100126660",
+        "date": "2026-11-27",
+        "description_length": 12051
+      }
+    ],
+    "advertised_total": 449,
+    "sample_application_endpoint_status": "robots_excluded"
+  }
+}

@@ -175,6 +175,10 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         listings = work / "listings.jsonl"
         command = [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
                    "--status", str(status_path), "--workers", str(workers)]
+        current_jobs = bucket.get_blob("jobs.json")
+        current_meta = bucket.get_blob("meta.json")
+        jobs_generation = current_jobs.generation if current_jobs is not None else 0
+        meta_generation = current_meta.generation if current_meta is not None else 0
         previous = _previous_sources(bucket)
         if previous:
             # Lets the collector start with the sources that were blocked or skipped last run.
@@ -189,13 +193,16 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         if not any(source["state"] in ("ok", "partial") for source in sources.values()):
             raise RuntimeError("Every career source failed. The existing feed was kept.")
 
-        current_jobs = bucket.get_blob("jobs.json")
-        current_meta = bucket.get_blob("meta.json")
         jobs_path = work / "jobs.json"
         if current_jobs is not None:
-            current_jobs.download_to_filename(jobs_path, if_generation_match=current_jobs.generation)
+            current_jobs.download_to_filename(jobs_path, if_generation_match=jobs_generation)
 
-        build_feed(listings, out=work)
+        closures = []
+        for name, source in sources.items():
+            signals = source.pop("closures", [])
+            if source["state"] == "ok":
+                closures.extend({**signal, "company": name} for signal in signals)
+        build_feed(listings, out=work, closures=closures)
         meta_path = work / "meta.json"
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         # Only sources that returned listings without errors count as successful; empty, partial and
@@ -210,12 +217,12 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
             meta["semantic_review"] = {"enabled": False, "note": type(error).__name__}
             print("Semantic review unavailable:", type(error).__name__, file=sys.stderr)
         meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
-        for name, current in (("jobs.json", current_jobs), ("meta.json", current_meta)):
+        for name, generation in (("jobs.json", jobs_generation), ("meta.json", meta_generation)):
             # Stop if another publisher changed an object since this run read it.
             bucket.blob(name).upload_from_filename(
                 work / name,
                 content_type="application/json",
-                if_generation_match=current.generation if current is not None else 0,
+                if_generation_match=generation,
             )
         print(f"Published feed to gs://{bucket.name}/")
 

@@ -7,16 +7,17 @@
 </style></head><body>
 <header><div class="topbar"><div class="brand"><span class="brandmark">J</span>Job AI Copilot</div><nav class="nav"><button id="discover" aria-pressed="true">Discover jobs</button><button id="applications" aria-pressed="false">My applications</button></nav></div><div class="intro"><div><h1 id="heading">Discover your next role</h1><p id="subtitle">Personalized analytics, data science and AI opportunities.</p></div><button id="refresh-now" class="primary" disabled>Refresh jobs</button><p id="refresh-state" role="status"></p><p id="runline" role="status">Loading jobs…</p><details id="source-health" class="explain"><summary>Collection health</summary><div id="source-list"></div></details></div><div class="filters" id="filters">
 <label>Posted<select id="date"><option value="1">Last 1 day</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="">All dates</option></select></label>
-<label>City<select id="city"><option value="">All cities</option><option>Mumbai</option><option>Pune</option><option>Bengaluru</option><option>Gurugram/Noida</option><option>Remote India</option></select></label>
-<label>Role<select id="role"><option value="">All roles</option><option>DA</option><option>BA</option><option>PA</option><option>Data Scientist</option><option>ML Engineer</option><option>AI Engineer</option><option>Data Engineer</option><option>Other</option></select></label>
-<label>Priority<select id="priority"><option value="">All priorities</option><option value="very_high">Very high</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="unrated">Not rated</option></select></label>
-<label>Company<select id="company"><option value="">All companies</option><option value="targets">Target companies</option></select></label>
+<label>City<select id="city"><option value="">All cities</option></select></label>
+<label>Role<select id="role"><option value="">All roles</option></select></label>
+<label>Priority<select id="priority"><option value="">All priorities</option></select></label>
+<label>Company<select id="company"><option value="">All companies</option></select></label>
 <label>Relevance<select id="relevance"><option value="recommended" selected>Recommended</option><option value="stretch">Stretch roles</option><option value="review">Needs review</option><option value="all">All collected roles</option></select></label><label>Sort<select id="sort"><option value="date">Newest first</option><option value="match">Best match</option></select></label>
-</div><p id="role-count" class="muted"></p></header><main id="feed"></main>
+<button id="reset-filters" type="button">Reset filters</button>
+</div><p id="role-count" class="muted" aria-live="polite"></p><p id="feed-scope" class="muted"></p></header><main id="feed"></main>
 <script>
 const $=id=>document.getElementById(id), E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 let jobs=[], features={}, version="", busy=false, tab="discover";
-let sourceMeta={};
+let feedLoaded=false, feedError="", closedOrExpired=0;
 const TRACK_KEY="job-copilot-applications-v1";
 let tracked={};
 try{const saved=JSON.parse(localStorage.getItem(TRACK_KEY)||"{}");if(saved&&typeof saved==="object"&&!Array.isArray(saved))tracked=saved}catch(e){}
@@ -31,15 +32,74 @@ const labels={very_high:"Very high",high:"High",medium:"Medium",low:"Low",unrate
 const cities={Mumbai:/mumbai|bombay|thane|powai|airoli|vashi/i,Pune:/pune|hinjewadi|kharadi/i,Bengaluru:/bengaluru|bangalore|\bblr\b/i,"Gurugram/Noida":/gurugram|gurgaon|noida|delhi/i,"Remote India":/remote.{0,35}india|india.{0,35}remote/i};
 const dateOf=j=>j.postedDate||j.firstSeen||"";
 const age=j=>{const d=Date.parse(dateOf(j));return Number.isFinite(d)?Math.max(0,Math.floor((Date.now()-d)/86400000)):Infinity};
-async function api(path,body){const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"}:{cache:"no-store"});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(typeof d.detail==="string"?d.detail:"Request failed: "+r.status)}return r.json()}
+async function api(path,body,read=r=>r.json()){const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"}:{cache:"no-store"});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(typeof d.detail==="string"?d.detail:"Request failed: "+r.status)}return read(r)}
 function button(text,fn,cls){const b=E("button",text,cls);b.onclick=fn;return b}
-function render(){const total=Object.keys(tracked).length;$("applications").textContent="My applications ("+total+")";if(tab==="applications"){const records=Object.values(tracked).sort((a,b)=>b.appliedAt.localeCompare(a.appliedAt));$("role-count").textContent=records.length+" tracked applications · Status is manually maintained";$("feed").replaceChildren(...records.map(x=>row(x.job,x)));if(!records.length)$("feed").append(E("div","No applications yet. Use Mark as applied after submitting on an employer website.","empty"));return}const days=+$("date").value,city=$("city").value,role=$("role").value,priority=$("priority").value,company=$("company").value,relevance=$("relevance").value;
-const list=jobs.filter(j=>!tracked[j.id]&&(relevance==="all"||j.match?.visibility===relevance)&&(!days||age(j)<days)&&(!city||cities[city].test((j.location||"")+" "+(j.city||"")))&&(!role||j.match?.role===role)&&(!priority||j.match?.priority===priority)&&(!company||(company==="targets"?j.target===true:j.company===company)));
-list.sort((a,b)=>($("sort").value==="match"?((b.match?.score??-1)-(a.match?.score??-1)):0)||dateOf(b).localeCompare(dateOf(a)));
-$("role-count").textContent=list.length+" listings";$("feed").replaceChildren(...list.map(j=>row(j)));if(!list.length)$("feed").append(E("p","No roles match these filters."));
+const facetIds=["city","role","priority","company"];
+const roleLabel=role=>({DA:"Data Analyst",BA:"Business Analyst",PA:"Product / Growth Analyst"}[role]||role);
+const priorityOf=j=>j.match?.priority||"unrated";
+const locationOf=j=>(j.location||"")+" "+(j.city||"");
+const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+function setOptions(id, options){
+  const select=$(id), previous=select.value;
+  const next=[select.options[0],...options.map(([value,label])=>new Option(label,value))];
+  if(next.length!==select.options.length||next.some((o,i)=>o.value!==select.options[i].value||o.text!==select.options[i].text)){
+    select.replaceChildren(...next);
+    select.value=options.some(([value])=>value===previous)?previous:"";
+  }
 }
+function render(){
+  $("applications").textContent="My applications ("+Object.keys(tracked).length+")";
+  $("feed-scope").textContent="";
+  if(tab==="applications"){
+    const records=Object.values(tracked).sort((a,b)=>b.appliedAt.localeCompare(a.appliedAt));
+    $("role-count").textContent=records.length+" tracked applications · Status is manually maintained";
+    $("feed").replaceChildren(...records.map(x=>row(x.job,x)));
+    if(!records.length)$("feed").append(E("div","No applications yet. Use Mark as applied after submitting on an employer website.","empty"));
+    return;
+  }
+  const days=+$("date").value, relevance=$("relevance").value;
+  const available=jobs.filter(j=>!tracked[j.id]);
+  const dated=available.filter(j=>!days||age(j)<days);
+  const scoped=dated.filter(j=>relevance==="all"||j.match?.visibility===relevance);
+  setOptions("city",Object.entries(cities).filter(([,pattern])=>scoped.some(j=>pattern.test(locationOf(j)))).map(([city])=>[city,city]));
+  setOptions("role",unique(scoped.map(j=>j.match?.role)).map(role=>[role,roleLabel(role)]));
+  setOptions("priority",Object.keys(labels).filter(priority=>scoped.some(j=>priorityOf(j)===priority)).map(priority=>[priority,labels[priority]]));
+  const companies=unique(scoped.map(j=>j.company)).map(company=>[company,company]);
+  if(scoped.some(j=>j.target===true))companies.unshift(["targets","Target companies"]);
+  setOptions("company",companies);
+
+  const city=$("city").value, role=$("role").value, priority=$("priority").value, company=$("company").value;
+  const list=scoped.filter(j=>(!city||cities[city].test(locationOf(j)))&&(!role||j.match?.role===role)
+    &&(!priority||priorityOf(j)===priority)&&(!company||(company==="targets"?j.target===true:j.company===company)));
+  list.sort((a,b)=>($("sort").value==="match"?((b.match?.score??-1)-(a.match?.score??-1)):0)||dateOf(b).localeCompare(dateOf(a)));
+  $("role-count").textContent=feedLoaded?list.length+(list.length===1?" listing":" listings"):"";
+  if(feedLoaded&&(jobs.length||closedOrExpired)){
+    const counts=[jobs.length+" open listings in the feed"];
+    if(closedOrExpired)counts.push(closedOrExpired+" closed or past deadline");
+    if(jobs.length>available.length)counts.push(jobs.length-available.length+" in My applications");
+    if(available.length>dated.length)counts.push(available.length-dated.length+" outside the date filter");
+    if(dated.length>scoped.length)counts.push(dated.length-scoped.length+" outside this relevance view");
+    $("feed-scope").textContent=counts.join(" · ");
+  }
+  $("feed").replaceChildren(...list.map(j=>row(j)));
+  if(list.length)return;
+  const message=!feedLoaded?(feedError?"Could not load the job feed. The dashboard will retry.":"Loading jobs…")
+    :!jobs.length?"The feed has no open listings."
+    :!available.length?"All open listings in the feed are in My applications."
+    :!dated.length?"No open listings are in this date range. Try All dates."
+    :!scoped.length?"No listings are in this relevance view. Try All collected roles."
+    :"No roles match these filters.";
+  $("feed").append(E("p",message,"empty"));
+}
+$("reset-filters").onclick=()=>{
+  for(const id of facetIds)$(id).value="";
+  $("date").value="7";
+  $("relevance").value="recommended";
+  $("sort").value="date";
+  render();
+};
 function row(j,record=null){const r=E("article",null,"job"),top=E("div",null,"jobtop"),identity=E("div",null,"identity"),brand=E("div",(j.company||"Job").split(/[^a-zA-Z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""),"companymark"),details=E("div"),m=j.match||{};
-details.append(E("div",(j.company||"Unknown company")+(j.target?" · Target company":""),"company"),E("h2",j.title));const meta=E("div",null,"meta");for(const v of [j.location,m.role==="DA"?"Data Analyst":m.role==="BA"?"Business Analyst":m.role==="PA"?"Product / Growth Analyst":m.role,"Experience: "+(m.experience?.label||"Not specified"),j.postedDate?"Posted: "+j.postedDate:age(j)===Infinity?"Date unknown":"First seen: "+dateOf(j),j.closingDate?"Closes: "+j.closingDate:"Closing date not published"])if(v)meta.append(E("span",v,"chip"));details.append(meta);identity.append(brand,details);
+details.append(E("div",(j.company||"Unknown company")+(j.target?" · Target company":""),"company"),E("h2",j.title));const meta=E("div",null,"meta");for(const v of [j.location,roleLabel(m.role),"Experience: "+(m.experience?.label||"Not specified"),j.postedDate?"Posted: "+j.postedDate:age(j)===Infinity?"Date unknown":"First seen: "+dateOf(j),j.closingDate?"Closes: "+j.closingDate:"Closing date not published"])if(v)meta.append(E("span",v,"chip"));details.append(meta);identity.append(brand,details);
 const match=E("div",null,"matchbox"),num=E("div",m.score==null?"—":String(m.score),"matchnumber");num.append(E("small"," / 100"));match.append(E("small","Job match"),num,E("div",(labels[m.priority]||"Not rated")+" priority","priority "+(m.priority||"unrated")));if(m.score!=null){const bar=E("div",null,"track"),fill=E("span");fill.style.width=Math.max(0,Math.min(100,m.score))+"%";bar.append(fill);match.append(bar)}top.append(identity,match);r.append(top);
 const why=E("details",null,"explain");why.append(E("summary","Why this match?"));const scores=E("div",null,"scores");scores.append(metric("Resume skill coverage",m.skills_coverage),metric("Career interest alignment",m.interest_alignment),metric("Responsibility fit",m.responsibility_fit),metric("Experience fit",m.experience_fit),metric("Education fit",m.education_fit));why.append(scores,E("p",m.visibility_reason||""),E("p",m.education_reason||""),E("p",m.experience?.min!=null?"Experience requirement: "+m.experience.label+(m.candidate_years!=null?" · Your experience: "+m.candidate_years+" years":""):"Experience requirement not specified"),E("p","Matched: "+(m.matched_skills?.join(", ")||"Not available")),E("p","Gaps: "+(m.missing_skills?.join(", ")||"None identified")),E("p","Analysis: "+(m.analysis_method||"deterministic")),E("p","Role classification: "+(m.role_confidence||"unknown")+" confidence"+(m.role_evidence?.length?" · "+m.role_evidence.join(", "):"")),E("small","Match is a relevance estimate, not a hiring probability. Missing factors are not scored."));if(features.tailoring&&j.descriptionText&&!record){const output=E("div");const ai=button("AI role review (optional)",async()=>{ai.disabled=true;output.textContent="Reviewing job description…";try{const d=await api("api/semantic-review",{job_id:j.id});output.replaceChildren(E("p","AI suggested role: "+d.role),E("p",d.summary));for(const q of d.evidence)output.append(E("p",q,"muted"))}catch(e){output.textContent=e.message}finally{ai.disabled=false}});why.append(ai,output)}r.append(why);
 const actions=E("div",null,"actions");try{const u=new URL(j.applyLink);if(u.protocol==="https:"){const a=E("a",record?"Open employer portal":"Apply on company site","action primary");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";actions.append(a)}}catch(e){}
@@ -47,9 +107,66 @@ const jd=E("pre",j.descriptionText||"No description saved","jd");jd.hidden=true;
 if(record){const status=E("div",null,"trackerstatus"),label=E("label","Application status"),select=E("select");for(const s of states){const o=E("option",s);o.value=s;select.append(o)}select.value=record.status;label.append(select);select.onchange=()=>{if(!persist({...tracked,[j.id]:{...record,status:select.value}}))select.value=record.status};status.append(label,E("small","Applied "+new Date(record.appliedAt).toLocaleDateString()),button("Move back to feed",()=>{const next={...tracked};delete next[j.id];if(persist(next))render()}));r.append(status)}return r}
 function metric(label,value){const d=E("div");d.append(E("small",label),E("strong",value==null?"N/A":value+"%"));return d}
 async function inspect(j,out,btn){out.hidden=false;btn.disabled=true;out.textContent="Analyzing job requirements…";try{const d=await api("api/tailor",{job_id:j.id,preview:true});out.replaceChildren();out.append(E("h2","ATS keyword review"));const scores=E("div",null,"scores");scores.append(metric("Base skills coverage",d.ats_before),metric("Full resume coverage",d.full_resume_before));out.append(scores,E("p","Estimated coverage of identifiable JD keywords, not an employer ATS score.","muted"));const add=[],remove=[],extra=[];function choices(title,items,arr){out.append(E("h3",title));if(!items.length)out.append(E("small","None"));for(const i of items){const label=E("label",null,"choice"),c=E("input");c.type="checkbox";arr.push([c,i.keyword]);label.append(c,document.createTextNode(" "+i.keyword+(i.mandatory?" (required)":"")),E("small",i.evidence||i.reason));out.append(label)}}choices("Add verified keywords",d.suggestions.add,add);choices("Remove less relevant skills (optional)",d.suggestions.remove,remove);out.append(E("p","Already matched: "+(d.matched.join(", ")||"None")));out.append(E("h3","Confirm additional skills"),E("p","Select only skills you genuinely know and can discuss in an interview. These are not evidenced in your current resume.","muted"));for(const k of d.missing){const label=E("label",null,"choice"),input=E("input");input.type="checkbox";extra.push([input,k]);label.append(input,document.createTextNode(" "+k),E("small","Self-confirmed skill"));out.append(label)}if(!d.missing.length)out.append(E("small","No additional skills identified."));const result=E("div");const go=button("Tailor selected skills",async()=>{go.disabled=true;result.textContent="Generating PDF…";try{const selected=a=>a.filter(([c])=>c.checked).map(([,k])=>k);const v=await api("api/tailor",{job_id:j.id,selected_add:selected(add),selected_remove:selected(remove),confirmed_extra:selected(extra)});result.replaceChildren();const sc=E("div",null,"scores");sc.append(metric("Before",v.ats_before),metric("After",v.ats_after),metric("Full resume after",v.full_resume_after));result.append(sc,E("p","Added: "+(v.added.join(", ")||"None")+" · Removed: "+(v.removed.join(", ")||"None")),E("p","PDF pages: "+v.pages+(v.layout_warning?" — consider fewer keywords for readability.":""),"muted"));const a=E("a","Download tailored PDF","action primary");a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(v.pdf_base64),c=>c.charCodeAt(0))],{type:"application/pdf"}));a.download=v.file_name;result.append(a)}catch(e){result.textContent=e.message}finally{go.disabled=false}},"primary");out.append(go,result)}catch(e){out.textContent=e.message}finally{btn.disabled=false}}
-async function refresh(){if(busy)return;busy=true;try{const meta=await api("api/feed/meta");const v=JSON.stringify(meta);if(v===version)return;if(document.querySelector(".review:not([hidden])"))return;const [list,f]=await Promise.all([api("api/feed/jobs"),api("api/features")]);jobs=list;features=f;version=v;const sourceList=$("source-list");if(sourceList){sourceList.replaceChildren();const order={ok:0,partial:1,empty:2,blocked:3,failed:4,skipped:5,disabled:6,unconfigured:7},label={ok:"Collected",partial:"Partial",empty:"No listings returned",blocked:"Blocked",failed:"Failed",skipped:"Skipped",disabled:"Not enabled",unconfigured:"No integration"};const stateOf=s=>s.state||(s.type==="none"?"unconfigured":s.error?"failed":"ok");for(const [name,s] of Object.entries(meta.sources||{}).sort((a,b)=>(order[stateOf(a[1])]??9)-(order[stateOf(b[1])]??9)||a[0].localeCompare(b[0]))){const st=stateOf(s);sourceList.append(E("p",name+" · "+(label[st]||st)+(s.error?" — "+s.error:"")+" · "+(s.listed??0)+" listed · "+s.kept+" kept"))}const ai=meta.semantic_review;if(ai)sourceList.prepend(E("p",ai.enabled?"Automatic AI reviews: "+(ai.reviewed||0)+" new, "+(ai.cached||0)+" cached"+(ai.invalid?" · "+ai.invalid+" rejected":"")+(ai.budget_skipped?" · "+ai.budget_skipped+" deferred by budget":"")+(ai.stopped?" · stopped: "+ai.stopped:"")+" · Monthly spend reserved: $"+Number(ai.reserved_usd||0).toFixed(2)+" of $"+(ai.monthly_budget_usd||"?"):"Automatic AI review disabled"+(ai.note?": "+ai.note:"")));}const select=$("company"),old=select.value;while(select.options.length>2)select.remove(2);for(const c of [...new Set(jobs.map(j=>j.company).filter(Boolean))].sort()){const o=E("option",c);o.value=c;select.append(o)}if([...select.options].some(o=>o.value===old))select.value=old;$("runline").textContent="Last refreshed: "+(meta.ranAtLocal||meta.ranAt||"Unknown")+" · New this run: "+(meta.newCount??"Unknown")+(meta.coverage?" · Sources collected: "+meta.coverage.successful+"/"+meta.coverage.configured+(meta.coverage.partial!=null?" · Partial: "+meta.coverage.partial+" · Blocked: "+meta.coverage.blocked+" · Failed: "+((meta.coverage.failed_only??meta.coverage.failed))+" · Empty: "+meta.coverage.empty:" · Failed: "+meta.coverage.failed)+" · No integration: "+meta.coverage.unconfigured:"");render()}catch(e){$("runline").textContent="Feed refresh failed: "+e.message}finally{busy=false}}
+function renderCollectionHealth(meta){
+  const sourceList=$("source-list");
+  sourceList.replaceChildren();
+  const order={ok:0,partial:1,empty:2,blocked:3,failed:4,skipped:5,disabled:6,unconfigured:7};
+  const labels={ok:"Collected",partial:"Partial",empty:"No listings returned",blocked:"Blocked",failed:"Failed",
+    skipped:"Skipped",disabled:"Not enabled",unconfigured:"No integration"};
+  const stateOf=s=>s.state||(s.type==="none"?"unconfigured":s.error?"failed":"ok");
+  const sources=Object.entries(meta.sources||{}).sort((a,b)=>
+    (order[stateOf(a[1])]??9)-(order[stateOf(b[1])]??9)||a[0].localeCompare(b[0]));
+  for(const [name,s] of sources){
+    const state=stateOf(s);
+    sourceList.append(E("p",name+" · "+(labels[state]||state)+(s.error?" — "+s.error:"")
+      +" · "+(s.listed??0)+" listed · "+s.kept+" kept"));
+  }
+  const ai=meta.semantic_review;
+  if(ai)sourceList.prepend(E("p",ai.enabled?"Automatic AI reviews: "+(ai.reviewed||0)+" new, "+(ai.cached||0)
+    +" cached"+(ai.invalid?" · "+ai.invalid+" rejected":"")+(ai.budget_skipped?" · "+ai.budget_skipped+" deferred by budget":"")
+    +(ai.stopped?" · stopped: "+ai.stopped:"")+" · Monthly spend reserved: $"+Number(ai.reserved_usd||0).toFixed(2)
+    +" of $"+(ai.monthly_budget_usd||"?"):"Automatic AI review disabled"+(ai.note?": "+ai.note:"")));
+  const status=["Last refreshed: "+(meta.ranAtLocal||meta.ranAt||"Unknown"),"New this run: "+(meta.newCount??"Unknown")];
+  const coverage=meta.coverage;
+  if(coverage){
+    status.push("Sources collected: "+coverage.successful+"/"+coverage.configured);
+    if(coverage.partial!=null)status.push("Partial: "+coverage.partial,"Blocked: "+coverage.blocked,
+      "Failed: "+(coverage.failed_only??coverage.failed),"Empty: "+coverage.empty);
+    else status.push("Failed: "+coverage.failed);
+    status.push("No integration: "+coverage.unconfigured);
+  }
+  $("runline").textContent=status.join(" · ");
+}
+async function refresh(){
+  if(busy||document.querySelector(".review:not([hidden])"))return;
+  busy=true;
+  try{
+    const [meta,[list,excluded],f]=await Promise.all([
+      api("api/feed/meta"),
+      api("api/feed/jobs",null,async r=>[await r.json(),Number(r.headers.get("X-Feed-Closed-Or-Expired"))||0]),
+      api("api/features"),
+    ]);
+    if(document.querySelector(".review:not([hidden])"))return;
+    const snapshot=JSON.stringify([meta,list,excluded,f]);
+    if(snapshot===version&&!feedError)return;
+    jobs=list;
+    closedOrExpired=excluded;
+    features=f;
+    version=snapshot;
+    feedLoaded=true;
+    feedError="";
+    renderCollectionHealth(meta);
+    render();
+  }catch(e){
+    feedError=e.message;
+    $("runline").textContent=(feedLoaded?"Could not reload the feed. Showing the last loaded listings. ":"Could not load the feed. ")+feedError;
+    if(!feedLoaded)render();
+  }finally{
+    busy=false;
+  }
+}
 let refreshRequested=false, requestBaseline="";
 async function checkRefresh(){const b=$("refresh-now"),s=$("refresh-state");try{const v=await api("api/feed/refresh-status");b.disabled=!v.configured||v.running||refreshRequested;if(!v.configured){s.textContent="Manual refresh not configured";return}if(v.running){s.textContent="Collecting jobs from career portals…";refreshRequested=false}else if(refreshRequested&&v.execution===requestBaseline){s.textContent="Refresh requested; waiting for execution";}else{refreshRequested=false;b.disabled=false;s.textContent=v.failed?"Last collection failed":v.completed?"Last collection completed: "+new Date(v.completed).toLocaleString():"Ready to refresh";await refresh()}}catch(e){b.disabled=true;s.textContent=e.message}}
 $("refresh-now").onclick=async()=>{const b=$("refresh-now");b.disabled=true;try{const before=await api("api/feed/refresh-status");requestBaseline=before.execution;await api("api/feed/refresh",{});refreshRequested=true;$("refresh-state").textContent="Refresh requested; checking career portals…"}catch(e){$("refresh-state").textContent=e.message;b.disabled=false}};
-document.querySelectorAll("select").forEach(s=>s.onchange=render);refresh();checkRefresh();setInterval(refresh,60000);setInterval(checkRefresh,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
+for(const select of $("filters").querySelectorAll("select"))select.onchange=render;render();refresh();checkRefresh();setInterval(refresh,60000);setInterval(checkRefresh,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 </script></body></html>

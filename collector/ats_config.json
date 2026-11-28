@@ -1,5 +1,5 @@
 {
-  "_note": "Official hiring-system endpoints per company. type: workday | oracle | eightfold | smartrecruiters | lever | greenhouse | amazon | sf_rss | radancy | paradox | icims | bofa | phenom | avature | jibe | none. verified:true means the adapter returned listings in a live run on the date in docs/COLLECTOR_STATUS.md; it is never set from configuration alone. enabled:false = screened candidate, configured but not collected until approved. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
+  "_note": "Official hiring-system endpoints per company. Adapter names are registered in collector.py. verified:true records live verification within the documented scope, which can include an explicit zero. Read last_live_check and coverage_status for the result and limits. enabled:false excludes the source from routine collection. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
   "companies": [
     {
       "name": "JPMorganChase",
@@ -7,11 +7,11 @@
       "type": "oracle",
       "host": "jpmc.fa.oraclecloud.com",
       "site": "CX_1001",
-      "verified": true,
+      "verified": false,
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: blocked (robots.txt HTTP 403 on jpmc.fa.oraclecloud.com)"
     },
     {
       "name": "BlackRock",
@@ -43,28 +43,31 @@
     {
       "name": "S&P Global",
       "target": true,
-      "type": "jibe",
+      "type": "workday",
       "verified": true,
-      "note": "2026-11-27: official jibe career site careers.spglobal.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
+      "note": "Official Workday alternative. careers.spglobal.com robots.txt returned HTTP 403.",
       "score": 8,
       "decision": "Keep",
       "cities": "Gurugram, Mumbai",
-      "last_live_check": "2026-11-27: ok",
-      "host": "careers.spglobal.com",
-      "workday_tenant": "spgi.wd5.myworkdayjobs.com/spgi/SPGI_Careers"
+      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 7 retained, window complete)",
+      "host": "spgi.wd5.myworkdayjobs.com",
+      "workday_tenant": "spgi.wd5.myworkdayjobs.com/spgi/SPGI_Careers",
+      "tenant": "spgi",
+      "site": "SPGI_Careers"
     },
     {
       "name": "Morgan Stanley",
       "target": true,
-      "type": "eightfold",
-      "host": "morganstanley.eightfold.ai",
-      "domain": "morganstanley.com",
+      "type": "workday",
+      "host": "ms.wd5.myworkdayjobs.com",
+      "tenant": "ms",
+      "site": "External",
       "verified": true,
-      "note": "Eightfold PCSX API fronts their Workday (ms.wd5 External)",
+      "note": "Official Workday External replaces the robots-excluded Eightfold search.",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 23 retained, window complete)"
     },
     {
       "name": "Mastercard",
@@ -85,13 +88,13 @@
       "type": "workday",
       "host": "morningstar.wd5.myworkdayjobs.com",
       "tenant": "morningstar",
-      "site": "Americas",
-      "verified": false,
-      "note": "2026-11-26: Cloudflare challenge; site 'Americas' may not hold India roles (unconfirmed).",
+      "site": "morningstar",
+      "verified": true,
+      "note": "2026-11-28: the official morningstar board returned India jobs; the Americas board returned zero for the same filter.",
       "score": 9,
       "decision": "Keep",
       "cities": "Navi Mumbai",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-28: listings verified"
     },
     {
       "name": "Procter & Gamble",
@@ -111,6 +114,9 @@
       "target": true,
       "type": "sf_rss",
       "host": "jobs.colgate.com",
+      "public_route": "sitemap",
+      "jobs_verified": true,
+      "coverage_status": "provisional",
       "locale": "en_GB",
       "verified": true,
       "note": "SuccessFactors official RSS feed, 20 items per query",
@@ -151,11 +157,14 @@
       "target": true,
       "type": "smartrecruiters",
       "slug": "NielsenIQ",
+      "api_host": "nielseniq.com",
+      "public_board": "nielseniq",
+      "career_url": "https://nielseniq.com/global/en/jobs/?s=&market=global&language=en&orderby=&order=&post_type=career_job&job_locations=india&job_teams=&job_types=",
       "verified": true,
       "score": 9,
       "decision": "Keep",
       "cities": "Mumbai, Pune, Bengaluru, Gurugram",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (81 listed, 16 retained, pagination complete)"
     },
     {
       "name": "LSEG",
@@ -226,22 +235,33 @@
     {
       "name": "Jio Platforms",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "careers.jio.com is an ASP.NET form app; no JSON listing",
+      "type": "jio",
+      "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Navi Mumbai"
+      "cities": "Navi Mumbai",
+      "host": "careers.jio.com",
+      "career_url": "https://careers.jio.com/frmfuncwisejob.aspx?flag=dfXcQTEqtps%3D&func=2pGaMqAexDY%3D",
+      "coverage_status": "provisional",
+      "note": "Official IT & Systems category only.",
+      "last_live_check": "2026-11-28: seven-day IT & Systems collector verified (15 listed, one retained, two pages complete)"
     },
     {
       "name": "JioStar",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "careers page not found at jiostar.com/careers",
+      "type": "workday",
+      "verified": true,
+      "reason": "2026-11-28: All 193 advertised public Workday requisitions traversed; official job details checked. Later API pages report total=0 and require preserving the initial count.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "jiostar.wd102.myworkdayjobs.com",
+      "tenant": "jiostar",
+      "site": "JioStar",
+      "country_facet": null,
+      "detail_location": true,
+      "timeout_seconds": 300,
+      "career_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar"
     },
     {
       "name": "Reliance Retail (JioMart, Ajio)",
@@ -256,9 +276,11 @@
     {
       "name": "Nykaa",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "careers.nykaa.com is a Skima JS app; no public JSON confirmed",
+      "type": "skima",
+      "host": "careers.nykaa.com",
+      "career_url": "https://careers.nykaa.com/",
+      "verified": true,
+      "last_live_check": "2026-11-28: official career board and sitemap both explicitly empty",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai"
@@ -276,9 +298,11 @@
     {
       "name": "Netcore Cloud",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "netcorecloud.com/careers answers 403; not on Lever/Greenhouse",
+      "type": "my_next_hire",
+      "host": "netcoreai.mynexthire.com",
+      "career_url": "https://netcore.ai/careers-list/",
+      "verified": true,
+      "last_live_check": "2026-11-28: 28 listings with publication dates; 2 dated target-location roles retained in 7 days",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai"
@@ -317,9 +341,14 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Bengaluru, Mumbai",
-      "type": "none",
-      "reason": "2026-11-26: higher.gs.com is a client-rendered app backed by a non-public GraphQL API.",
-      "verified": false
+      "type": "oracle",
+      "verified": true,
+      "host": "hdpc.fa.us2.oraclecloud.com",
+      "site": "LateralHiring",
+      "country_location_id": "300000000228786",
+      "career_url": "https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring/jobs?location=India&locationId=300000000228786&locationLevel=country&mode=location",
+      "timeout_seconds": 330,
+      "last_live_check": "2026-11-28: Oracle LateralHiring India board reconciled 136 jobs across two pages; 19 dated target-location roles retained in the seven-day run."
     },
     {
       "name": "Bank of America",
@@ -340,12 +369,13 @@
       "host": "db.wd3.myworkdayjobs.com",
       "tenant": "db",
       "site": "DBWebsite",
-      "verified": false,
-      "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
+      "country_facet": "Country",
+      "verified": true,
+      "note": "2026-11-28: the official listing advertises Country; the default country facet names return HTTP 400.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Pune, Mumbai, Bengaluru",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-28: listings verified"
     },
     {
       "name": "UBS",
@@ -363,25 +393,35 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Pune, Bengaluru, Mumbai",
-      "type": "none",
-      "reason": "2026-11-26: Avature site mycareer.hsbc.com renders results client-side and its RSS feed is empty; no server-rendered listing.",
-      "verified": false
+      "type": "sf_rss",
+      "verified": true,
+      "host": "apply.careers.hsbc.com",
+      "public_route": "search",
+      "search_tiles": true,
+      "timeout_seconds": 600,
+      "last_live_check": "2026-11-28: seven-day collector verified (181 listed, 46 retained)"
     },
     {
       "name": "BNP Paribas",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "group.bnpparibas careers answers 403 to automated reads",
+      "type": "bnp_paribas",
+      "verified": true,
+      "reason": "2026-11-28: Complete paced official India listing traversal: 432 listings, 77 seven-day records with descriptions in 339.8s. Application ATS path excludes crawling; official public detail pages remain the feed links.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "career_url": "https://group.bnpparibas/en/careers/all-job-offers/india",
+      "host": "group.bnpparibas",
+      "timeout_seconds": 600
     },
     {
       "name": "Standard Chartered",
       "target": false,
       "type": "sf_rss",
       "host": "jobs.standardchartered.com",
+      "public_route": "sitemap",
+      "jobs_verified": true,
+      "coverage_status": "provisional",
       "locale": "en_GB",
       "verified": true,
       "note": "SuccessFactors official RSS feed",
@@ -396,9 +436,15 @@
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai",
-      "type": "none",
-      "reason": "2026-11-26: India roles are on SuccessFactors careers.nomura.com (RSS works) but its robots.txt disallows /services/rss/; the configured Workday site 'Nomura_Campus' is invalid (422). Awaiting owner decision on robots policy.",
-      "verified": false
+      "type": "sf_rss",
+      "verified": true,
+      "last_live_check": "2026-11-28: seven-day collector verified (296 listed, 93 retained, pagination complete)",
+      "host": "careers.nomura.com",
+      "public_route": "search",
+      "category_path": "/Nomura/go/Career-Opportunities-India/9050900/",
+      "talent_community_title": "Nomura Talent Community",
+      "timeout_seconds": 600,
+      "coverage_status": "provisional"
     },
     {
       "name": "HDFC Bank",
@@ -446,9 +492,12 @@
     {
       "name": "Bajaj Finance",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "bajajfinserv.in/careers redirects to home page; system not identified",
+      "type": "peoplestrong",
+      "host": "bflcareers.peoplestrong.com",
+      "career_url": "https://bflcareers.peoplestrong.com/",
+      "verified": true,
+      "timeout_seconds": 850,
+      "last_live_check": "2026-11-28: 127 pages reconciled; 190 dated target-location roles retained in 7 days",
       "score": 8,
       "decision": "Keep",
       "cities": "Pune, Mumbai"
@@ -456,47 +505,69 @@
     {
       "name": "IDFC First Bank",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "careers.idfcfirstbank.com has a broken TLS certificate",
+      "type": "phenom",
+      "verified": true,
+      "reason": "2026-11-28: Complete official India widget pagination: 1279 unique requisitions, 34 seven-day candidates with descriptions. The previous 1000-row cap was removed.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "careers.idfcfirst.bank.in",
+      "locale": "in/en",
+      "career_url": "https://careers.idfcfirst.bank.in/in/en/search-results",
+      "timeout_seconds": 300
     },
     {
       "name": "Hindustan Unilever",
       "target": false,
       "type": "radancy",
       "host": "careers.unilever.com",
+      "country_board": "/en/location/india-jobs/34155/1269750/2",
+      "strict_job_jsonld": false,
       "verified": true,
       "score": 9,
       "decision": "Keep",
       "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: 26 India listings across 4 pages; 13 dated target-location roles retained in 7 days"
     },
     {
       "name": "Mondelez",
       "target": false,
       "type": "workday",
-      "host": "wd3.myworkdaysite.com",
+      "host": "mdlz.wd3.myworkdayjobs.com",
       "tenant": "mdlz",
       "site": "External",
       "verified": true,
-      "note": "200 response seen 2026-11-23",
+      "note": "Official tenant-specific Workday host. Shared host robots.txt returned HTTP 422.",
       "score": 9,
       "decision": "Keep",
       "cities": "Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 10 retained, window complete)"
     },
     {
       "name": "Godrej Consumer Products",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "godrejcareers.com listing is JS-rendered",
+      "type": "phenom",
+      "verified": true,
+      "enabled": true,
+      "listing_date_authoritative": true,
+      "note": "The employer's careers cards label the matching Phenom listing date Posted On. Detail JSON-LD can report a different date.",
+      "last_live_check": "2026-11-29: 61 India listings across two pages, 53 target-location rows, zero in seven days",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "careers.godrejindustries.com",
+      "locale": "in/en",
+      "selected_fields": {
+        "country": [
+          "India",
+          "India (IND)"
+        ],
+        "company_name": [
+          "GODREJ CONSUMER PRODUCTS LIMITED"
+        ]
+      },
+      "job_url_field": "jobSeqNo",
+      "coverage_status": "verified_zero"
     },
     {
       "name": "Asian Paints",
@@ -507,6 +578,12 @@
       "decision": "Keep",
       "cities": "Mumbai",
       "host": "careers.asianpaints.com",
+      "public_route": "search",
+      "jobs_verified": true,
+      "coverage_status": "provisional",
+      "search_locations": [
+        "Mumbai"
+      ],
       "career_url": "https://careers.asianpaints.com/",
       "note": "Official portal lead confirmed; adapter execution and coverage still require live validation.",
       "last_live_check": "2026-11-26: ok"
@@ -540,18 +617,22 @@
       "target": false,
       "type": "radancy",
       "host": "careers.loreal.com",
+      "country_board": "/en/location/india-jobs/3456/1269750/2",
+      "strict_job_jsonld": false,
       "verified": true,
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: 13 India listings reconciled; 2 dated target-location roles retained in 7 days"
     },
     {
       "name": "Pidilite",
       "target": false,
-      "type": "none",
-      "verified": false,
-      "reason": "pidilite.com careers has no job listing in page (reCAPTCHA form)",
+      "type": "peoplestrong",
+      "host": "pidilitecareers.peoplestrong.com",
+      "career_url": "https://pidilitecareers.peoplestrong.com/home",
+      "verified": true,
+      "last_live_check": "2026-11-28: corporate-linked public board explicitly reported zero open jobs",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai"
@@ -560,12 +641,16 @@
       "name": "Mahindra & Mahindra",
       "target": false,
       "added_by": "Claude, slot fill",
-      "type": "none",
-      "verified": false,
-      "reason": "mahindra.com/career links to a Zoho form; no JSON listing",
+      "type": "sf_rss",
+      "verified": true,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "host": "jobs.mahindracareers.com",
+      "public_route": "search",
+      "detail_employer": "Mahindra & Mahindra Ltd",
+      "timeout_seconds": 660,
+      "last_live_check": "2026-11-28: seven-day collector verified (586 listed, 51 retained, target pagination complete)"
     },
     {
       "name": "Bajaj Finserv",
@@ -588,6 +673,12 @@
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai, Bengaluru",
       "host": "careers.tataconsumer.com",
+      "public_route": "search",
+      "jobs_verified": true,
+      "coverage_status": "provisional",
+      "search_locations": [
+        ""
+      ],
       "detail_location": true,
       "note": "Candidate integration: existing documented RSS response; city must be confirmed from official detail. Live validation pending.",
       "last_live_check": "2026-11-26: ok"
@@ -596,9 +687,12 @@
       "name": "Aditya Birla Capital",
       "target": false,
       "added_by": "Claude, slot fill",
-      "type": "none",
-      "verified": false,
-      "reason": "careers.adityabirlacapital.com: 502 through proxy",
+      "type": "peoplestrong",
+      "host": "abgcareers.peoplestrong.com",
+      "organization_unit": "Aditya Birla Capital Limited",
+      "career_url": "https://www.adityabirlacapital.com/careers/jobs",
+      "verified": true,
+      "last_live_check": "2026-11-28: 16 group pages reconciled; 490 legal-entity listings, zero retained in target locations over 7 days",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai"
@@ -662,9 +756,12 @@
       "score": 10,
       "decision": "Keep",
       "cities": "Bengaluru",
-      "type": "none",
-      "reason": "2026-11-26: walmart.wd5 site 'WalmartExternal' answers 422 (invalid site) and careers.walmart.com renders listings client-side; no confirmed India source.",
-      "verified": false
+      "type": "workday",
+      "verified": true,
+      "host": "walmart.wd504.myworkdayjobs.com",
+      "tenant": "walmart",
+      "site": "WalmartExternal",
+      "last_live_check": "2026-11-28: seven-day collector verified (26 retained, India listing pagination independently completed)"
     },
     {
       "name": "Bharti Airtel",
@@ -755,14 +852,15 @@
       "name": "PayPal",
       "target": false,
       "cities": "Bengaluru",
-      "type": "eightfold",
-      "host": "paypal.eightfold.ai",
-      "domain": "paypal.com",
+      "type": "workday",
+      "host": "paypal.wd1.myworkdayjobs.com",
+      "tenant": "paypal",
+      "site": "jobs",
       "verified": true,
-      "note": "linked from careers.pypl.com",
+      "note": "Official PayPal Workday Jobs replaces the robots-excluded Eightfold search.",
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 11 retained, window complete)"
     },
     {
       "name": "PhonePe",
@@ -771,8 +869,10 @@
       "decision": "Keep",
       "cities": "Bengaluru",
       "career_url": "https://www.phonepe.com/careers/job-openings/",
-      "type": "none",
-      "reason": "2026-11-26: Greenhouse board 'phonepe' answers 404 (board removed); no other public listing confirmed.",
+      "type": "phonepe",
+      "host": "www.phonepe.com",
+      "feed_url": "https://www.phonepe.com/apollo/job-postings/latest.json",
+      "note": "2026-11-27: official careers page loads the public snapshot. Public links lead to the PHONEPELIMITED SmartRecruiters tenant. Snapshot completeness is unverified at 1,000 rows.",
       "verified": false
     },
     {
@@ -781,9 +881,14 @@
       "score": 9,
       "decision": "Keep",
       "cities": "Bengaluru",
-      "type": "none",
-      "reason": "2026-11-26: no India career portal found; sainsburys.jobs lists UK technology roles only.",
-      "verified": false
+      "type": "oracle",
+      "career_url": "https://hdhe.fa.em3.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1",
+      "host": "hdhe.fa.em3.oraclecloud.com",
+      "site": "CX_1",
+      "site_wide": true,
+      "verified": true,
+      "coverage_status": "verified_zero",
+      "last_live_check": "2026-11-29: Asia sourcing board reconciled all 6 dated listings; no India openings"
     },
     {
       "name": "Swiggy",
@@ -791,7 +896,8 @@
       "cities": "Bengaluru",
       "type": "smartrecruiters",
       "slug": "swiggy",
-      "verified": true,
+      "listing_verified": false,
+      "verified": false,
       "score": 9,
       "decision": "Keep",
       "last_live_check": "2026-11-26: ok"
@@ -813,11 +919,14 @@
       "name": "Titan",
       "target": false,
       "cities": "Bengaluru",
-      "type": "none",
-      "verified": false,
-      "reason": "titancompany.in/careers has no machine-readable listing (Ashby 'titan' is a different company)",
+      "type": "phenom",
+      "verified": true,
+      "reason": "2026-11-28: Complete India widget pagination traversed; 268 unique requisitions after deduplicating location rows. Official detail samples include full descriptions.",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "host": "careers.titan.in",
+      "locale": "in/en",
+      "career_url": "https://careers.titan.in/in/en/search-results"
     },
     {
       "name": "Uber",
@@ -825,9 +934,10 @@
       "score": 9,
       "decision": "Keep",
       "cities": "Bengaluru, Gurugram",
-      "type": "none",
-      "reason": "2026-11-26: www.uber.com/api/loadSearchJobsResults was removed (ERR_MISSING_HANDLER); no public listing endpoint.",
-      "verified": false
+      "type": "uber",
+      "verified": true,
+      "host": "jobs.uber.com",
+      "last_live_check": "2026-11-28: seven-day collector verified (32 India listings, 8 retained, 4 pages complete)"
     },
     {
       "name": "Zomato & Blinkit (Eternal)",
@@ -871,9 +981,11 @@
       "name": "Angel One",
       "target": false,
       "cities": "Mumbai",
-      "type": "none",
-      "verified": false,
-      "reason": "angelone.in/careers is JS-rendered",
+      "type": "my_next_hire",
+      "host": "angelone.mynexthire.com",
+      "career_url": "https://angelone.mynexthire.com/employer/jobs",
+      "verified": true,
+      "last_live_check": "2026-11-28: 2 Mumbai listings, both outside 7 days; Klimb board separately empty",
       "score": 8,
       "decision": "Keep"
     },
@@ -883,6 +995,13 @@
       "cities": "Bengaluru",
       "type": "sf_rss",
       "host": "careers.anz.com",
+      "public_route": "search",
+      "jobs_verified": true,
+      "coverage_status": "provisional",
+      "search_locations": [
+        "Bengaluru",
+        "Bangalore"
+      ],
       "locale": "en_GB",
       "verified": true,
       "score": 8,
@@ -893,24 +1012,32 @@
       "name": "AstraZeneca",
       "target": false,
       "cities": "Bengaluru",
-      "type": "eightfold",
-      "host": "astrazeneca.eightfold.ai",
-      "domain": "astrazeneca.com",
+      "type": "radancy",
+      "host": "careers.astrazeneca.com",
+      "path_prefix": "",
+      "strict_job_jsonld": false,
       "verified": true,
-      "note": "linked from careers.astrazeneca.com",
+      "note": "Official AstraZeneca Radancy search replaces the robots-excluded Eightfold search.",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (36 listed, 13 retained, window complete)"
     },
     {
       "name": "Axis Max Life",
       "target": false,
       "cities": "Gurugram",
-      "type": "none",
-      "verified": false,
-      "reason": "no machine-readable listing found",
+      "type": "zwayam",
+      "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "host": "career.axismaxlife.com",
+      "api_host": "public.zwayam.com",
+      "career_url": "https://career.axismaxlife.com/axismaxlife",
+      "company_id": "15865",
+      "branch_pattern": "gurugram|gurgaon",
+      "timeout_seconds": 1450,
+      "coverage_status": "scoped",
+      "last_live_check": "2026-11-28: all 395 Gurugram/Gurgaon jobs across nine official branches; 21 dated seven-day roles."
     },
     {
       "name": "Bajaj Allianz (General & Life)",
@@ -967,10 +1094,13 @@
       "cities": "Mumbai",
       "type": "smartrecruiters",
       "slug": "experian",
+      "api_host": "jobs.experian.com",
+      "public_board": "experian",
+      "career_url": "https://jobs.experian.com/jobs?options=422&page=1",
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (44 listed, 2 retained, pagination complete)"
     },
     {
       "name": "Google",
@@ -1013,18 +1143,24 @@
       "cities": "Bengaluru",
       "type": "smartrecruiters",
       "slug": "hmgroup",
+      "api_host": "career.hm.com",
+      "public_board": "hm",
+      "career_url": "https://career.hm.com/in-en/search/",
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (111 listed, 2 retained, pagination complete)"
     },
     {
       "name": "HDFC ERGO",
       "target": false,
       "cities": "Mumbai",
-      "type": "none",
-      "verified": false,
-      "reason": "careers page 404",
+      "type": "peoplestrong",
+      "host": "hdfcergocareers.peoplestrong.com",
+      "career_url": "https://hdfcergocareers.peoplestrong.com/",
+      "verified": true,
+      "timeout_seconds": 600,
+      "last_live_check": "2026-11-28: 19 pages reconciled; 27 dated target-location roles retained in 7 days",
       "score": 8,
       "decision": "Keep"
     },
@@ -1125,9 +1261,11 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Gurugram, Bengaluru",
-      "type": "none",
-      "reason": "2026-11-26: rbs.wd3 site 'natwestgroup' answers 404 (wrong site name); jobs.natwestgroup.com answers a Cloudflare challenge (403) to automated reads, so the correct Workday site could not be confirmed.",
-      "verified": false
+      "type": "natwest",
+      "verified": true,
+      "host": "jobs.natwestgroup.com",
+      "career_url": "https://jobs.natwestgroup.com/search/jobs/in/country/india",
+      "description_first": true
     },
     {
       "name": "Novo Nordisk",
@@ -1155,11 +1293,11 @@
       "target": false,
       "cities": "Gurugram",
       "type": "jibe",
-      "verified": true,
+      "verified": false,
       "note": "2026-11-27: official jibe career site www.pepsicojobs.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-27: ok",
+      "last_live_check": "2026-11-28: blocked (robots.txt HTTP 403 on www.pepsicojobs.com)",
       "host": "www.pepsicojobs.com",
       "workday_tenant": "pepsico.wd1.myworkdayjobs.com/pepsico/PepsiCoCareers"
     },
@@ -1219,6 +1357,13 @@
       "cities": "Gurugram",
       "type": "sf_rss",
       "host": "careers.reckitt.com",
+      "public_route": "search",
+      "jobs_verified": true,
+      "coverage_status": "provisional",
+      "search_locations": [
+        "Gurugram",
+        "Gurgaon"
+      ],
       "locale": "en_GB",
       "verified": true,
       "score": 8,
@@ -1229,11 +1374,16 @@
       "name": "SBI Card",
       "target": false,
       "cities": "Gurugram",
-      "type": "none",
-      "verified": false,
-      "reason": "sbicard.com careers did not answer",
+      "type": "oracle",
+      "verified": true,
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "host": "edox.fa.ap1.oraclecloud.com",
+      "site": "CX_3001",
+      "career_url": "https://edox.fa.ap1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3001/jobs",
+      "country_location_id": "300000000361484",
+      "timeout_seconds": 330,
+      "last_live_check": "2026-11-28: 133 Oracle India jobs across 2 pages; 35 target roles retained in 7 days."
     },
     {
       "name": "Tata Capital",
@@ -1297,14 +1447,14 @@
       "target": false,
       "cities": "Bengaluru",
       "type": "workday",
-      "host": "wd1.myworkdaysite.com",
+      "host": "wf.wd1.myworkdayjobs.com",
       "tenant": "wf",
       "site": "WellsFargoJobs",
       "verified": true,
-      "note": "JSON 200 on 24 Nov 2026 (Bengaluru roles seen)",
+      "note": "Official tenant-specific Workday host. Shared host robots.txt returned HTTP 422.",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 21 retained, window complete)"
     },
     {
       "name": "Coinbase",

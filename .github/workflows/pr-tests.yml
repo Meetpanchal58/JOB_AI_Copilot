@@ -1,0 +1,31 @@
+name: Pull request tests
+on:
+  pull_request:
+  push:
+    branches:
+      - 'feat/career-portal-coverage-v2'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest -q
+      - name: Smoke test collector image
+        run: |
+          docker build -f collector/Dockerfile -t collector-pr-test .
+          docker run --rm --network none --entrypoint python collector-pr-test -c 'from tools.refresh_cloud_feed import refresh'
+      - run: python collector/portal_probe.py > portal-inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portal-inventory
+          path: portal-inventory.json

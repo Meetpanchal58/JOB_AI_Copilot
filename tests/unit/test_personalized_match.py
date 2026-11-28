@@ -25,7 +25,7 @@ def test_visibility_rules():
     assert visibility(good, {**result, "experience": {"min": 3}})[0] == "stretch"
     assert visibility(good, {**result, "experience": {"min": 8}})[0] == "excluded"
     assert visibility(good, {**result, "education_fit": 0})[0] == "review"
-    assert visibility({**good, "title": "HR Analyst"}, result)[0] == "excluded"
+    assert visibility({**good, "title": "HR Analyst"}, result)[0] == "review"
 
 
 def test_semantic_role_with_verbatim_evidence():
@@ -34,3 +34,10 @@ def test_semantic_role_with_verbatim_evidence():
                     "semantic_analysis": {"role": "Other", "evidence": ["Prepare financial statements and reconcile accounts."]}}, None)
     assert result["role"] == "Other"
     assert result["visibility"] == "excluded"
+
+
+def test_title_cannot_hide_missing_description_or_override_unrelated_work():
+    from backend.services.personalized_match import visibility
+    result = {"role": "Other", "score": 95, "experience": {"min": None}}
+    assert visibility({"title": "HR Analyst", "descriptionText": ""}, result)[0] == "review"
+    assert visibility({"title": "Data Analyst", "descriptionText": "Answer customer telephone calls."}, result)[0] == "excluded"
