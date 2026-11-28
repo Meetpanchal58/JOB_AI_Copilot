@@ -556,6 +556,21 @@ def test_previous_misses_go_first():
     assert collector.prioritise(companies, None) == companies
 
 
+def test_longer_collection_lanes_start_earlier_without_reordering_their_sources():
+    quick_retry = [{"name": "A"}]
+    shared_retry_lane = [{"name": "B"}, {"name": "C"}]
+    settled = [{"name": "D"}]
+    previous = {
+        "A": {"state": "blocked", "seconds": 5},
+        "B": {"state": "skipped", "seconds": 0},
+        "C": {"state": "ok", "seconds": 30},
+        "D": {"state": "ok", "seconds": 100},
+    }
+    lanes = [quick_retry, settled, shared_retry_lane]
+    assert collector.order_collection_lanes(lanes, previous) == [shared_retry_lane, quick_retry, settled]
+    assert collector.order_collection_lanes(lanes, None) == [shared_retry_lane, quick_retry, settled]
+
+
 def test_jibe_reads_listing_with_descriptions_and_stops_at_window(monkeypatch):
     today = date.today()
     pages = {1: {"totalCount": 300, "jobs": [

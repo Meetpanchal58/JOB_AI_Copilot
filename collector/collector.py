@@ -39,6 +39,7 @@ from contextvars import ContextVar
 from functools import cache
 from http.client import IncompleteRead
 from html.parser import HTMLParser
+from statistics import median
 from xml.etree import ElementTree
 
 try:
@@ -1967,6 +1968,9 @@ def collect_company(c, cutoff, status, roles):
         pause(PAUSE / 2)
 
 
+SETTLED_SOURCE_STATES = {"ok", "partial", "empty"}
+
+
 def prioritise(companies, previous):
     """Put sources that were not collected last run first, keeping config order otherwise.
 
@@ -1975,8 +1979,27 @@ def prioritise(companies, previous):
     last time spreads coverage across runs instead of always losing the same ones."""
     if not previous:
         return companies
-    done = {"ok", "partial", "empty"}
-    return sorted(companies, key=lambda c: (previous.get(c["name"]) or {}).get("state") in done)
+    return sorted(companies, key=lambda c: (previous.get(c["name"]) or {}).get("state") in SETTLED_SOURCE_STATES)
+
+
+def order_collection_lanes(lanes, previous):
+    """Start longer lanes first within each retry priority, keeping sources on the same lane."""
+    prior = previous or {}
+    durations = {}
+    for name, record in prior.items():
+        record = record or {}
+        seconds = record.get("seconds")
+        if record.get("state") != "skipped" and type(seconds) in (int, float) and 0 <= seconds <= 3600:
+            durations[name] = seconds
+    fallback = (median(durations.values()) if durations else 0) or 1.0
+
+    def priority(lane):
+        first = prior.get(lane[0]["name"]) or {}
+        settled = first.get("state") in SETTLED_SOURCE_STATES
+        estimated_seconds = sum(durations.get(source["name"], fallback) for source in lane)
+        return settled, -estimated_seconds
+
+    return sorted(lanes, key=priority)
 
 
 def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None):
@@ -2056,8 +2079,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
+    lanes = order_collection_lanes(hosts.values(), previous) if workers > 1 else hosts.values()
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        list(pool.map(collect_host, hosts.values()))
+        list(pool.map(collect_host, lanes))
     for st in status.values():
         st.setdefault("state", source_state(st))
     for company_roles in roles.values():

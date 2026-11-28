@@ -158,11 +158,12 @@ def _chat_completion(key, payload, attempts=2):
 
 
 def _previous_sources(bucket):
-    """Per-source states from the published meta.json, or {} when unavailable (never fails the run)."""
+    """Read scheduling hints from the published metadata when available."""
     try:
         blob = bucket.get_blob("meta.json")
         sources = json.loads(blob.download_as_text()).get("sources") if blob is not None else None
-        return {name: {"state": s.get("state")} for name, s in (sources or {}).items() if isinstance(s, dict)}
+        return {name: {"state": s.get("state"), "seconds": s.get("seconds")}
+                for name, s in (sources or {}).items() if isinstance(s, dict)}
     except Exception as error:  # ordering is an optimisation only
         print("Previous source states unavailable:", type(error).__name__, file=sys.stderr)
         return {}
@@ -185,8 +186,10 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
             previous_path = work / "previous_sources.json"
             previous_path.write_text(json.dumps(previous), encoding="utf-8")
             command += ["--previous", str(previous_path)]
+        collect_started = time.monotonic()
         with listings.open("w", encoding="utf-8") as output:
             subprocess.run(command, stdout=output, check=True)
+        collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
         for source in sources.values():
             source.setdefault("state", source_state(source))
@@ -210,6 +213,7 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         meta["coverage"] = coverage(sources)
         meta["sources"] = sources
         jobs = json.loads(jobs_path.read_text(encoding="utf-8"))
+        review_started = time.monotonic()
         try:
             meta["semantic_review"] = automatic_review(bucket, jobs)
             jobs_path.write_text(json.dumps(jobs, ensure_ascii=False), encoding="utf-8")
@@ -217,6 +221,7 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
             meta["semantic_review"] = {"enabled": False, "note": type(error).__name__}
             print("Semantic review unavailable:", type(error).__name__, file=sys.stderr)
         meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+        publish_started = time.monotonic()
         for name, generation in (("jobs.json", jobs_generation), ("meta.json", meta_generation)):
             # Stop if another publisher changed an object since this run read it.
             bucket.blob(name).upload_from_filename(
@@ -224,7 +229,11 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
                 content_type="application/json",
                 if_generation_match=generation,
             )
-        print(f"Published feed to gs://{bucket.name}/")
+        print(f"Published feed to gs://{bucket.name}/ "
+              f"(collect {collect_finished - collect_started:.1f}s, "
+              f"prepare {review_started - collect_finished:.1f}s, "
+              f"review {publish_started - review_started:.1f}s, "
+              f"publish {time.monotonic() - publish_started:.1f}s)")
 
 
 if __name__ == "__main__":
