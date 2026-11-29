@@ -18,7 +18,7 @@ from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 from urllib.request import Request, build_opener
 from xml.etree import ElementTree
 
-from .portal_probe import CONFIG, NoRedirect, PROBE_AGENT, extract_postings, probe, read_robots
+from .portal_probe import CONFIG, NoRedirect, PROBE_AGENT, extract_postings, probe, read_robots, sitemap_links
 
 QUERIES = (
     "official careers", "current job openings India", "careers search jobs", "recruitment portal",
@@ -120,17 +120,24 @@ class PortalHTTP:
         self.robots = {}
         self.last_request = {}
 
-    def __call__(self, url):
+    def policy(self, url):
         public_host(url)
         origin = f"https://{host(url)}"
         if origin not in self.robots:
             try:
                 self.robots[origin] = read_robots(origin, timeout=8, validate_url=public_host)
             except OSError as error:
-                raise Restricted(f"robots.txt unavailable ({error})") from error
-        rules = self.robots[origin]
+                raise Restricted(f"robots.txt unavailable for {origin}: {error}") from error
+        return self.robots[origin]
+
+    def sitemaps(self, url):
+        return self.policy(url).site_maps() or []
+
+    def __call__(self, url, payload=None):
+        rules = self.policy(url)
+        origin = f"https://{host(url)}"
         if not rules.can_fetch(PROBE_AGENT, url):
-            raise Restricted("robots.txt excludes this path")
+            raise Restricted(f"robots.txt excludes {urlsplit(url).path} on {origin}")
         delay = max(1, rules.crawl_delay(PROBE_AGENT) or 0)
         wait = self.last_request.get(origin, 0) + delay - time.monotonic()
         if wait > 10:
@@ -139,15 +146,22 @@ class PortalHTTP:
             time.sleep(wait)
         self.last_request[origin] = time.monotonic()
         try:
-            with self.opener.open(Request(url, headers={"User-Agent": PROBE_AGENT}), timeout=10) as response:
-                body = response.read(2_000_001)
-                if len(body) > 2_000_000:
+            headers = {"User-Agent": PROBE_AGENT}
+            data = None
+            if payload is not None:
+                headers["Content-Type"] = "application/json"
+                data = json.dumps(payload).encode()
+            limit = 5_000_000 if urlsplit(url).path.endswith(".xml") else 2_000_000
+            with self.opener.open(Request(url, data=data, headers=headers), timeout=10) as response:
+                body = response.read(limit + 1)
+                if len(body) > limit:
                     raise ValueError("Response exceeds discovery size limit")
                 return response.status, body.decode("utf-8", "replace"), None
         except HTTPError as error:
             with error:
                 if error.code in (401, 403, 429, 451) or error.headers.get("cf-mitigated") == "challenge":
-                    raise Restricted(f"HTTP {error.code}") from error
+                    challenge = " challenge" if error.headers.get("cf-mitigated", "").lower() == "challenge" else ""
+                    raise Restricted(f"HTTP {error.code}{challenge} from {url}") from error
                 return error.code, "", error.headers.get("Location")
 
 
@@ -229,6 +243,29 @@ def board_api(url):
     if domain in {"jobs.lever.co", "jobs.eu.lever.co"}:
         api = "api.eu.lever.co" if domain == "jobs.eu.lever.co" else "api.lever.co"
         return f"https://{api}/v0/postings/{quote(slug)}?mode=json", {"type": "lever", "slug": slug, "api_host": api}
+    if domain == "jobs.smartrecruiters.com":
+        base = f"https://api.smartrecruiters.com/v1/companies/{quote(slug)}/postings"
+        return base + "?country=in&limit=100&offset=0", {"type": "smartrecruiters", "slug": slug}
+    workday = re.fullmatch(r"([a-z0-9-]+)\.wd[0-9]+\.myworkdayjobs\.com", domain)
+    workday_site = re.fullmatch(r"(?:[a-z0-9-]+\.)?wd[0-9]+\.myworkdaysite\.com", domain)
+    clean_path = path[1:] if len(path) > 1 and re.fullmatch(r"[a-z]{2}-[A-Za-z]{2}", path[0]) else path
+    if workday or workday_site:
+        if workday and clean_path:
+            tenant, site = workday[1], clean_path[0]
+        elif workday_site and len(clean_path) >= 3 and clean_path[0] == "recruiting":
+            tenant, site = clean_path[1:3]
+        else:
+            return None
+        if all(re.fullmatch(r"[a-z0-9_-]+", item, re.I) for item in (tenant, site)):
+            return f"https://{domain}/wday/cxs/{tenant}/{site}/jobs", {
+                "type": "workday", "host": domain, "tenant": tenant, "site": site, "search_terms": ["Mumbai"],
+            }
+    oracle = re.search(r"/hcmUI/CandidateExperience/[^/]+/sites/([a-z0-9_-]+)(?:/|$)", urlsplit(url).path, re.I)
+    if domain.endswith(".oraclecloud.com") and oracle:
+        site = oracle[1]
+        base = f"https://{domain}/hcmRestApi/resources/latest"
+        query = f"onlyData=true&expand=locationsFacet&finder=findReqs;siteNumber={site},keyword=Mumbai,facetsList=LOCATIONS,limit=1"
+        return f"{base}/recruitingCEJobRequisitions?{query}", {"type": "oracle", "host": domain, "site": site}
     return None
 
 
@@ -279,8 +316,97 @@ def record_jobs(result, jobs):
     result.india_jobs_discovered = sum(bool(INDIA.search(location or "")) for location in locations)
 
 
+def verify_native_sample(result, endpoint, config, fetch):
+    """Verify a listing and a matching official detail response through the ATS."""
+    kind = config["type"]
+
+    def read(url, payload=None):
+        status, body, _ = fetch(url) if payload is None else fetch(url, payload)
+        if status != 200 or CHALLENGE.search(body):
+            raise ValueError(f"ATS request failed at {url}: HTTP {status}")
+        return json.loads(body)
+
+    if kind == "workday":
+        data = read(endpoint, {"appliedFacets": {}, "limit": 20, "offset": 0, "searchText": "Mumbai"})
+        rows, total = data["jobPostings"], data["total"]
+        base = endpoint.removesuffix("/jobs")
+
+        def fields(row):
+            path = row.get("externalPath", "")
+            if not re.fullmatch(r"/job/(?:[a-zA-Z0-9%_.,~()-]+/)*[a-zA-Z0-9%_.,~()-]+", path):
+                raise ValueError("Unexpected Workday posting path")
+            detail = read(base + path)["jobPostingInfo"]
+            rid = (row.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0]
+            if str(detail.get("jobReqId")) != str(rid) or not detail.get("canApply", True):
+                raise ValueError("Workday detail does not match an open requisition")
+            return row["title"], detail.get("location") or row.get("locationsText"), rid, detail.get("jobDescription"), base + path
+    elif kind == "smartrecruiters":
+        data = read(endpoint)
+        rows, total = data["content"], data["totalFound"]
+        base = endpoint.split("?", 1)[0]
+
+        def fields(row):
+            pid = row["id"]
+            if not re.fullmatch(r"[a-zA-Z0-9_-]+", pid):
+                raise ValueError("Unexpected SmartRecruiters posting ID")
+            detail = read(f"{base}/{pid}")
+            if detail.get("id") != pid or detail.get("active") is False:
+                raise ValueError("SmartRecruiters detail does not match an open requisition")
+            loc = row.get("location") or {}
+            description = " ".join(s.get("text", "") for s in detail["jobAd"]["sections"].values() if isinstance(s, dict))
+            return row["name"], loc.get("fullLocation") or loc.get("city"), row.get("refNumber") or pid, description, f"{base}/{pid}"
+    else:
+        from .locations import location_ok
+
+        data = read(endpoint)["items"][0]
+        facets = [item for item in data.get("locationsFacet", []) if location_ok(item.get("Name"))]
+        if not facets:
+            raise ValueError("Oracle site returned no Mumbai location facet")
+        base = endpoint.split("?", 1)[0]
+        site = config["site"]
+        location_id = quote(str(facets[0]["Id"]), safe="")
+        listing = read(f"{base}?onlyData=true&expand=requisitionList.secondaryLocations"
+                       f"&finder=findReqs;siteNumber={site},locationId={location_id},sortBy=POSTING_DATES_DESC,limit=100,offset=0")["items"][0]
+        rows, total = listing["requisitionList"], listing["TotalJobsCount"]
+        config["search_terms"] = ["Mumbai"]
+
+        def fields(row):
+            rid = str(row["Id"])
+            if not rid.isdigit():
+                raise ValueError("Unexpected Oracle posting ID")
+            detail_url = (base.replace("recruitingCEJobRequisitions", "recruitingCEJobRequisitionDetails")
+                          + f"?expand=all&onlyData=true&finder=ById;Id=%22{rid}%22,siteNumber={site}")
+            detail = read(detail_url)["items"][0]
+            return row["Title"], row.get("PrimaryLocation") or facets[0]["Name"], rid, detail.get("ExternalDescriptionStr"), detail_url
+
+    if type(total) is not int or total < 0 or not isinstance(rows, list) or len(rows) > total:
+        raise ValueError("ATS inventory count is invalid")
+    result.total_jobs_discovered = total
+    if not total:
+        result.validation_status = "no_openings"
+        return
+    if not rows:
+        raise ValueError("ATS returned no records for a nonempty inventory")
+    sample = fields(rows[0])
+    if not all(sample):
+        raise ValueError("ATS detail did not provide title, location, requisition ID and description")
+    result.supported_locations = [sample[1]]
+    result.verification_evidence.append({"kind": "sample", "url": sample[4], "requisition_id": sample[2]})
+    # The sample is evidence for a registry review, with full collection and identity reconciliation still required.
+    result.validation_status = "partially_verified"
+    result.failure_reason = "ATS listing and detail verified; run the collector and review inventory coverage before activation"
+    result.verification_evidence.append({"kind": "adapter_candidate", "configuration": config})
+
+
 def verify_board(result, url, fetch):
     endpoint, config = board_api(url)
+    if config["type"] in {"workday", "oracle", "smartrecruiters"}:
+        result.job_listing_url = url
+        result.public_api_endpoint = endpoint
+        result.extraction_method = "ats_api"
+        result.verification_evidence.append({"kind": "listing_api", "url": endpoint})
+        verify_native_sample(result, endpoint, config, fetch)
+        return
     status, body, _ = fetch(endpoint)
     if status != 200:
         raise ValueError(f"Listing API HTTP {status}")
@@ -379,6 +505,11 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
     queue = [(root, None)]
     queue.extend((hit["url"], None) for hit in hits if candidate_url(hit.get("url", ""))
                  and on_domain(hit["url"], domain) and CAREERS.search(urlsplit(hit["url"]).path))
+    if isinstance(fetch, PortalHTTP):
+        try:
+            queue.extend((url, root) for url in fetch.sitemaps(root) if candidate_url(url) and on_domain(url, domain))
+        except (Restricted, OSError):
+            pass
     queue.append((urljoin(root, "/sitemap.xml"), None))
     visited = set()
     blocked = []
@@ -399,7 +530,9 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
                 result.job_listing_url = url
                 result.verification_evidence.append({"kind": "official_link", "url": url, "from": origin})
                 verify_board(result, url, fetch)
-                break
+                if result.validation_status in {"verified", "no_openings"}:
+                    break
+                continue
             status, body, redirect = fetch(url)
             if redirect and 300 <= status < 400:
                 target = urljoin(url, redirect)
@@ -412,11 +545,16 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
                 blocked.append(f"{host(url)}: access challenge")
                 continue
             if urlsplit(url).path.endswith(".xml"):
-                if "<!DOCTYPE" not in body.upper():
-                    xml = ElementTree.fromstring(body)
-                    for node in list(xml.iter())[:1500]:
-                        if node.tag.rsplit("}", 1)[-1] == "loc" and node.text and CAREERS.search(node.text):
-                            enqueue(node.text.strip(), origin or url)
+                kind, links = sitemap_links(body)
+                local = [link for link in links if candidate_url(link) and on_domain(link, domain)]
+                if kind == "sitemapindex":
+                    job_maps = [link for link in local if CAREERS.search(urlsplit(link).path)]
+                    for link in reversed((job_maps or local)[:8]):
+                        enqueue(link, origin or url)
+                else:
+                    jobs = [link for link in local if CAREERS.search(urlsplit(link).path)]
+                    for link in reversed(sorted(jobs, key=lambda link: not INDIA.search(urlsplit(link).path))[:10]):
+                        enqueue(link, origin or url)
                 continue
             if on_domain(url, domain) and CAREERS.search(urlsplit(url).path) and not result.careers_landing_url:
                 result.careers_landing_url = url
@@ -438,7 +576,7 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
                     result.verification_evidence.append({"kind": "browser_json_candidate", "url": endpoint_hint})
                 if postings:
                     method = "browser_json_ld"
-            if postings and not result.job_listing_url:
+            if postings and not result.total_jobs_discovered:
                 samples = []
                 for posting in postings:
                     identity = posting.get("identifier") or {}
@@ -464,7 +602,8 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
                     enqueue(link, origin or url)
             if origin and not on_domain(url, domain):
                 links = [(link, label) for link, label in links if host(link) == host(url) and not board_api(link)]
-            for link, label in reversed(links):
+            preferred = sorted(links, key=lambda item: not bool(board_api(item[0])))
+            for link, label in reversed(preferred):
                 if CAREERS.search(urlsplit(link).path + " " + label) or board_api(link):
                     enqueue(link, origin or url)
         except Restricted as error:
@@ -483,7 +622,7 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
             result.last_verified_at = dt.datetime.now(dt.UTC).isoformat()
     elif result.total_jobs_discovered:
         result.validation_status = "partially_verified"
-        result.failure_reason = "Listings observed, but pagination or representative application proof is incomplete"
+        result.failure_reason = result.failure_reason or "Listings observed, but pagination or representative application proof is incomplete"
     elif blocked:
         result.validation_status = "blocked"
         result.failure_reason = blocked[-1]
@@ -619,7 +758,7 @@ def main(argv=None):
     parser.add_argument("--website", help="Reviewed corporate website for a single company")
     parser.add_argument("--registry", type=Path, default=CONFIG)
     parser.add_argument("--cache", type=Path, default=Path(".cache/portal-discovery.json"))
-    parser.add_argument("--apply", action="store_true", help="Update the registry with verified candidates")
+    parser.add_argument("--apply", action="store_true", help="Activate verified candidates for previously unconfigured companies")
     parser.add_argument("--wikidata", action="store_true", help="Use keyless Wikidata website discovery")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
@@ -654,7 +793,7 @@ def main(argv=None):
             if stamp != state.get("stamp"):
                 state["stamp"] = stamp
                 state["consecutive"] = state["consecutive"] + 1 if status.get("state") in {"failed", "empty", "blocked", "partial"} else 0
-            changed = status.get("career_url") and status["career_url"] != entry.get("career_url")
+            changed = status.get("career_url") and status["career_url"] != (entry.get("supplied_career_url") or entry.get("career_url"))
             if state["consecutive"] >= 2 or changed:
                 companies.append(entry)
 
@@ -678,13 +817,13 @@ def main(argv=None):
             result = asdict(outcome)
             records[key] = {"attempted_at": now, "result": result,
                             "last_known_good": result if result["configuration"] else saved.get("last_known_good")}
-        if args.apply and result["validation_status"] == "verified" and result["configuration"]:
+        if (args.apply and entry.get("type") == "none"
+                and result["validation_status"] == "verified" and result["configuration"]):
             if entry not in entries:
                 entries.append(entry)
-            if entry.get("type") != result["configuration"]["type"]:
-                for field in ("slug", "site", "tenant", "api_host", "feed_url", "location_facet",
-                              "country_facet", "search_terms", "detail_location"):
-                    entry.pop(field, None)
+            for field in ("slug", "site", "tenant", "api_host", "feed_url", "location_facet",
+                          "country_facet", "search_terms", "detail_location"):
+                entry.pop(field, None)
             entry.update(result["configuration"], official_website=result["official_website"])
             entry.pop("reason", None)
             updated = True

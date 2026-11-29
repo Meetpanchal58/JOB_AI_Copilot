@@ -44,10 +44,10 @@ from xml.etree import ElementTree
 
 try:
     from .locations import clean_location, location_ok
-    from .portal_probe import NoRedirect, extract_postings, read_robots
+    from .portal_probe import NoRedirect, extract_postings, read_robots, sitemap_links
 except ImportError:  # Direct script invocation
     from locations import clean_location, location_ok
-    from portal_probe import NoRedirect, extract_postings, read_robots
+    from portal_probe import NoRedirect, extract_postings, read_robots, sitemap_links
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "ats_config.json")
@@ -98,6 +98,10 @@ class Blocked(Exception):
 
 class PortalRestricted(Blocked):
     """A request falls outside the permitted portal paths."""
+
+
+class RobotsPathExcluded(PortalRestricted):
+    pass
 
 
 class CollectionDeadline(Exception):
@@ -157,7 +161,7 @@ class RobotsPolicy(urllib.request.BaseHandler):
                 raise PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
             self.rules[origin] = rules
         if not rules.can_fetch(UA, request.full_url):
-            raise PortalRestricted(f"robots.txt excludes {parts.path} on {origin}")
+            raise RobotsPathExcluded(f"robots.txt excludes {parts.path} on {origin}")
         delay = rules.crawl_delay(UA) or 0
         intervals = {origin: delay} if delay else {}
         if is_peoplestrong_host(parts.hostname):
@@ -228,7 +232,7 @@ def _retry_after(headers):
         return None
 
 
-def http(url, body=None, accept="application/json", headers=None, timeout=40, retry_statuses=(), opener=None):
+def http(url, body=None, accept="application/json", headers=None, timeout=40, retry_statuses=(), opener=None, max_bytes=None):
     """GET (or POST JSON) and return (status, text).
 
     Retries transient failures with backoff and waits out rate limits a bounded number of times.
@@ -247,7 +251,12 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40, re
         req = urllib.request.Request(url, data=data, headers=h)
         try:
             with open_request(req, timeout=min(timeout, remaining())) as r:
-                return r.status, r.read().decode("utf-8", "ignore")
+                if getattr(r, "headers", {}).get("cf-mitigated", "").lower() == "challenge":
+                    raise Blocked(f"HTTP {r.status} (challenge) from {host}")
+                raw = r.read(max_bytes + 1) if max_bytes is not None else r.read()
+                if max_bytes is not None and len(raw) > max_bytes:
+                    raise ValueError(f"Response exceeds {max_bytes} bytes from {url}")
+                return r.status, raw.decode("utf-8", "ignore")
         except urllib.error.HTTPError as e:
             with e:
                 challenge = e.headers.get("cf-mitigated", "").lower() == "challenge"
@@ -1063,7 +1072,8 @@ def radancy_results(fragment):
         block = fragment[m.start(): matches[i + 1].start() if i + 1 < len(matches) else len(fragment)]
         title = (re.search(r"<h[1-4][^>]*>(.*?)</h[1-4]>", block, re.S) or re.search(r"<strong[^>]*>(.*?)</strong>", block, re.S)
                  or re.search(r'data-title="([^"]+)"', block))
-        loc = re.search(r'class="[^"]*job-location[^"]*"[^>]*>(.*?)</(?:span|div|p)>', block, re.S)
+        loc = (re.search(r'class="section3__job-info"[^>]*>(.*?)</span>', block, re.S)
+               or re.search(r'class="[^"]*job-location[^"]*"[^>]*>(.*?)</(?:span|div|p)>', block, re.S))
         out.append((link, strip_html(title.group(1)) if title else "", strip_html(loc.group(1)) if loc else ""))
     return out
 
@@ -1120,9 +1130,22 @@ def radancy_country_board(c):
                 raise ValueError(f"Repeated country listing job: {link}")
             seen.add(link)
             full = f"{origin}{link}"
-            yield {"title": title, "location": location, "reqId": link.rsplit("/", 1)[-1],
-                   "postedDate": None, "applyLink": full,
-                   "detail": lambda full=full: jsonld_detail(full, strict=strict)}
+            if c.get("workday_host") and location_ok(location):
+                detail = jsonld_detail(full, strict=strict, workday_host=c["workday_host"])
+                if not detail["open"]:
+                    continue
+                rid = str(detail.get("officialReqId") or "")
+                application = detail.get("officialApplicationUrl")
+                if not rid or not application or not urllib.parse.urlsplit(application).path.endswith(f"_{rid}/apply"):
+                    raise ValueError(f"Missing matching Workday requisition and apply URL on {full}")
+                yield {"title": detail["title"], "location": detail["location"] or location, "reqId": rid,
+                       "postedDate": detail["postedDate"], "applyLink": application.removesuffix("/apply"),
+                       "detailInline": True, "detail": lambda detail=detail: detail}
+                pause(PAUSE)
+            else:
+                yield {"title": title, "location": location, "reqId": link.rsplit("/", 1)[-1],
+                       "postedDate": None, "applyLink": full,
+                       "detail": lambda full=full: jsonld_detail(full, strict=strict)}
         if number >= pages:
             if len(seen) != total:
                 raise ValueError(f"Country listing count mismatch: {len(seen)} of {total}")
@@ -1485,31 +1508,51 @@ def hdfc_life(c):
                    "applyLink": f"{c['career_url']}?{query}", "detail": lambda rid=rid: detail(rid)}
 
 
-def servicenow(c):
-    """Read the employer's public XML job feed, including descriptions and dates."""
+def employer_xml_feed(c):
+    """Read a reviewed employer's job XML feed."""
     host = c["host"]
-    status, body = http(f"https://{host}/jobs/xml/?rss=true", accept="application/xml")
+    url = c["feed_url"]
+    if (parts := urllib.parse.urlsplit(url)).scheme != "https" or parts.netloc != host:
+        raise ValueError("Unexpected official job feed URL")
+    status, body = http(url, accept="application/xml", max_bytes=20_000_000)
     if status != 200:
-        raise RuntimeError(f"ServiceNow feed HTTP {status}")
+        raise RuntimeError(f"Official job feed HTTP {status} from {url}")
+    if re.search(r"<!\s*(?:doctype|entity)\b", body, re.I):
+        raise ValueError("Job feed contains a prohibited XML declaration")
     source = ElementTree.fromstring(body)
-    if source.tag != "source" or source.findtext("publisher") != "ServiceNow":
-        raise ValueError("Unexpected ServiceNow feed format")
-    seen = set()
+    if source.tag != "source" or source.findtext("publisher") != c["publisher"]:
+        raise ValueError("Unexpected official job feed format")
+    seen = {}
     for job in source.findall("job"):
-        rid = job.findtext("apijobid", "")
+        rid = job.findtext(c["id_tag"], "")
         title = job.findtext("title", "")
         posted = to_date(job.findtext("date"))
-        url = job.findtext("url", "")
-        parts = urllib.parse.urlsplit(url)
-        if (not rid.isascii() or not rid.isdigit() or rid in seen or not title or not posted
+        link = job.findtext("url", "")
+        parts = urllib.parse.urlsplit(link)
+        match = re.fullmatch(c["job_path"], parts.path, re.I)
+        if (not re.fullmatch(c["id_pattern"], rid) or not title or not posted
                 or (parts.scheme, parts.netloc) != ("https", host)
-                or not re.fullmatch(rf"/jobs/{rid}/[^/]+/?", parts.path)):
-            raise ValueError("ServiceNow feed returned an invalid or duplicate job")
-        seen.add(rid)
+                or not match or match[1].casefold() != rid.casefold()):
+            raise ValueError(f"Official job feed returned invalid fields for requisition {rid!r}")
         location = ", ".join(filter(None, (job.findtext("city"), job.findtext("state"), job.findtext("country"))))
         description = strip_html(job.findtext("description"))
-        yield {"title": title, "location": location, "reqId": rid, "postedDate": posted, "applyLink": url,
+        record = (title, posted, link, location, description)
+        if rid in seen:
+            if seen[rid] != record:
+                raise ValueError(f"Official job feed returned conflicting records for requisition {rid}")
+            continue
+        seen[rid] = record
+        yield {"title": title, "location": location, "reqId": rid, "postedDate": posted, "applyLink": link,
                "detailInline": True, "detail": lambda description=description: {"descriptionText": description}}
+
+
+
+def servicenow(c):
+    yield from employer_xml_feed({
+        "host": c["host"], "publisher": "ServiceNow", "id_tag": "apijobid",
+        "id_pattern": r"[0-9]+", "job_path": r"/jobs/([0-9]+)/[^/]+/?",
+        "feed_url": f"https://{c['host']}/jobs/xml/?rss=true",
+    })
 
 
 def atlassian_detail(url):
@@ -1654,7 +1697,7 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
         raise ValueError(f"Listing count mismatch: {len(seen_jobs)} of {expected_total} advertised jobs")
 
 
-def jsonld_detail(url, *, bnp_application=False, strict=True):
+def jsonld_detail(url, *, bnp_application=False, strict=True, workday_host=None):
     status, page = http(url, accept="text/html")
     if status in (404, 410):
         return {"open": False, "closedReason": f"official detail HTTP {status}",
@@ -1697,9 +1740,15 @@ def jsonld_detail(url, *, bnp_application=False, strict=True):
                 break
         if application_url is None:
             raise ValueError("BNP Paribas detail has no official application link")
+    if workday_host:
+        for href in re.findall(r'href="([^"]+)"', page):
+            candidate = html.unescape(href)
+            if workday_apply_url(candidate, workday_host):
+                application_url = candidate
+                break
     identifier = jp.get("identifier")
     requisition = identifier.get("value") if isinstance(identifier, dict) else identifier
-    return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")),
+    return {"title": jp["title"], "location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")),
             "descriptionText": strip_html(jp.get("description", "")), "officialReqId": requisition,
             **({"officialApplicationUrl": application_url} if application_url else {}),
             "open": bool(jp) and not (expired and expired < today()), "closingDate": expired}
@@ -2124,11 +2173,122 @@ def crisil(c):
             pause(PAUSE)
 
 
+def workday_apply_url(url, host):
+    parts = urllib.parse.urlsplit(url)
+    return (parts.scheme, parts.netloc) == ("https", host) and not (parts.query or parts.fragment) and bool(
+        re.fullmatch(r"/[^/]+(?:/[^/]+)?/job/(?:[^/]+/)*[^/]+/apply", parts.path)
+    )
+
+
+def structured_search_board(c):
+    """Read filtered jobs and requisition IDs from a public board's server-rendered state."""
+    url = c["career_url"]
+    host = c["host"]
+    status, page = http(url, accept="text/html")
+    if status != 200:
+        raise RuntimeError(f"Job board HTTP {status} from {url}")
+    state = re.search(r"window\.__PRELOAD_STATE__\s*=\s*", page)
+    if state is None:
+        raise ValueError("Missing structured job inventory")
+    data, _ = json.JSONDecoder().raw_decode(page, state.end())
+    search = data["jobSearch"]
+    jobs, total = search["jobs"], search["totalJob"]
+    if not isinstance(jobs, list) or type(total) is not int or total < len(jobs):
+        raise ValueError("Invalid structured job inventory count")
+    seen = set()
+    for row in jobs:
+        rid, title = row["requisitionID"], row["title"]
+        detail_url = urllib.parse.urljoin(url, row["originalURL"])
+        application = row["applyURL"]
+        parts = urllib.parse.urlsplit(detail_url)
+        if (not re.fullmatch(r"[a-z0-9_-]+", rid, re.I) or rid in seen or not title
+                or (parts.scheme, parts.netloc) != ("https", host)
+                or not re.fullmatch(r"/[^/]+/job/[a-z0-9_-]+", parts.path, re.I)
+                or not workday_apply_url(application, c["workday_host"])
+                or not urllib.parse.urlsplit(application).path.endswith(f"_{rid}/apply")):
+            raise ValueError("Structured job inventory contains an invalid or duplicate record")
+        seen.add(rid)
+        location = " | ".join(loc["locationText"] for loc in row["locations"] if loc.get("locationText"))
+        posted = next((to_date(field.get("value")) for field in row.get("jobCardExtraFields", [])
+                       if field.get("attribute_name") == "cf_posting_start"), None)
+
+        def detail(detail_url=detail_url, application=application, rid=rid, posted=posted, location=location):
+            result = jsonld_detail(detail_url)
+            if result["open"]:
+                result.update(officialReqId=rid, officialApplicationUrl=application,
+                              postedDate=posted or result["postedDate"], location=location or result["location"])
+            return result
+
+        yield {"title": title, "location": location, "reqId": rid, "postedDate": posted,
+               "applyLink": application.removesuffix("/apply"), "detail": detail}
+    if len(jobs) != total:
+        raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
+
+
+def sitemap_jsonld(c):
+    """Read a reviewed job sitemap with bounded traversal and independently checked detail URLs."""
+    host = c["host"]
+    scope = re.compile(c["job_path"])
+    index_scope = re.compile(c.get("sitemap_path", r"/[^?#]+\.xml"))
+    pending = [c["sitemap_url"]]
+    visited, jobs = set(), set()
+    while pending:
+        url = pending.pop()
+        if url in visited:
+            continue
+        parts = urllib.parse.urlsplit(url)
+        if (parts.scheme, parts.netloc) != ("https", host) or parts.fragment or not index_scope.fullmatch(parts.path):
+            raise ValueError("Unexpected sitemap URL")
+        if len(visited) >= 12:
+            raise ValueError("Sitemap index exceeds the supported traversal limit")
+        visited.add(url)
+        status, body = http(url, accept="application/xml,text/xml", max_bytes=5_000_000)
+        if status != 200:
+            raise RuntimeError(f"Sitemap HTTP {status} from {url}")
+        kind, links = sitemap_links(body)
+        if kind == "sitemapindex":
+            pending.extend(link for link in reversed(links)
+                           if (p := urllib.parse.urlsplit(link)).netloc == host and index_scope.fullmatch(p.path))
+        else:
+            jobs.update(link for link in links if (p := urllib.parse.urlsplit(link)).scheme == "https"
+                        and p.netloc == host and not p.fragment and scope.fullmatch(p.path))
+    if len(jobs) > 250:
+        raise ValueError("Job sitemap exceeds the supported detail limit; configure a narrower official inventory")
+    if not jobs:
+        return
+    seen_ids = set()
+    errors = []
+    for url in sorted(jobs):
+        try:
+            detail = jsonld_detail(url)
+            if not detail["open"]:
+                continue
+            rid = detail.get("officialReqId")
+            if not rid or not detail.get("location") or not detail.get("descriptionText"):
+                raise ValueError("JobPosting lacks a requisition ID, location or description")
+            rid = str(rid)
+            if rid in seen_ids:
+                continue
+            seen_ids.add(rid)
+            yield {"title": detail["title"], "reqId": rid, "location": detail["location"],
+                   "postedDate": detail["postedDate"], "applyLink": url, "detailInline": True,
+                   "detail": lambda detail=detail: detail}
+        except RobotsPathExcluded as error:
+            errors.append(str(error))
+        except (OSError, ValueError, RuntimeError) as error:
+            if is_source_restriction(error):
+                raise
+            errors.append(f"{url}: {error}")
+        pause(PAUSE)
+    if errors:
+        raise ValueError(f"{len(errors)} sitemap detail pages unavailable; first: {errors[0]}")
+
+
 ADAPTERS = {"uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
-            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life,
+            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
 
 # These adapters use a shared URL regardless of the company slug.
@@ -2293,6 +2453,55 @@ def collect_company(c, cutoff, status, roles):
             pause(PAUSE / 2)
 
 
+def source_host(c):
+    return (c.get("api_host") or SHARED_HOSTS.get(c["type"]) or c.get("host") or c["type"]).lower().rstrip(".")
+
+
+def is_source_restriction(error):
+    if isinstance(error, Blocked):
+        return True
+    return isinstance(error, RuntimeError) and bool(re.search(r"\bHTTP (?:401|403|429|451)\b", str(error)))
+
+
+def collect_with_fallback(c, cutoff, status, roles):
+    try:
+        collect_company(c, cutoff, status, roles)
+        return
+    except (Blocked, RuntimeError) as primary:
+        if status["listed"] or not is_source_restriction(primary):
+            raise
+        attempts = []
+        for alternative in c.get("fallbacks", []):
+            if alternative.get("verified") is not True or alternative.get("type") not in ADAPTERS:
+                continue
+            if source_host(alternative) == source_host(c) and not isinstance(primary, RobotsPathExcluded):
+                continue
+            remaining()
+            source = {**alternative, "name": c["name"], "target": c.get("target")}
+            trial = {"type": source["type"], "listed": 0, "kept": 0, "in_cities": 0, "error": None}
+            fallback_roles = []
+            try:
+                collect_company(source, cutoff, trial, fallback_roles)
+                if not trial["listed"]:
+                    raise ValueError("No listings returned")
+            except CollectionDeadline:
+                raise
+            except Exception as error:
+                attempts.append({"source": source["type"], "error": f"{type(error).__name__}: {error}"})
+                if not trial["listed"]:
+                    continue
+                trial["error"] = attempts[-1]["error"]
+            status.update({key: value for key, value in trial.items() if key not in {"type", "closures"}})
+            status.update(active_source=source["type"], primary_error=f"{type(primary).__name__}: {primary}")
+            if attempts:
+                status["fallback_errors"] = attempts
+            roles.extend(fallback_roles)
+            return
+        if attempts:
+            status["fallback_errors"] = attempts
+        raise
+
+
 SETTLED_SOURCE_STATES = {"ok", "partial", "empty"}
 
 
@@ -2393,10 +2602,10 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                 expires = min(company_started + budget, started + limit if limit else float("inf"))
                 deadline_token = _company_deadline.set(expires)
                 try:
-                    collect_company(c, cutoff, st, roles[name])
-                    if st.get("detail_errors"):
+                    collect_with_fallback(c, cutoff, st, roles[name])
+                    if not st["error"] and st.get("detail_errors"):
                         st["error"] = f"{st['detail_errors']} detail requests failed; partial results"
-                    elif st.get("detail_blocked"):
+                    elif not st["error"] and st.get("detail_blocked"):
                         st["error"] = (f"{st['detail_blocked']} roles kept from the listing without a description "
                                        "(detail page blocked by a challenge)")
                 except PortalRestricted as e:
@@ -2406,7 +2615,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                     # companies sharing the exact same host are skipped.
                     blocked[host_of(c)] = st["error"] = f"blocked: {e}"
                 except Exception as e:
-                    st["error"] = f"{type(e).__name__}: {e}"
+                    st["error"] = f"blocked: {e}" if is_source_restriction(e) else f"{type(e).__name__}: {e}"
                 finally:
                     _company_deadline.reset(deadline_token)
             st["state"] = source_state(st)

@@ -22,13 +22,24 @@
       "tenant": "blackrock",
       "site": "BlackRock_Professional",
       "verified": false,
-      "note": "2026-11-26: Workday API Cloudflare-challenged; careers.blackrock.com Radancy search is disallowed by robots.txt, so it is not used.",
+      "note": "Workday is preferred. The Radancy AJAX search remains restricted; the independently permitted Mumbai listing and detail paths are a verified fallback.",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-26: partial",
       "location_facet": "locations",
-      "supplied_career_url": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional"
+      "supplied_career_url": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional",
+      "fallbacks": [
+        {
+          "type": "radancy",
+          "verified": true,
+          "host": "careers.blackrock.com",
+          "country_board": "/location/mumbai-jobs/45831/1269750-1264418-1275339/4",
+          "strict_job_jsonld": false,
+          "workday_host": "blackrock.wd1.myworkdayjobs.com",
+          "last_live_check": "2026-11-29: reconciled 26 listings across 3 pages; matched JSON-LD requisitions to employer Workday apply links."
+        }
+      ]
     },
     {
       "name": "MSCI",
@@ -223,7 +234,20 @@
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-26: partial",
       "location_facet": "locations",
-      "supplied_career_url": "https://jj.wd5.myworkdayjobs.com/JJ"
+      "supplied_career_url": "https://jj.wd5.myworkdayjobs.com/JJ",
+      "fallbacks": [
+        {
+          "type": "employer_xml_feed",
+          "verified": true,
+          "host": "www.careers.jnj.com",
+          "feed_url": "https://www.careers.jnj.com/en/jobs/xml/?rss=true",
+          "publisher": "Johnson & Johnson Services, Inc.",
+          "id_tag": "requisitionid",
+          "id_pattern": "[A-Z0-9]+(?:-[A-Z0-9]+)*",
+          "job_path": "/en/jobs/([a-z0-9-]+)/[^/]+/?",
+          "last_live_check": "2026-11-29: reconciled 1538 unique public XML listings; retained 9 Mumbai roles in the seven-day run."
+        }
+      ]
     },
     {
       "name": "Amazon",
@@ -864,7 +888,17 @@
       "career_url": "https://jobs.kenvue.com/",
       "note": "2026-11-26: jobs.kenvue.com links to kenvue.wd5/kenvue; previous wd1/KenvueCareers answered HTTP 422 (invalid site).",
       "last_live_check": "2026-11-26: blocked",
-      "supplied_career_url": "https://kenvue.wd5.myworkdayjobs.com/kenvue"
+      "supplied_career_url": "https://kenvue.wd5.myworkdayjobs.com/kenvue",
+      "fallbacks": [
+        {
+          "type": "structured_search",
+          "verified": true,
+          "host": "jobs.kenvue.com",
+          "career_url": "https://jobs.kenvue.com/?filter%5Bcountry%5D%5B0%5D=India",
+          "workday_host": "kenvue.wd5.myworkdayjobs.com",
+          "last_live_check": "2026-11-29: reconciled all 5 India records; extracted 2 verified Mumbai details and matching Workday requisitions."
+        }
+      ]
     },
     {
       "name": "Myntra",

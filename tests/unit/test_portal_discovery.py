@@ -134,3 +134,68 @@ def test_wikidata_lead_cannot_activate_an_adapter(monkeypatch):
     assert result.configuration is None
     assert result.last_verified_at is None
     assert result.verification_evidence[0]["reference"] == "https://www.wikidata.org/wiki/Q1"
+
+
+def test_blocked_listing_can_lead_to_permitted_job_sitemap_sample():
+    job = CAREER + "/jobs/123"
+    sitemap = ROOT + "sitemap.xml"
+    nested = ROOT + "job-sitemap.xml"
+    pages = {
+        ROOT: f'<a href="{CAREER}">Careers</a>',
+        sitemap: f"<sitemapindex><sitemap><loc>{nested}</loc></sitemap></sitemapindex>",
+        nested: f"<urlset><url><loc>{job}</loc></url></urlset>",
+        job: '<script type="application/ld+json">' + json.dumps({
+            "@type": "JobPosting", "title": "Analyst", "identifier": {"value": "123"},
+            "description": "Analyze data", "jobLocation": {"address": {"addressLocality": "Mumbai"}}
+        }) + "</script>",
+    }
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if url == CAREER:
+            raise discovery.Restricted("robots.txt excludes this path")
+        return 200, pages[url], None
+
+    result = discovery.discover("Acme", website=ROOT, search=lambda _: [], fetch=fetch)
+    assert result.validation_status == "partially_verified"
+    assert result.job_listing_url == job
+    assert result.configuration is None
+    assert calls.count(CAREER) == 1
+
+
+def test_discovers_workday_and_verifies_listing_with_matching_detail():
+    board = "https://acme.wd5.myworkdayjobs.com/en-US/External"
+    api = "https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/External/jobs"
+    detail = api.removesuffix("/jobs") + "/job/Mumbai/Analyst_R1"
+
+    def fetch(url, payload=None):
+        if url == ROOT:
+            return 200, f'<a href="{board}">Apply</a>', None
+        if url == api:
+            assert payload["searchText"] == "Mumbai"
+            return 200, json.dumps({"total": 1, "jobPostings": [{
+                "externalPath": "/job/Mumbai/Analyst_R1", "title": "Analyst", "bulletFields": ["R1"]
+            }]}), None
+        if url == detail:
+            return 200, json.dumps({"jobPostingInfo": {
+                "jobReqId": "R1", "location": "Mumbai", "jobDescription": "Analyze data", "canApply": True
+            }}), None
+        return 404, "", None
+
+    result = discovery.discover("Acme", website=ROOT, search=lambda _: [], fetch=fetch)
+    assert result.ats_provider == "workday"
+    assert result.public_api_endpoint == api
+    assert result.total_jobs_discovered == 1
+    assert result.validation_status == "partially_verified"
+    assert result.configuration is None
+    assert any(event.get("requisition_id") == "R1" for event in result.verification_evidence)
+
+
+@pytest.mark.parametrize("url, expected", [
+    ("https://jj.wd5.myworkdayjobs.com/JJ", "https://jj.wd5.myworkdayjobs.com/wday/cxs/jj/JJ/jobs"),
+    ("https://wd1.myworkdaysite.com/recruiting/acme/External", "https://wd1.myworkdaysite.com/wday/cxs/acme/External/jobs"),
+    ("https://jobs.smartrecruiters.com/Acme", "https://api.smartrecruiters.com/v1/companies/Acme/postings?country=in&limit=100&offset=0"),
+])
+def test_native_board_routes(url, expected):
+    assert discovery.board_api(url)[0] == expected
