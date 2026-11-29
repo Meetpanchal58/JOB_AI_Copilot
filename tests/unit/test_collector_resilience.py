@@ -1059,3 +1059,12 @@ def test_robots_cache_round_trip_drops_expired_and_foreign_entries(tmp_path, rob
     assert list(robots_cache) == ["https://a.example"]
     collector.save_robots_cache(path)
     assert list(json.loads(path.read_text())) == ["https://a.example"]
+
+
+def test_companies_outside_mumbai_are_not_collected():
+    with open(collector.CONFIG, encoding="utf-8") as f:
+        companies = json.load(f)["companies"]
+    outside = [c for c in companies if c.get("outside_mumbai")]
+    assert outside, "the registry records which employers are outside the Mumbai scope"
+    for c in outside:
+        assert c.get("enabled") is False and "enabled to true" in c.get("reason", ""), c["name"]

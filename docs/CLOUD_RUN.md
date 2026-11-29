@@ -99,6 +99,11 @@ published after its last change), and older rows skip their detail request. Each
 If the rows carry no usable date, a source with `full_read_hours` (Axis: 24) reads its whole list at most once per
 that many hours; runs in between keep its last published record (`deferred: true` in `meta.json` → `sources`).
 
+**Mumbai scope.** Employers whose India data hiring is recorded outside Mumbai, Navi Mumbai and Thane, and which
+showed no Mumbai listing in the 29 Nov 2026 refresh, are marked `"outside_mumbai": true, "enabled": false` in
+`collector/ats_config.json`. They are not fetched, appear as `disabled` in Collection Health with the reason, and can be
+re-enabled by setting `enabled` to `true`.
+
 **Stored descriptions.** Before collecting, the refresh job hands the collector the descriptions already in
 `jobs.json` that were read from the official detail page within the last day (`FEED_DETAIL_REUSE_HOURS`, default
 24; each role records `detailCheckedAt`). A role that is still on its official listing reuses that description
