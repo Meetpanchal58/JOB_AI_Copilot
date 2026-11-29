@@ -286,7 +286,7 @@
       "target": false,
       "type": "none",
       "verified": false,
-      "reason": "careers.ril.com returns a JS shell (159 bytes); no JSON listing",
+      "reason": "The group portal lists roles outside Retail and links a dedicated Retail board whose robots URL did not return a policy. A retailer-specific public inventory remains unverified.",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
@@ -409,7 +409,7 @@
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai metro",
       "type": "none",
-      "reason": "2026-11-26: jobs.ubs.com is a BrassRing (Kenexa) app with session-bound search; ubs.wd3 Workday site not confirmed (422).",
+      "reason": "The employer-linked BrassRing board requires a session-bound search. No public inventory endpoint was verified.",
       "verified": false,
       "career_url": "https://www.ubs.com/global/en/careers/search-jobs.html"
     },
@@ -481,7 +481,7 @@
       "target": false,
       "type": "none",
       "verified": false,
-      "reason": "RippleHire (hdfcbank.ripplehire.com) JS app; no public JSON confirmed",
+      "reason": "The corporate robots URL returned HTTP 403 and the RippleHire robots route redirects to authorization.",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
@@ -492,7 +492,7 @@
       "target": false,
       "type": "none",
       "verified": false,
-      "reason": "icicicareers.com returns a JS redirect shell; no JSON listing",
+      "reason": "The robots URL redirects outside the canonical policy URL on both the current and previous ICICI careers domains.",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
@@ -517,7 +517,7 @@
       "target": false,
       "type": "none",
       "verified": false,
-      "reason": "RippleHire (axisbank.ripplehire.com) JS app; no public JSON confirmed",
+      "reason": "The RippleHire robots route redirects to authorization.",
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
@@ -632,7 +632,7 @@
       "target": false,
       "type": "none",
       "verified": false,
-      "reason": "marico.com careers has no job listing in page",
+      "reason": "The Sense careers host robots URL returned HTML instead of a robots policy.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai metro",
@@ -1214,12 +1214,14 @@
       "name": "HDFC Life",
       "target": false,
       "cities": "Mumbai metro",
-      "type": "none",
-      "verified": false,
-      "reason": "careers page 404",
+      "type": "hdfc_life",
+      "verified": true,
       "score": 8,
       "decision": "Keep",
-      "career_url": "https://www.hdfclife.com/hdfc-careers/find-your-fit.html"
+      "career_url": "https://www.hdfclife.com/hdfc-careers/find-your-fit.html",
+      "host": "www.hdfclife.com",
+      "api_host": "mist.api-hdfclife.com",
+      "last_live_check": "2026-11-29: Read the official public requisition inventory and verified a Mumbai detail response. Listing dates are unavailable."
     },
     {
       "name": "ICICI Lombard",
@@ -1637,20 +1639,28 @@
     {
       "name": "Atlassian",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "atlassian",
+      "verified": true,
       "career_url": "https://www.atlassian.com/company/careers/all-jobs",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "last_live_check": "2026-11-29: Reconciled all 218 roles in the public careers table. No Mumbai locations were listed.",
+      "host": "www.atlassian.com"
     },
     {
       "name": "Baker Hughes",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "workday",
+      "verified": true,
       "career_url": "https://careers.bakerhughes.com/",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "last_live_check": "2026-11-29: Workday Mumbai and Thane searches yielded 5 Mumbai-area roles in the seven-day run.",
+      "host": "bakerhughes.wd5.myworkdayjobs.com",
+      "tenant": "bakerhughes",
+      "site": "BakerHughes",
+      "search_terms": [
+        "Mumbai",
+        "Thane"
+      ]
     },
     {
       "name": "Boston Consulting Group (BCG X)",
@@ -1675,11 +1685,15 @@
     {
       "name": "CRISIL",
       "target": true,
-      "type": "none",
-      "verified": false,
-      "career_url": "https://www.crisil.com/en/home/careers.html",
+      "type": "crisil",
+      "verified": true,
+      "career_url": "https://career.crisil.com/crisil",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "supplied_career_url": "https://www.crisil.com/en/home/careers.html",
+      "host": "career.crisil.com",
+      "api_host": "public.zwayam.com",
+      "company_id": "15438",
+      "last_live_check": "2026-11-29: Reconciled 298 public Mumbai inventory records. The listing has no published posting date."
     },
     {
       "name": "Deloitte",
@@ -1752,11 +1766,14 @@
     {
       "name": "IQVIA",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "workday",
+      "verified": true,
       "career_url": "https://jobs.iqvia.com/",
       "cities": "Mumbai metro",
-      "reason": "The supplied portal robots.txt returned HTTP 403."
+      "last_live_check": "2026-11-29: Workday India inventory yielded a Mumbai role in the seven-day run.",
+      "host": "iqvia.wd1.myworkdayjobs.com",
+      "tenant": "iqvia",
+      "site": "IQVIA"
     },
     {
       "name": "ISS STOXX",
@@ -1772,11 +1789,18 @@
     {
       "name": "Kantar",
       "target": true,
-      "type": "none",
-      "verified": false,
-      "career_url": "https://www.kantar.com/careers",
+      "type": "workday",
+      "verified": true,
+      "career_url": "https://careers.kantar.com/job-search",
       "cities": "Mumbai metro",
-      "reason": "The supplied careers page redirected to /404."
+      "last_live_check": "2026-11-29: Workday search returned two Mumbai jobs. Neither appeared in the seven-day feed.",
+      "host": "kantar.wd3.myworkdayjobs.com",
+      "tenant": "kantar",
+      "site": "KANTAR",
+      "search_terms": [
+        "Mumbai",
+        "Thane"
+      ]
     },
     {
       "name": "M&G Global Services",
@@ -1792,11 +1816,14 @@
     {
       "name": "Maersk",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "workday",
+      "verified": true,
       "career_url": "https://www.maersk.com/careers",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "host": "maersk.wd3.myworkdayjobs.com",
+      "tenant": "maersk",
+      "site": "Maersk_Careers",
+      "last_live_check": "2026-11-29: Workday India inventory yielded a Mumbai role in the seven-day run."
     },
     {
       "name": "Marsh McLennan",
@@ -1816,7 +1843,7 @@
       "verified": false,
       "career_url": "https://www.mckinsey.com/careers/search-jobs",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "reason": "The careers page loads inventory from gateway.mckinsey.com, whose robots URL returned HTTP 403."
     },
     {
       "name": "Microsoft",
@@ -1825,7 +1852,7 @@
       "verified": false,
       "career_url": "https://careers.microsoft.com/v2/global/en/locations/mumbai.html",
       "cities": "Mumbai metro",
-      "reason": "The supplied portal robots.txt redirects outside its canonical policy URL."
+      "reason": "The original robots URL redirects outside its canonical policy URL. The replacement application site excludes its careers route."
     },
     {
       "name": "Moody's / ICRA",
@@ -1844,7 +1871,7 @@
       "verified": false,
       "career_url": "https://www.nseindia.in/static/careers-at-nse/jobs",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "reason": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
     },
     {
       "name": "Novartis",
@@ -1859,11 +1886,12 @@
     {
       "name": "NPCI",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "npci",
+      "verified": true,
       "career_url": "https://careers.npci.org.in/jobs/Careers/",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "last_live_check": "2026-11-29: The official careers inventory yielded seven Mumbai-area roles in the seven-day run.",
+      "host": "careers.npci.org.in"
     },
     {
       "name": "PwC",
@@ -1909,11 +1937,12 @@
     {
       "name": "ServiceNow",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "servicenow",
+      "verified": true,
       "career_url": "https://careers.servicenow.com/jobs/?location=Mumbai",
       "cities": "Mumbai metro",
-      "reason": "The public jobs board returned the same global results across Mumbai searches and pagination."
+      "host": "careers.servicenow.com",
+      "last_live_check": "2026-11-29: Reconciled the public XML feed and retained two recent Mumbai roles."
     },
     {
       "name": "Siemens",
@@ -1932,16 +1961,22 @@
       "verified": false,
       "career_url": "https://www.sonypicturesnetworks.com/current-openings",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "reason": "The supplied careers page embeds the Sense careers board, whose robots URL did not return a policy."
     },
     {
       "name": "Tata AIG",
       "target": true,
-      "type": "none",
-      "verified": false,
-      "career_url": "https://www.tata.com/careers/jobs/joblisting",
+      "type": "sf_rss",
+      "verified": true,
+      "career_url": "https://careers.tataaig.com/",
       "cities": "Mumbai metro",
-      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+      "host": "careers.tataaig.com",
+      "public_route": "search",
+      "search_tiles": true,
+      "search_locations": [
+        "Mumbai"
+      ],
+      "last_live_check": "2026-11-29: The official careers search returned two Mumbai jobs. Neither appeared in the seven-day feed."
     },
     {
       "name": "TIAA",

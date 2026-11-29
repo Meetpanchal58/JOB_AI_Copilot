@@ -218,3 +218,108 @@ def test_collected_role_location_is_cleaned(tmp_path, monkeypatch, capsys):
                   {"lever": lambda c: iter([stub])})
     collector.collect(7)
     assert json.loads(capsys.readouterr().out)["location"] == "Mumbai, India"
+
+
+def test_npci_uses_published_inventory_and_secondary_locations(monkeypatch):
+    from html import escape
+
+    rows = [
+        {"id": "123", "Publish": True, "Posting_Title": "Lead, Data Science",
+         "City": "Hyderabad", "Job_Location": ["Mumbai", "Hyderabad"],
+         "Date_Opened": "2026-11-27", "Job_Description": "<p>Build models.</p>"},
+        {"id": "124", "Publish": False},
+    ]
+    page = f'<input type="hidden" value="{escape(json.dumps(rows), quote=True)}" id="jobs">'
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    [job] = collector.npci({"career_url": "https://careers.example.test/jobs/Careers/"})
+    assert job["location"] == "Hyderabad | Mumbai"
+    assert job["postedDate"] == "2026-11-27"
+    assert job["applyLink"].endswith("/123/Lead-Data-Science?source=CareerSite")
+    assert job["detail"]()["descriptionText"] == "Build models."
+
+
+def test_servicenow_xml_feed_checks_employer_links(monkeypatch):
+    feed = """<source><publisher>ServiceNow</publisher><job>
+      <title>Data Analyst</title><apijobid>123</apijobid>
+      <url>https://careers.example.test/jobs/123/data-analyst/</url>
+      <city>Mumbai</city><state>Maharashtra</state><country>India</country>
+      <date>Fri, 27 Nov 2026 10:21:02 GMT</date>
+      <description><![CDATA[<p>Build reports.</p>]]></description>
+    </job></source>"""
+    company = {"host": "careers.example.test"}
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, feed))
+    [job] = collector.servicenow(company)
+    assert job["location"] == "Mumbai, Maharashtra, India"
+    assert job["postedDate"] == "2026-11-27"
+    assert job["detail"]()["descriptionText"] == "Build reports."
+    feed = feed.replace("https://careers.example.test", "https://other.example.test")
+    with pytest.raises(ValueError, match="invalid or duplicate"):
+        list(collector.servicenow(company))
+
+
+def test_crisil_uses_filtered_total_for_overlapping_locations(monkeypatch):
+    inventory = {"totalCount": 3, "facets": {"Location": [
+        {"key": "Mumbai", "doc_count": 2}, {"key": "Thane", "doc_count": 1},
+        {"key": "Pune", "doc_count": 2},
+    ]}}
+    first = {"id": 1, "jobUrl": "analyst", "jobTitle": "Analyst", "location": "Mumbai; Thane",
+             "status": 1, "displayStatus": "Open", "longDescription": "<p>Analyze data.</p>"}
+    second = {**first, "id": 2, "jobUrl": "manager", "displayStatus": "Closed"}
+    requests = []
+
+    def search(company, offset, branches, *, facet="Branch"):
+        requests.append((offset, branches, facet))
+        if not branches:
+            return inventory
+        return {"totalCount": 2, "data": [{"_source": (first, second)[offset]}],
+                "hasMoreData": offset == 0}
+
+    monkeypatch.setattr(collector, "zwayam_search", search)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    [job] = collector.crisil({"career_url": "https://careers.example.test/crisil"})
+    assert requests == [(0, [], "Branch"), (0, ["Mumbai", "Thane"], "Location"), (1, ["Mumbai", "Thane"], "Location")]
+    assert job["applyLink"] == "https://careers.example.test/crisil/jobview/analyst?id=1"
+    assert job["postedDate"] is None
+    assert job["detail"]()["descriptionText"] == "Analyze data."
+
+
+def test_hdfc_life_reads_public_listing_and_matching_job_description(monkeypatch):
+    import base64
+
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    token = "0" * 32
+    iv = b"fake-test-iv"
+    iv_b64 = base64.b64encode(iv).decode()
+    cipher = AESGCM(token.encode())
+    script = f'''
+        var jobCardToken = "{token}"; var jobCardIv = "{iv_b64}";
+        var jobDetails = "{token}"; var jobResultIv = "{iv_b64}";
+        var jobCardReqBody = `{{"jobRole": "All", "locationParam": []}}`;
+    '''
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, script))
+
+    def portal(url, body):
+        params = json.loads(cipher.decrypt(iv, base64.b64decode(body["payload"]), None))
+        if url.endswith("/get-open-requisition"):
+            assert params == {"jobRole": "All", "locationParam": []}
+            result = {"results": [{"REQUISITION": {"results": [
+                {"REQID": "123", "CITY": "Mumbai", "LOC_NAME": "BKC",
+                 "DESIGNATION": "Data Scientist", "JOB_ROLE": "Technology"}
+            ]}}]}
+        else:
+            assert url.endswith("/get-job-descriptions")
+            assert params == {"reqId": "123"}
+            result = {"REQID": "123", "JOBDESCRIPTION": {"results": [
+                {"HEADER": "Responsibilities", "VALUE": "<p>Build models.</p>"}
+            ]}}
+        payload = base64.b64encode(cipher.encrypt(iv, json.dumps({"results": result}).encode(), None)).decode()
+        return {"data": {"token": token, "iv": iv_b64, "payload": payload}}
+
+    monkeypatch.setattr(collector, "get_json", portal)
+    [job] = collector.hdfc_life({
+        "career_url": "https://example.test/hdfc-careers/find-your-fit.html", "api_host": "api.example.test"
+    })
+    assert job["location"] == "Mumbai | BKC"
+    assert job["applyLink"].endswith("jobRole=Technology&location=&reqId=123")
+    assert job["detail"]()["descriptionText"] == "Responsibilities\nBuild models."
