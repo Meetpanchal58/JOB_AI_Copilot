@@ -183,8 +183,16 @@ def _previous_sources(bucket, published=None):
     """Read scheduling hints from the published metadata when available."""
     published = _published_sources(bucket) if published is None else published
     return {name: {"state": s.get("state"), "seconds": s.get("seconds"), "checked_at": s.get("checked_at"),
-                   "blocked_streak": s.get("blocked_streak", 1 if s.get("state") == "blocked" else 0)}
+                   "blocked_streak": s.get("blocked_streak", 1 if s.get("state") == "blocked" else 0),
+                   **({"listing_dated": s["listing_dated"]} if "listing_dated" in s else {})}
             for name, s in published.items()}
+
+
+def _keep_deferred(sources, published):
+    """A source whose full list was read recently keeps its last published record (and its checked_at)."""
+    for name, source in sources.items():
+        if source.get("deferred") and isinstance(published.get(name), dict):
+            sources[name] = {**published[name], "deferred": True}
 
 
 def _track_streaks(sources, published):
@@ -263,6 +271,7 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             _upload_robots_cache(bucket, robots_path, robots_generation)
         collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
+        _keep_deferred(sources, published)
         for source in sources.values():
             source.setdefault("state", source_state(source))
         # A quick refresh may legitimately re-check only sources that were failing, so only a full run

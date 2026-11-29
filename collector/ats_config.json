@@ -1113,6 +1113,7 @@
       "company_id": "15865",
       "branch_pattern": "\\b(?:mumbai|bombay|thane)\\b",
       "timeout_seconds": 1450,
+      "full_read_hours": 24,
       "coverage_status": "scoped",
       "last_live_check": "2026-11-28: all 395 Gurugram/Gurgaon jobs across nine official branches; 21 dated seven-day roles."
     },

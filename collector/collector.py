@@ -2200,17 +2200,32 @@ def zwayam(c):
     expected = sum(scoped.values())
     if not expected:
         raise ValueError("Zwayam has no verified branch scope")
+    cutoff = c.get("_cutoff")
     observed, references = set(), set()
-    offset = 0
+    offset = page_number = 0
+    # The search is sorted by modifiedDate, newest first. A posting cannot be published after its last change,
+    # so once rows are older than the window (and the order has held on every row) later pages can only be older.
+    dated, newest_first, last_modified = True, True, None
     while offset < expected:
         pause(PAUSE)
+        page_number += 1
+        page_started = time.monotonic()
         page = zwayam_search(c, offset, list(scoped))
         rows = page["data"]
+        log(f"{c.get('name', 'Zwayam')}: Zwayam page {page_number} at offset {offset}: {len(rows or [])} rows in "
+            f"{time.monotonic() - page_started:.1f}s")
         if page["totalCount"] != expected or not rows or offset + len(rows) > expected:
             raise ValueError(f"Zwayam did not reconcile the inventory at offset {offset}")
         for hit in rows:
             row = hit["_source"]
             job_id, branch, slug, reference = row["id"], row["text6"], row["jobUrl"], str(row["referenceNumber"])
+            modified = zwayam_modified(row.get("modifiedDate"))
+            if modified is None:
+                dated = False
+            else:
+                if last_modified is not None and modified > last_modified:
+                    newest_first = False
+                last_modified = modified
             if job_id in observed or reference in references:
                 raise ValueError(f"Zwayam repeated posting {reference} at offset {offset}")
             if (branch not in scoped or not re.fullmatch(r"[a-z0-9_-]+", reference, re.I)
@@ -2219,12 +2234,32 @@ def zwayam(c):
             observed.add(job_id)
             references.add(reference)
             yield {"title": row["jobTitle"], "location": branch, "reqId": reference, "postedDate": None,
+                   # The last change bounds the posting date, so an older row needs no detail request.
+                   **({"postedHint": modified} if modified and dated and newest_first else {}),
+                   "listingDated": dated and newest_first,
                    "applyLink": f"{c['career_url']}/jobview/{slug}?id={job_id}",
                    "detail": lambda j=job_id, s=slug, r=reference: zwayam_detail(c, j, s, r)}
         offset += len(rows)
         if bool(page["hasMoreData"]) != (offset < expected):
             raise ValueError(f"Zwayam continuation disagrees with inventory at offset {offset}")
+        if cutoff and dated and newest_first and last_modified is not None and last_modified < cutoff and offset < expected:
+            log(f"{c.get('name', 'Zwayam')}: Zwayam listing reached postings last changed before {cutoff} after {page_number} pages "
+                f"({offset} of {expected} jobs); the rest are older")
+            return
     log(f"Zwayam branch pagination complete: {len(scoped)} branches, {offset}/{expected} jobs")
+
+
+def zwayam_modified(value):
+    """The date of a Zwayam row's modifiedDate (epoch seconds or milliseconds, or a date string), or None."""
+    if isinstance(value, bool) or value in (None, ""):
+        return None
+    if isinstance(value, (int, float)):
+        seconds = value / 1000 if value > 1e11 else value
+        try:
+            return dt.datetime.fromtimestamp(seconds, dt.timezone.utc).date().isoformat()
+        except (OverflowError, OSError, ValueError):
+            return None
+    return to_date(str(value))
 
 
 def crisil(c):
@@ -2476,6 +2511,9 @@ def collect_company(c, cutoff, status, roles):
     for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
         remaining()
         status["listed"] += 1
+        if "listingDated" in stub:
+            # False as soon as any row lacks a usable listing date; the next run reads the full list daily instead.
+            status["listing_dated"] = status.get("listing_dated", True) and bool(stub.pop("listingDated"))
         stub["location"] = clean_location(stub["location"])
         if not location_ok(stub["location"]) and not c.get("detail_location"):
             continue
@@ -2595,6 +2633,22 @@ def collect_with_fallback(c, cutoff, status, roles):
 SETTLED_SOURCE_STATES = {"ok", "partial", "empty"}
 
 
+def defer_full_read(c, prev, now=None):
+    """True when a slow source without listing dates was fully read recently enough to keep its last result.
+
+    Sources set ``full_read_hours`` when every run would otherwise page their whole list. A source whose listing
+    proved dated (``listing_dated``) stops at the collection window instead and is never deferred."""
+    hours = c.get("full_read_hours")
+    if not hours or not prev or prev.get("state") != "ok" or prev.get("listing_dated"):
+        return False
+    try:
+        checked = dt.datetime.fromisoformat(prev["checked_at"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    now = now or dt.datetime.now(dt.timezone.utc)
+    return checked.tzinfo is not None and (now - checked).total_seconds() < float(hours) * 3600
+
+
 def prioritise(companies, previous):
     """Put sources that were not collected last run first, keeping config order otherwise.
 
@@ -2651,6 +2705,10 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         if c.get("enabled", True) is False and not only:
             status[name]["disabled"] = True
             status[name]["error"] = c.get("reason") or "configured but not enabled"
+        elif kind in ADAPTERS and not only and defer_full_read(c, (previous or {}).get(name)):
+            status[name]["deferred"] = True
+            status[name]["error"] = (f"skipped: full list read within the last {c['full_read_hours']} hours; "
+                                     "last result kept")
         elif kind in ADAPTERS:
             host = (c.get("api_host") or SHARED_HOSTS.get(kind) or c.get("host") or kind).lower().rstrip(".")
             # Hosts in a paced rate group (all Workday tenants) share one lane, so waiting on that group

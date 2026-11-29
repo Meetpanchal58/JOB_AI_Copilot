@@ -93,6 +93,12 @@ It honors any longer robots crawl delay. When a tenant's listing is in newest-fi
 every row read), paging stops once it passes the collection window; Bajaj Finance has about 12,500 rows (127 pages),
 so this skips most of its pages. A listing that is not in date order is still read in full.
 
+**Zwayam (Axis Max Life).** The search is sorted by `modifiedDate`, newest first. When every row carries that date
+and the order holds, paging stops once rows were last changed before the collection window (a posting cannot be
+published after its last change), and older rows skip their detail request. Each page logs its row count and time.
+If the rows carry no usable date, a source with `full_read_hours` (Axis: 24) reads its whole list at most once per
+that many hours; runs in between keep its last published record (`deferred: true` in `meta.json` → `sources`).
+
 **Stored descriptions.** Before collecting, the refresh job hands the collector the descriptions already in
 `jobs.json` that were read from the official detail page within the last day (`FEED_DETAIL_REUSE_HOURS`, default
 24; each role records `detailCheckedAt`). A role that is still on its official listing reuses that description
