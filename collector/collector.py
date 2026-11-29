@@ -7,6 +7,7 @@ the company's own.
 
 Usage
   python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json] [--mode full|quick]
+                       [--robots-cache robots.json]
       Prints one JSON line per opportunity in the configured locations, posted within N days
       or explicitly flagged as undated. Profile relevance is evaluated downstream.
   python3 collector.py check FILE
@@ -44,10 +45,10 @@ from xml.etree import ElementTree
 
 try:
     from .locations import clean_location, location_ok
-    from .portal_probe import NoRedirect, extract_postings, read_robots, sitemap_links
+    from .portal_probe import NoRedirect, extract_postings, parse_robots, read_robots, sitemap_links
 except ImportError:  # Direct script invocation
     from locations import clean_location, location_ok
-    from portal_probe import NoRedirect, extract_postings, read_robots, sitemap_links
+    from portal_probe import NoRedirect, extract_postings, parse_robots, read_robots, sitemap_links
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG = os.path.join(HERE, "ats_config.json")
@@ -142,6 +143,59 @@ def pause(seconds):
     time.sleep(seconds)
 
 
+# robots.txt policies carried between runs (RFC 9309, section 2.4). A copy younger than ROBOTS_FRESH_HOURS is
+# reused without a request, which spares the 38 Workday tenants (one Cloudflare zone) a robots.txt request each per
+# run. An older copy is only used when the live file is unreachable (HTTP 429, 5xx or a network failure), and
+# never beyond ROBOTS_STALE_DAYS. A readable refusal (401, 403, 406, HTML, login redirect) always stops collection.
+ROBOTS_FRESH_HOURS = float(os.getenv("COLLECT_ROBOTS_FRESH_HOURS", "24"))
+ROBOTS_STALE_DAYS = float(os.getenv("COLLECT_ROBOTS_STALE_DAYS", "7"))
+ROBOTS_CACHE = {}
+
+
+def _utcnow():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def robots_cache_age(origin, now=None):
+    """Seconds since the cached policy for ``origin`` was fetched, or None."""
+    entry = ROBOTS_CACHE.get(origin)
+    try:
+        fetched = dt.datetime.fromisoformat(entry["fetched_at"])
+    except (TypeError, KeyError, ValueError):
+        return None
+    if fetched.tzinfo is None or not isinstance(entry.get("body"), str):
+        return None
+    return ((now or _utcnow()) - fetched).total_seconds()
+
+
+def load_robots_cache(path):
+    ROBOTS_CACHE.clear()
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return
+    for origin, entry in (data.items() if isinstance(data, dict) else ()):
+        if isinstance(origin, str) and origin.startswith("https://") and isinstance(entry, dict):
+            ROBOTS_CACHE[origin] = entry
+            age = robots_cache_age(origin)
+            if age is None or age > ROBOTS_STALE_DAYS * 86400:
+                del ROBOTS_CACHE[origin]
+
+
+def save_robots_cache(path):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({origin: entry for origin, entry in ROBOTS_CACHE.items()
+                   if (age := robots_cache_age(origin)) is not None and age <= ROBOTS_STALE_DAYS * 86400}, f)
+
+
+def _robots_unreachable(error):
+    """True for failures RFC 9309 treats as an unreachable policy, rather than a refusal."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code == 429 or error.code >= 500
+    return isinstance(error, (urllib.error.URLError, TimeoutError, ConnectionError, IncompleteRead))
+
+
 class RobotsPolicy(urllib.request.BaseHandler):
     """Check each HTTPS request before it reaches a portal."""
 
@@ -150,16 +204,52 @@ class RobotsPolicy(urllib.request.BaseHandler):
         self.next_request = {}
         self.lock = threading.Lock()
 
+    def load(self, origin, host):
+        age = robots_cache_age(origin)
+        if age is not None and 0 <= age <= ROBOTS_FRESH_HOURS * 3600:
+            return parse_robots(ROBOTS_CACHE[origin]["body"])
+        transient, challenged = 0, 0
+        while True:
+            # robots.txt counts as a request to the portal: pace it in the host's rate group (Workday tenants
+            # share one Cloudflare zone), and space the request it guards from it again below.
+            throttle(host)
+            policies = []
+            try:
+                rules = read_robots(origin, timeout=min(15, remaining()), on_policy=policies.append)
+            except OSError as error:
+                code = getattr(error, "code", None)
+                headers = getattr(error, "headers", None) or {}
+                challenge = code is not None and headers.get("cf-mitigated", "").lower() == "challenge"
+                if code == 429 or challenge:
+                    wait = (None if challenge else _retry_after(headers))
+                    if challenged < len(CHALLENGE_BACKOFF):
+                        wait = wait if wait is not None else CHALLENGE_BACKOFF[challenged]
+                        if _spend_challenge_wait(host, wait):
+                            challenged += 1
+                            log(f"{origin}/robots.txt: HTTP {code}; waiting {wait:.0f}s "
+                                f"(attempt {challenged}/{len(CHALLENGE_BACKOFF)})")
+                            pause(wait)
+                            continue
+                elif _robots_unreachable(error) and transient < len(RETRY_BACKOFF):
+                    pause(RETRY_BACKOFF[transient])
+                    transient += 1
+                    continue
+                if _robots_unreachable(error) and age is not None and age <= ROBOTS_STALE_DAYS * 86400:
+                    log(f"{origin}/robots.txt unreachable ({error}); using the policy fetched "
+                        f"{age / 3600:.1f}h ago")
+                    return parse_robots(ROBOTS_CACHE[origin]["body"])
+                raise PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
+            if policies:
+                ROBOTS_CACHE[origin] = {"body": policies[-1], "fetched_at": _utcnow().isoformat(timespec="seconds")}
+            throttle(host)
+            return rules
+
     def https_request(self, request):
         parts = urllib.parse.urlsplit(request.full_url)
         origin = f"https://{parts.netloc}"
         rules = self.rules.get(origin)
         if rules is None:
-            try:
-                rules = read_robots(origin, timeout=min(15, remaining()))
-            except OSError as error:
-                raise PortalRestricted(f"robots.txt unavailable for {origin}: {error}") from error
-            self.rules[origin] = rules
+            rules = self.rules[origin] = self.load(origin, parts.netloc)
         if not rules.can_fetch(UA, request.full_url):
             raise RobotsPathExcluded(f"robots.txt excludes {parts.path} on {origin}")
         delay = rules.crawl_delay(UA) or 0
@@ -2733,7 +2823,14 @@ def main(argv):
         except (OSError, ValueError):
             known = None
     mode = argv[argv.index("--mode") + 1] if "--mode" in argv else os.getenv("FEED_MODE", "full")
-    collect(days, only, status_path, workers, previous=previous, mode=mode, known=known)
+    robots_cache = argv[argv.index("--robots-cache") + 1] if "--robots-cache" in argv else None
+    if robots_cache:
+        load_robots_cache(robots_cache)
+    try:
+        collect(days, only, status_path, workers, previous=previous, mode=mode, known=known)
+    finally:
+        if robots_cache:
+            save_robots_cache(robots_cache)
     if "--discovery-cache" in argv and status_path and not only:
         from contextlib import redirect_stdout
         from collector.portal_discovery import main as discover_portals

@@ -359,3 +359,21 @@ def test_previous_sources_expose_hints_for_quick_selection():
                                              "B": {"state": "ok", "blocked_streak": 0}})
     assert hints["A"]["blocked_streak"] == 1 and hints["B"]["blocked_streak"] == 0
     assert hints["A"]["checked_at"] == "t"
+
+
+def test_refresh_carries_the_robots_cache_between_runs(monkeypatch):
+    from pathlib import Path
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    bucket.blob("robots-cache.json").upload_from_string('{"https://a.example": {"body": "", "fetched_at": "x"}}')
+
+    def run(command, stdout, check):
+        path = Path(command[command.index("--robots-cache") + 1])
+        assert "https://a.example" in json.loads(path.read_text())
+        path.write_text('{"https://b.example": {"body": "", "fetched_at": "y"}}')
+        Path(command[command.index("--status") + 1]).write_text(json.dumps(
+            {"Acme": {"type": "workday", "state": "ok", "listed": 1, "kept": 0}}))
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    refresh.refresh(bucket, days=7)
+    assert "https://b.example" in json.loads(bucket.store["robots-cache.json"][0])

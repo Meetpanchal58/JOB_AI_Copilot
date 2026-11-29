@@ -252,9 +252,15 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             previous_path = work / "previous_sources.json"
             previous_path.write_text(json.dumps(previous), encoding="utf-8")
             command += ["--previous", str(previous_path)]
+        robots_path = work / "robots_cache.json"
+        robots_generation = _download_robots_cache(bucket, robots_path)
+        command += ["--robots-cache", str(robots_path)]
         collect_started = time.monotonic()
-        with listings.open("w", encoding="utf-8") as output:
-            subprocess.run(command, stdout=output, check=True)
+        try:
+            with listings.open("w", encoding="utf-8") as output:
+                subprocess.run(command, stdout=output, check=True)
+        finally:
+            _upload_robots_cache(bucket, robots_path, robots_generation)
         collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
         for source in sources.values():
@@ -284,6 +290,33 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             except PreconditionFailed:
                 if attempt == 2:
                     raise
+
+
+ROBOTS_CACHE_BLOB = "robots-cache.json"
+
+
+def _download_robots_cache(bucket, path):
+    """Fetch the robots.txt policies saved by earlier runs; a missing or unreadable cache just means fresh reads."""
+    try:
+        blob = bucket.get_blob(ROBOTS_CACHE_BLOB)
+        if blob is None:
+            return 0
+        blob.download_to_filename(path, if_generation_match=blob.generation)
+        return blob.generation
+    except Exception as error:  # the cache only saves requests
+        print("robots.txt cache unavailable:", type(error).__name__, file=sys.stderr)
+        return 0
+
+
+def _upload_robots_cache(bucket, path, generation):
+    try:
+        if Path(path).exists():
+            bucket.blob(ROBOTS_CACHE_BLOB).upload_from_filename(
+                path, content_type="application/json", if_generation_match=generation)
+    except PreconditionFailed:
+        print("robots.txt cache changed during collection; keeping the newer copy", file=sys.stderr)
+    except Exception as error:
+        print("robots.txt cache not saved:", type(error).__name__, file=sys.stderr)
 
 
 def _download_feed(bucket, jobs_path):

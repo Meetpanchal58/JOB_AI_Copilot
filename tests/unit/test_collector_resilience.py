@@ -965,3 +965,97 @@ def test_peoplestrong_reads_every_page_when_listing_is_not_date_ordered(monkeypa
     monkeypatch.setattr(collector, "get_json", get_json)
     jobs = list(collector.peoplestrong({"host": host, "_cutoff": "2026-11-20"}))
     assert len(urls) == 3 and len(jobs) == 6
+
+
+def _robots_error(code, headers=None):
+    return HTTPError("https://t.wd1.myworkdayjobs.com/robots.txt", code, "error", headers or {}, io.BytesIO(b""))
+
+
+@pytest.fixture
+def robots_cache(monkeypatch):
+    cache = {}
+    monkeypatch.setattr(collector, "ROBOTS_CACHE", cache)
+    return cache
+
+
+def test_robots_rate_limit_is_paced_retried_and_cached(monkeypatch, robots_cache):
+    from urllib.request import Request
+    calls, throttled = [], []
+    monkeypatch.setattr(collector, "throttle", throttled.append)
+
+    def read(origin, timeout=15, on_policy=None, **_):
+        calls.append(origin)
+        if len(calls) == 1:
+            raise _robots_error(429)
+        on_policy("User-agent: *\nDisallow: /private\n")
+        return collector.parse_robots("User-agent: *\nDisallow: /private\n")
+
+    monkeypatch.setattr(collector, "read_robots", read)
+    origin = "https://t.wd1.myworkdayjobs.com"
+    policy = collector.RobotsPolicy()
+    policy.https_request(Request(origin + "/wday/cxs/t/S/jobs"))
+    assert calls == [origin, origin]
+    # Each robots.txt attempt and the guarded request are paced in the host's rate group.
+    assert throttled == ["t.wd1.myworkdayjobs.com"] * 3
+    assert robots_cache[origin]["body"].startswith("User-agent")
+    # The next run reuses the fresh copy without asking the portal again.
+    monkeypatch.setattr(collector, "read_robots", lambda *a, **k: pytest.fail("fresh policy re-fetched"))
+    with pytest.raises(collector.RobotsPathExcluded):
+        collector.RobotsPolicy().https_request(Request(origin + "/private"))
+
+
+def test_stale_robots_policy_is_used_only_when_the_live_file_is_unreachable(monkeypatch, robots_cache):
+    import datetime as dt
+    from urllib.request import Request
+    monkeypatch.setattr(collector, "throttle", lambda host: None)
+    origin = "https://t.wd1.myworkdayjobs.com"
+    fetched = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()
+    robots_cache[origin] = {"body": "User-agent: *\nAllow: /\n", "fetched_at": fetched}
+
+    def rate_limited(*a, **k):
+        raise _robots_error(429)
+
+    monkeypatch.setattr(collector, "read_robots", rate_limited)
+    request = Request(origin + "/wday/cxs/t/S/jobs")
+    assert collector.RobotsPolicy().https_request(request) is request
+
+    def refused(*a, **k):
+        raise _robots_error(403)
+
+    monkeypatch.setattr(collector, "read_robots", refused)
+    with pytest.raises(collector.PortalRestricted, match="robots.txt unavailable"):
+        collector.RobotsPolicy().https_request(request)
+
+    robots_cache[origin]["fetched_at"] = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=8)).isoformat()
+    monkeypatch.setattr(collector, "read_robots", rate_limited)
+    with pytest.raises(collector.PortalRestricted, match="429"):
+        collector.RobotsPolicy().https_request(request)
+
+
+def test_robots_challenge_retries_share_the_rate_group_budget(monkeypatch, robots_cache):
+    from urllib.request import Request
+    monkeypatch.setattr(collector, "throttle", lambda host: None)
+    monkeypatch.setattr(collector, "CHALLENGE_BUDGET", 0.0)
+    monkeypatch.setattr(collector, "CHALLENGE_BACKOFF", (20.0, 60.0))
+    calls = []
+    monkeypatch.setattr(collector, "read_robots",
+                        lambda *a, **k: calls.append(1) or (_ for _ in ()).throw(_robots_error(429)))
+    with pytest.raises(collector.PortalRestricted, match="429"):
+        collector.RobotsPolicy().https_request(Request("https://t.wd1.myworkdayjobs.com/x"))
+    assert calls == [1]  # the spent budget means no wait and no retry
+
+
+def test_robots_cache_round_trip_drops_expired_and_foreign_entries(tmp_path, robots_cache):
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    path = tmp_path / "robots.json"
+    path.write_text(json.dumps({
+        "https://a.example": {"body": "User-agent: *", "fetched_at": now.isoformat()},
+        "https://old.example": {"body": "", "fetched_at": (now - dt.timedelta(days=30)).isoformat()},
+        "http://plain.example": {"body": "", "fetched_at": now.isoformat()},
+        "https://bad.example": {"body": 3, "fetched_at": now.isoformat()},
+    }))
+    collector.load_robots_cache(path)
+    assert list(robots_cache) == ["https://a.example"]
+    collector.save_robots_cache(path)
+    assert list(json.loads(path.read_text())) == ["https://a.example"]
