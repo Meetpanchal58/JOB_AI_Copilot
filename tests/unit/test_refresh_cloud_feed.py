@@ -163,7 +163,7 @@ def test_refresh_publishes_honest_coverage(monkeypatch):
         "P&G": {"type": "workday", "listed": 27, "in_cities": 17, "kept": 0, "error": "blocked: HTTP 429"},
         "Jio": {"type": "none", "listed": 0, "in_cities": 0, "kept": 0, "error": "no portal"},
     }
-    role = {"company": "NIQ", "title": "Data Analyst", "reqId": "1", "applyLink": "https://x/1", "postedDate": "2026-11-25",
+    role = {"company": "NIQ", "title": "Data Analyst", "location": "Mumbai", "reqId": "1", "applyLink": "https://x/1", "postedDate": "2026-11-25",
             "descriptionText": JD}
     fake_collector(monkeypatch, statuses, [role])
     bucket = Bucket()
@@ -231,8 +231,8 @@ def test_refresh_merges_into_a_feed_published_during_collection(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     bucket = Bucket()
     bucket.blob("jobs.json").upload_from_string('[{"id":"initial"}]')
-    newer = [{"id": "newer", "company": "Other", "reqId": "9", "title": "Analyst", "status": "open"}]
-    role = {"company": "Acme", "title": "Data Analyst", "reqId": "1", "applyLink": "https://x/1",
+    newer = [{"id": "newer", "company": "Other", "reqId": "9", "title": "Analyst", "location": "Mumbai", "status": "open"}]
+    role = {"company": "Acme", "title": "Data Analyst", "location": "Mumbai", "reqId": "1", "applyLink": "https://x/1",
             "postedDate": "2026-11-25", "descriptionText": JD}
     fake_collector(monkeypatch, {"Acme": {"type": "lever", "listed": 1, "kept": 1, "error": None}}, [role])
     run = refresh.subprocess.run
@@ -317,8 +317,8 @@ def test_review_stops_starting_calls_after_its_time_budget(configured, monkeypat
 def test_refresh_applies_only_explicit_closures_from_successful_sources(monkeypatch):
     bucket = Bucket()
     jobs = [
-        {"id": "acme_1", "company": "Acme", "reqId": "1", "applyLink": "https://example.com/1"},
-        {"id": "beta_2", "company": "Beta", "reqId": "2", "applyLink": "https://example.com/2"},
+        {"id": "acme_1", "company": "Acme", "reqId": "1", "applyLink": "https://example.com/1", "location": "Mumbai"},
+        {"id": "beta_2", "company": "Beta", "reqId": "2", "applyLink": "https://example.com/2", "location": "Thane"},
     ]
     bucket.blob("jobs.json").upload_from_string(json.dumps(jobs))
     statuses = {

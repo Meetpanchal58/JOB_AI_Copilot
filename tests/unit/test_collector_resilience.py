@@ -538,7 +538,7 @@ def test_workday_falls_back_when_country_facet_is_named_differently(monkeypatch)
     assert len(stubs) == 1
 
 
-def test_workday_location_facet_selects_meet_cities(monkeypatch):
+def test_workday_location_facet_selects_mumbai(monkeypatch):
     calls = []
     facets = {"facets": [{"facetParameter": "locationMainGroup", "values": [{"facetParameter": "locations", "values": [
         {"id": "m", "descriptor": "Mumbai, India"}, {"id": "c", "descriptor": "Chennai, India"},
@@ -553,7 +553,7 @@ def test_workday_location_facet_selects_meet_cities(monkeypatch):
     monkeypatch.setattr(collector, "PAUSE", 0)
     list(collector.workday({"host": "a.wd1.myworkdayjobs.com", "tenant": "a", "site": "S", "location_facet": "locations"}))
     assert calls[0]["limit"] == 1
-    assert sorted(calls[-1]["appliedFacets"]["locations"]) == ["g", "m"]
+    assert sorted(calls[-1]["appliedFacets"]["locations"]) == ["m"]
 
 
 def test_blocked_detail_keeps_role_from_listing(monkeypatch, tmp_path):

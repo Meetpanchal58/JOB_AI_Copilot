@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Live job collector for Meet's role feed (Mumbai MMR, Pune, Gurugram/Noida, Bengaluru).
+"""Live job collector for Meet's role feed (Mumbai metro).
 
 Reads openings straight from each company's own hiring system, as listed in
 ats_config.json next to this file, so titles, posting dates and apply links are
-the company's own. Standard library only.
+the company's own.
 
 Usage
   python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json] [--mode full|quick]
@@ -43,8 +43,10 @@ from statistics import median
 from xml.etree import ElementTree
 
 try:
+    from .locations import clean_location, location_ok
     from .portal_probe import NoRedirect, extract_postings, read_robots
 except ImportError:  # Direct script invocation
+    from locations import clean_location, location_ok
     from portal_probe import NoRedirect, extract_postings, read_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,18 +80,7 @@ PEOPLESTRONG_LIST_PATH = PEOPLESTRONG_API_PATH + "/jobs/v1"
 def is_peoplestrong_host(host):
     return bool(host and host.endswith(".peoplestrong.com"))
 
-# Cities Meet is open to (updated 24 Nov 2026). CITY_TERMS drive location searches on each system;
-# CITY_OF maps a posting's location text to one of the four city labels shown on the feed.
-CITY_TERMS = ["Mumbai", "Pune", "Bengaluru", "Bangalore", "Gurugram", "Gurgaon", "Noida", "Remote India"]
-CITY_OF = [
-    ("Mumbai", re.compile(r"mumbai|bombay|navi mumbai|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|"
-                          r"belapur|bkc|bandra kurla|lower parel|worli|malad|turbhe", re.I)),
-    ("Pune", re.compile(r"\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|viman nagar|hadapsar", re.I)),
-    ("Bengaluru", re.compile(r"bengaluru|bangalore|\bblr\b", re.I)),
-    ("Gurugram/Noida", re.compile(r"gurugram|gurgaon|noida|delhi ncr|new delhi|\bdelhi\b", re.I)),
-]
-LOCATION_OK = re.compile("|".join(r.pattern for _, r in CITY_OF), re.I)
-INDIA_REMOTE = re.compile(r"\b(?:remote|anywhere)\b.{0,35}\bindia\b|\bindia\b.{0,35}\bremote\b", re.I)
+CITY_TERMS = ["Mumbai"]
 TITLE_OK = re.compile(r"analy|data scien|decision scien|applied (ai|scien)|machine learning|\bml\b|"
                       r"\bai\b|gen ?ai|\bllm|insight|experiment|causal|forecast|pricing|revenue|growth|"
                       r"marketing science|measurement|attribution|\bcrm\b|personali[sz]|recommend|"
@@ -350,29 +341,6 @@ def title_ok(title):
     return bool(title) and not TITLE_BAD.search(check) and bool(TITLE_OK.search(title) or TECH_ENGINEERING.search(title))
 
 
-def location_ok(loc):
-    return bool(LOCATION_OK.search(loc or "") or INDIA_REMOTE.search(loc or ""))
-
-
-def clean_location(loc):
-    """Drop machine-readable fragments (JSON/dict dumps) some portals append to a location string."""
-    if not isinstance(loc, str) or "{" not in loc and "[" not in loc:
-        return loc
-    parts = []
-    for part in re.split(r"\s*\|\s*", loc):
-        part = part.strip()
-        if not part or part.startswith(("{", "[")) or re.search(r"['\"]\w+['\"]\s*:", part):
-            continue
-        if part not in parts:
-            parts.append(part)
-    return " | ".join(parts)
-
-
-def city_of(loc):
-    hits = [name for name, rx in CITY_OF if rx.search(loc or "")]
-    return " / ".join(hits) or ("India (remote)" if INDIA_REMOTE.search(loc or "") else "")
-
-
 def today():
     return dt.date.today().isoformat()
 
@@ -540,7 +508,7 @@ def oracle(c):
         yield from oracle_inventory(c, api, detail)
         return
 
-    # Find location facet ids for the four cities, then list each one newest first.
+    # Find location facet IDs for the Mumbai metro area, then list each one newest first.
     loc_ids = []
     for term in c.get("search_terms", CITY_TERMS):
         # Finder values are part of the query string: encode spaces and separators ("Remote India").
@@ -562,7 +530,10 @@ def oracle(c):
             reqs = item.get("requisitionList", [])
             for r in reqs:
                 rid = r.get("Id")
-                yield {"title": r.get("Title", ""), "location": r.get("PrimaryLocation", ""), "reqId": rid,
+                locations = [r.get("PrimaryLocation", ""), *(
+                    loc.get("Name") or loc.get("LocationName") for loc in r.get("secondaryLocations") or []
+                )]
+                yield {"title": r.get("Title", ""), "location": " | ".join(filter(None, locations)), "reqId": rid,
                        "applyLink": f"https://{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{rid}",
                        "postedDate": to_date(r.get("PostedDate")),
                        "detail": lambda rid=rid: detail(rid)}
@@ -838,9 +809,8 @@ def greenhouse(c):
 
 def amazon(c):
     seen = set()
-    places = [("Mumbai", "Maharashtra"), ("Pune", "Maharashtra"), ("Bengaluru", "Karnataka"),
-              ("Gurugram", "Haryana"), ("Noida", "Uttar Pradesh")]
-    for (city, state), term in [(p, t) for p in places for t in c.get("search_terms", SEARCH_TERMS)]:
+    city, state = "Mumbai", "Maharashtra"
+    for term in c.get("search_terms", SEARCH_TERMS):
         d = get_json("https://www.amazon.jobs/en/search.json?" + urllib.parse.urlencode(
             {"base_query": term, "loc_query": f"{city}, {state}, IND", "city": city, "country": "IND",
              "result_limit": 100, "sort": "recent"}))
@@ -1006,10 +976,12 @@ def sf_public_rows(c, origin, opener):
                 for tile in tiles:
                     link = re.search(r'\bdata-url="([^"]+)"', tile)
                     title = re.search(r'(?s)<a class="jobTitle-link[^"]*"[^>]*>(.*?)</a>', tile)
-                    loc = re.search(r'(?s)<div id="job-[0-9]+-desktop-section-location-value">(.*?)</div>', tile)
+                    loc = re.search(r'(?s)<div id="job-[0-9]+-desktop-section-(?:location|city)-value">(.*?)</div>', tile)
+                    date = re.search(r'(?s)<div id="job-[0-9]+-desktop-section-date-value">(.*?)</div>', tile)
                     if not (link and title and loc):
                         raise ValueError("SuccessFactors tile has missing fields")
-                    yield html.unescape(link[1]), strip_html(title[1]), strip_html(loc[1]), None
+                    yield (html.unescape(link[1]), strip_html(title[1]), strip_html(loc[1]),
+                           to_date(strip_html(date[1])) if date else None)
                 if end == total:
                     break
                 offset = end
@@ -1410,8 +1382,210 @@ def natwest(c):
     )
 
 
+def citi_mumbai(c):
+    yield from html_job_board(
+        c, cards=r'<li class="sr-job-item">(.*?)</li>',
+        link=r'class="sr-job-item__link" href="([^"]+)"[^>]*>', title=r'class="sr-job-item__link"[^>]*>(.*?)</a>',
+        location=r'class="[^"]*sr-job-location">(.*?)</span>', detail_path=r'/job/[^/]+/[^/]+/\d+/\d+',
+        next_page=r'<a class="next" href="([^"]+)"', detail=jsonld_detail,
+        listing_path=re.escape(urllib.parse.urlsplit(c["career_url"]).path) + r'(?:/\d+)?',
+        total_count=r'data-total-results="([0-9,]+)"',
+    )
+
+
+def novartis(c):
+    yield from html_job_board(
+        c, cards=r'<tr class="(?:even|odd)"[^>]*>(.*?)</tr>',
+        link=r'views-field-field-job-title"><a href="([^"]+)"',
+        title=r'views-field-field-job-title"><a [^>]*>(.*?)</a>',
+        location=r'views-field-field-job-work-location">(.*?)</td>',
+        detail_path=r'/careers/career-search/job/details/req-[^/]+',
+        next_page=r'<a href="([^"]+)"[^>]*rel="next"', detail=jsonld_detail,
+        total_count=r'Showing ([0-9,]+) results',
+        posted=r'views-field-field-job-posted-date">(.*?)</td>',
+    )
+
+
+def equifax(c):
+    yield from html_job_board(
+        c, cards=r'<div class="card card-job">(.*?</ul>)',
+        link=r'class="stretched-link js-view-job" href="([^"]+)"',
+        title=r'class="stretched-link js-view-job" [^>]*>(.*?)</a>',
+        location=r'#map-marker"[^>]*></use>\s*</svg>(.*?)</li>',
+        detail_path=r'/en/jobs/[A-Za-z0-9-]+/[^/]+/?',
+        next_page=r'<a [^>]*href="([^"]+)"[^>]*rel="next(?: nofollow)?"',
+        requisition=r'class="[^"]*\bjs-job" data-id="([^"]+)"',
+        detail=jsonld_detail,
+    )
+
+
+def wtw(c):
+    yield from html_job_board(
+        c, cards=r'<tr role="link"[^>]*data-job-url="[^"]+"[^>]*>(.*?)</tr>',
+        link=r'<a id="link_job_title_[^"]+"[^>]*href="([^"]+)"',
+        title=r'<a id="link_job_title_[^"]+"[^>]*>(.*?)</a>',
+        location=r'<td class="job-search-results-location">(.*?)</td>',
+        detail_path=r'/jobs/[^/]+',
+        next_page=r'<a rel="next"[^>]*href="([^"]+)"', detail=jsonld_detail,
+    )
+
+
+def hdfc_life(c):
+    """Read the public job search using the envelope supplied by the careers site's client."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    status, script = http(urllib.parse.urljoin(c["career_url"], "js/custom.js"), accept="*/*")
+    if status != 200:
+        raise RuntimeError(f"HDFC Life careers script HTTP {status}")
+
+    def envelope(token_name, iv_name):
+        match = re.search(rf'var {token_name}\s*=\s*"([^"]+)";\s*var {iv_name}\s*=\s*"([^"]+)"', script)
+        if match is None:
+            raise ValueError("HDFC Life careers envelope is missing from the public client")
+        return match.groups()
+
+    def decode64(value):
+        return base64.b64decode(value + "=" * (-len(value) % 4), validate=True)
+
+    def read(endpoint, params, token, iv):
+        cipher = AESGCM(token[:32].encode())
+        payload = base64.b64encode(cipher.encrypt(decode64(iv), json.dumps(params).encode(), None)).decode()
+        data = get_json(f"https://{c['api_host']}/career-portal/{endpoint}",
+                        {"token": token, "iv": iv, "payload": payload})["data"]
+        cipher = AESGCM(data["token"][:32].encode())
+        result = json.loads(cipher.decrypt(decode64(data["iv"]), decode64(data["payload"]), None))
+        return result["results"]
+
+    def detail(rid):
+        row = read("get-job-descriptions", {"reqId": rid}, *detail_envelope)
+        if str(row.get("REQID")) != rid:
+            raise ValueError("HDFC Life job detail did not match the listing")
+        sections = row["JOBDESCRIPTION"]["results"]
+        description = "\n".join(
+            strip_html(section["HEADER"]) + "\n" + strip_html(section["VALUE"])
+            for section in sections if section.get("HEADER") and section.get("VALUE")
+        )
+        return {"descriptionText": description}
+
+    request = re.search(r'var jobCardReqBody = `(\{\s*"jobRole": "All".*?\})`;', script, re.S)
+    if request is None:
+        raise ValueError("HDFC Life careers request template is missing")
+    groups = read("get-open-requisition", json.loads(request[1]), *envelope("jobCardToken", "jobCardIv"))
+    detail_envelope = envelope("jobDetails", "jobResultIv")
+    seen = set()
+    for group in groups["results"]:
+        for row in group["REQUISITION"]["results"]:
+            rid, title = str(row["REQID"]), strip_html(row["DESIGNATION"])
+            if not re.fullmatch(r"[0-9]+", rid) or rid in seen or not title:
+                raise ValueError("HDFC Life returned an invalid or duplicate requisition")
+            seen.add(rid)
+            location = " | ".join(dict.fromkeys(filter(None, (row.get("CITY"), row.get("LOC_NAME")))))
+            query = urllib.parse.urlencode({"jobRole": row.get("JOB_ROLE") or " ", "location": "", "reqId": rid})
+            yield {"title": title, "location": location, "reqId": rid, "postedDate": None,
+                   "applyLink": f"{c['career_url']}?{query}", "detail": lambda rid=rid: detail(rid)}
+
+
+def servicenow(c):
+    """Read the employer's public XML job feed, including descriptions and dates."""
+    host = c["host"]
+    status, body = http(f"https://{host}/jobs/xml/?rss=true", accept="application/xml")
+    if status != 200:
+        raise RuntimeError(f"ServiceNow feed HTTP {status}")
+    source = ElementTree.fromstring(body)
+    if source.tag != "source" or source.findtext("publisher") != "ServiceNow":
+        raise ValueError("Unexpected ServiceNow feed format")
+    seen = set()
+    for job in source.findall("job"):
+        rid = job.findtext("apijobid", "")
+        title = job.findtext("title", "")
+        posted = to_date(job.findtext("date"))
+        url = job.findtext("url", "")
+        parts = urllib.parse.urlsplit(url)
+        if (not rid.isascii() or not rid.isdigit() or rid in seen or not title or not posted
+                or (parts.scheme, parts.netloc) != ("https", host)
+                or not re.fullmatch(rf"/jobs/{rid}/[^/]+/?", parts.path)):
+            raise ValueError("ServiceNow feed returned an invalid or duplicate job")
+        seen.add(rid)
+        location = ", ".join(filter(None, (job.findtext("city"), job.findtext("state"), job.findtext("country"))))
+        description = strip_html(job.findtext("description"))
+        yield {"title": title, "location": location, "reqId": rid, "postedDate": posted, "applyLink": url,
+               "detailInline": True, "detail": lambda description=description: {"descriptionText": description}}
+
+
+def atlassian_detail(url):
+    status, page = http(url, accept="text/html")
+    if status in (404, 410):
+        return {"open": False, "closedReason": f"official detail HTTP {status}"}
+    if status != 200:
+        raise RuntimeError(f"Atlassian job detail HTTP {status}")
+    heading = page.find('"type":"jobPostingSubheading"')
+    if heading == -1:
+        raise ValueError("Atlassian detail has no job information")
+    decoder = json.JSONDecoder()
+
+    def text_nodes(node):
+        if node.get("nodeType") == "text":
+            return node.get("value", "")
+        children = [text_nodes(child) for child in node.get("content", [])]
+        return (" " if node.get("nodeType") == "paragraph" else "\n").join(filter(None, children))
+
+    sections = []
+    for match in re.finditer(r'"type":"bodyContent","parameters":', page[heading:]):
+        params, _ = decoder.raw_decode(page, heading + match.end())
+        body = params.get("body", {}).get("value")
+        if isinstance(body, dict):
+            sections.append(text_nodes(body))
+    description = "\n".join(filter(None, sections)).strip()
+    if not description:
+        raise ValueError("Atlassian detail has no job description")
+    return {"descriptionText": description}
+
+
+def atlassian(c):
+    """Read the employer's complete server-rendered careers table."""
+    yield from html_job_board(
+        c, cards=r'<tr\b[^>]*>(?:(?!</tr>).)*?<a\b([^>]*href="/company/careers/details/\d+"[^>]*>.*?)</tr>',
+        link=r'href="([^"]+)"', title=r'>(.*?)</a>',
+        location=r'</td>\s*<td[^>]*>(.*?)</td>',
+        detail_path=r'/company/careers/details/\d+',
+        total_count=r'([0-9,]+) jobs</', next_page=lambda *_: None,
+        detail=atlassian_detail,
+    )
+
+
+def npci(c):
+    """Read NPCI's public Zoho Recruit inventory embedded in its careers page."""
+    board = c["career_url"].rstrip("/")
+    status, page = http(board + "/", accept="text/html")
+    if status != 200:
+        raise RuntimeError(f"NPCI careers HTTP {status}")
+    inventory = re.search(r'<input\b[^>]*?value="([^"]*)"\s+id="jobs"\s*/?>', page)
+    if inventory is None:
+        raise ValueError("NPCI careers page has no jobs inventory")
+    jobs = json.loads(html.unescape(inventory[1]))
+    if not isinstance(jobs, list):
+        raise ValueError("NPCI jobs inventory is not a list")
+    seen = set()
+    for job in jobs:
+        if job.get("Publish") is not True:
+            continue
+        rid, title = job["id"], job["Posting_Title"]
+        if not re.fullmatch(r"[0-9]+", rid) or rid in seen or not title:
+            raise ValueError("NPCI careers returned an invalid or duplicate job")
+        seen.add(rid)
+        locations = [job.get("City"), *(job.get("Job_Location") or [])]
+        location = " | ".join(dict.fromkeys(loc for loc in locations if loc))
+        description = strip_html(job.get("Job_Description"))
+        slug = urllib.parse.quote(re.sub(r"[^\w-]+", "-", title).strip("-"))
+        yield {"title": title, "location": location, "reqId": rid,
+               "postedDate": to_date(job.get("Date_Opened")),
+               "applyLink": f"{board}/{rid}/{slug}?source=CareerSite",
+               "detailInline": True, "detail": lambda description=description: {"descriptionText": description}}
+
+
 def html_job_board(c, *, cards, link, title, location, detail_path, next_page, detail,
-                   remaining_count=None, requisition=None, detail_origin=None, listing_path=None):
+                   remaining_count=None, requisition=None, detail_origin=None, listing_path=None,
+                   total_count=None, posted=None):
     start = c["career_url"]
     origin = urllib.parse.urlsplit(start)
     detail_origin = detail_origin or (origin.scheme, origin.netloc)
@@ -1430,6 +1604,11 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
         job_cards = re.findall(cards, page, re.S)
         if not job_cards:
             raise ValueError("Listing contains no recognized job cards")
+        if len(seen_pages) == 1 and total_count:
+            count = re.search(total_count, page)
+            if not count:
+                raise ValueError("Listing has no advertised job count")
+            expected_total = int(count[1].replace(",", ""))
         if len(seen_pages) == 1 and remaining_count:
             count = re.search(remaining_count, page)
             if count:
@@ -1453,8 +1632,9 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
                 continue
             seen_jobs.add(job_id)
             new_jobs += 1
+            date = re.search(posted, card, re.S) if posted else None
             yield {"title": strip_html(job_title[1]), "location": strip_html(job_location[1]),
-                   "reqId": job_id, "postedDate": None, "applyLink": detail_url,
+                   "reqId": job_id, "postedDate": to_date(strip_html(date[1])) if date else None, "applyLink": detail_url,
                    "detail": lambda detail_url=detail_url: detail(detail_url)}
         if not new_jobs:
             raise ValueError("Listing pagination returned no new listings")
@@ -1490,12 +1670,13 @@ def jsonld_detail(url, *, bnp_application=False, strict=True):
     parts = []
     for loc in locations:
         address = loc.get("address", {}) if isinstance(loc, dict) else {}
-        if isinstance(address, dict):
-            country = address.get("addressCountry")
-            if isinstance(country, dict):
-                country = country.get("name")
-            fields = [address.get("addressLocality"), address.get("addressRegion"), country]
-            parts.append(", ".join(value for value in fields if isinstance(value, str) and value))
+        for item in address if isinstance(address, list) else [address]:
+            if isinstance(item, dict):
+                country = item.get("addressCountry")
+                if isinstance(country, dict):
+                    country = country.get("name")
+                fields = [item.get("addressLocality"), item.get("addressRegion"), country]
+                parts.append(", ".join(value for value in fields if isinstance(value, str) and value))
     requirements = jp.get("applicantLocationRequirements") or []
     if not isinstance(requirements, list):
         requirements = [requirements]
@@ -1517,7 +1698,7 @@ def jsonld_detail(url, *, bnp_application=False, strict=True):
         if application_url is None:
             raise ValueError("BNP Paribas detail has no official application link")
     identifier = jp.get("identifier")
-    requisition = identifier.get("value") if isinstance(identifier, dict) else None
+    requisition = identifier.get("value") if isinstance(identifier, dict) else identifier
     return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")),
             "descriptionText": strip_html(jp.get("description", "")), "officialReqId": requisition,
             **({"officialApplicationUrl": application_url} if application_url else {}),
@@ -1831,11 +2012,11 @@ def skima(c):
         pause(PAUSE)
 
 
-def zwayam_search(c, offset, branches):
+def zwayam_search(c, offset, branches, *, facet="Branch"):
     filters = {"paginationStartNo": offset, "selectedCall": "sort", "anyOfTheseWords": "",
                "sortCriteria": {"name": "modifiedDate", "isAscending": False}}
     if branches:
-        filters["facetSelectionString"] = {"Branch": branches}
+        filters["facetSelectionString"] = {facet: branches}
     fields = {"filterCri": json.dumps(filters), "domain": c["host"],
               "companyId": base64.b64encode(c["company_id"].encode()).decode()}
     boundary = uuid.uuid4().hex
@@ -1907,10 +2088,47 @@ def zwayam(c):
     log(f"Zwayam branch pagination complete: {len(scoped)} branches, {offset}/{expected} jobs")
 
 
+def crisil(c):
+    """Read CRISIL's Zwayam inventory, whose location facet allows overlapping cities."""
+    inventory = zwayam_search(c, 0, [])
+    branches = [bucket["key"] for bucket in inventory["facets"]["Location"]
+                if bucket["doc_count"] and location_ok(bucket["key"])]
+    if not branches:
+        return
+    seen = set()
+    expected = None
+    while expected is None or len(seen) < expected:
+        offset = len(seen)
+        page = zwayam_search(c, offset, branches, facet="Location")
+        total, rows = page["totalCount"], page["data"]
+        if (not isinstance(total, int) or total < 0 or (expected is not None and total != expected)
+                or offset + len(rows) > total or (not rows and offset < total)):
+            raise ValueError("CRISIL inventory count does not match pagination")
+        expected = total
+        for hit in rows:
+            row = hit["_source"]
+            job_id, slug = row["id"], row["jobUrl"]
+            if (not isinstance(job_id, int) or job_id in seen
+                    or not re.fullmatch(r"[a-z0-9_-]+", slug, re.I)):
+                raise ValueError("CRISIL inventory has an invalid or repeated posting")
+            seen.add(job_id)
+            if row.get("status") != 1 or row.get("displayStatus") != "Open":
+                continue
+            description = strip_html(row.get("longDescription") or row.get("shortDescription"))
+            yield {"title": row["jobTitle"], "location": row["location"], "reqId": str(job_id),
+                   "postedDate": None, "applyLink": f"{c['career_url']}/jobview/{slug}?id={job_id}",
+                   "detailInline": True, "detail": lambda description=description: {"descriptionText": description}}
+        if bool(page["hasMoreData"]) != (len(seen) < expected):
+            raise ValueError("CRISIL inventory continuation does not match pagination")
+        if len(seen) < expected:
+            pause(PAUSE)
+
+
 ADAPTERS = {"uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
+            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
 
 # These adapters use a shared URL regardless of the company slug.
@@ -2063,7 +2281,7 @@ def collect_company(c, cutoff, status, roles):
             continue
         status["kept"] += 1
         roles.append({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
-                      "location": location, "city": city_of(location), "postedDate": posted, "closingDate": closing,
+                      "location": location, "city": "Mumbai", "postedDate": posted, "closingDate": closing,
                       "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
                       **({"officialReqId": str(det["officialReqId"])} if det.get("officialReqId") else {}),
                       **({"officialApplicationUrl": det["officialApplicationUrl"]} if det.get("officialApplicationUrl") else {}),
@@ -2071,7 +2289,7 @@ def collect_company(c, cutoff, status, roles):
                       **({"postingDateUnknown": True} if not posted else {}),
                       **({"detailCheckedAt": det["detailCheckedAt"]} if det.get("detailCheckedAt") and det.get("descriptionText") else {}),
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
-        if not details_are_paced and not cached:
+        if not details_are_paced and not cached and not stub.get("detailInline"):
             pause(PAUSE / 2)
 
 
@@ -2128,6 +2346,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         if only and name.lower() != only.lower():
             continue
         status[name] = {"type": kind, "listed": 0, "in_cities": 0, "kept": 0, "error": None}
+        career_url = c.get("supplied_career_url") or c.get("career_url")
+        if career_url:
+            status[name]["career_url"] = career_url
         if c.get("enabled", True) is False and not only:
             status[name]["disabled"] = True
             status[name]["error"] = c.get("reason") or "configured but not enabled"

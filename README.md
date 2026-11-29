@@ -1,7 +1,6 @@
 # Meet Role Feed 2.0
 
-A personal job feed for analytics, data science and applied AI roles in Mumbai MMR, Pune,
-Gurugram/Noida and Bengaluru, now with a local **job application assistant**:
+A personal job feed for analytics, data science and applied AI roles in the Mumbai metro area, now with a local **job application assistant**:
 
 **Job discovery → job analysis → Technical Skills tailoring → Auto Apply → your review → approved submission →
 application tracking.**

@@ -21,9 +21,10 @@ COPY backend/llm backend/llm
 COPY backend/schemas backend/schemas
 COPY backend/security/__init__.py backend/security/secrets.py backend/security/url_policy.py backend/security/
 COPY backend/services/__init__.py backend/services/applicant_profile.py backend/services/jobs.py backend/services/resume_generator.py backend/services/resume_service.py backend/services/skills_lexicon.py backend/services/resume_match.py backend/services/personalized_match.py backend/services/
+COPY collector/locations.py collector/
 COPY web/index.html web/hosted.html web/
 COPY web/fonts web/fonts
-RUN chmod -R a+rX backend web && chmod a+r LICENSE
+RUN chmod -R a+rX backend collector web && chmod a+r LICENSE
 
 USER 10001:10001
 CMD ["sh", "-c", "exec python -m uvicorn backend.dashboard:app --host 0.0.0.0 --port \"${PORT:-8080}\""]

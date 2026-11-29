@@ -117,7 +117,7 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
 <div class="wrap">
   <header>
     <h1>Fresh analytics roles</h1>
-    <p class="sub">Analytics openings from company career sites in Mumbai, Pune, Gurugram/Noida and Bengaluru. <span class="local-only">Select a job to tailor your resume or start Auto Apply.</span></p>
+    <p class="sub">Analytics openings from company career sites in the Mumbai metro area. <span class="local-only">Select a job to tailor your resume or start Auto Apply.</span></p>
     <p class="sub hosted-only">For Auto Apply (and resume tailoring if it is not switched on here), run the local assistant with a copy of this feed. Use “Open in local app” on a job to select it there.</p>
     <div class="runline" id="runline"><span>Loading the latest run…</span></div>
   </header>
@@ -128,7 +128,6 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
         <div class="filters" role="group" aria-label="Job filters">
           <label>Posted<select id="filter-date"><option value="1">Last 1 day</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="">All dates</option></select></label>
           <label>Status<select id="filter-status"><option value="open">Open</option><option value="closed">Closed</option><option value="">All statuses</option></select></label>
-          <label>City<select id="filter-city"><option value="">All cities</option></select></label>
           <label>Designation<select id="filter-title"><option value="">All designations</option></select></label>
           <label>Company<select id="filter-company"><option value="">All companies</option><option value="targets">Target companies</option></select></label>
           <label class="local-only">Shortlist priority<select id="filter-fit"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="unrated">Unrated</option></select></label>
@@ -249,7 +248,12 @@ const AREAS = [
 ];
 const AREA = Object.fromEntries(AREAS.map(a=>[a[0],a]));
 let picked = new Set(), jobs = [], meta = null;
-const CITIES = [["Mumbai",/mumbai|bombay|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|belapur|bkc|bandra|parel|worli|malad|turbhe/i],["Pune",/\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|viman nagar|hadapsar/i],["Gurugram/Noida",/gurugram|gurgaon|noida|delhi/i],["Bengaluru",/bengaluru|bangalore|\bblr\b/i]];
+const MUMBAI = /\b(?:mumbai|bombay|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|belapur|bkc|bandra(?: kurla)?|(?:lower )?parel|worli|malad|turbhe)\b/i;
+function isMumbaiJob(job){
+  if(typeof job?.location !== "string") return false;
+  const location = job.location.split("|").filter(part=>!/^\s*[\[{]/.test(part) && !/['"]\w+['"]\s*:/.test(part)).join("|");
+  return MUMBAI.test(location);
+}
 const AREA_PATTERNS = {
   exp: /\b(?:a\s*\/\s*b test\w*|ab test\w*|experiment(?:s|ation|al design)?|causal inference|causal impact)\b/i,
   mkt: /\b(?:attribution|mmm|(?:marketing|media) mix modell?ing|media measurement|incrementality)\b/i,
@@ -295,7 +299,6 @@ function updateListingFilters(){
   }
 }
 function buildFilters(){
-  for(const [name] of CITIES) addFilterOption($("filter-city"),name,name);
   for(const [key,title] of AREAS){
     const label=el("label",null,title), input=el("input");
     input.type="checkbox";
@@ -327,13 +330,11 @@ const FIT_LABELS = {high:"High",medium:"Medium",low:"Low",unrated:"Unrated"};
 function render(){
   const days=Number($("filter-date").value), status=$("filter-status").value;
   const title=$("filter-title").value, company=$("filter-company").value, priority=$("filter-fit").value;
-  const cityPattern=CITIES.find(([name])=>name===$("filter-city").value)?.[1];
   const list=jobs.filter(j=>{
     const day=ageDays(j), closed=j.status==="closed";
     return (!status||closed===(status==="closed")) && (!days||(day!==null&&day<days)) &&
       (!title||str(j.title).trim()===title) && (!company||(company==="targets"?j.target===true:"company:"+str(j.company).trim()===company)) &&
-      (!priority||(fitFor(j)?.level||"unrated")===priority) && (!picked.size||j.areas.some(area=>picked.has(area))) &&
-      (!cityPattern||cityPattern.test(str(j.city)+" "+str(j.location)));
+      (!priority||(fitFor(j)?.level||"unrated")===priority) && (!picked.size||j.areas.some(area=>picked.has(area)));
   });
   list.sort((a,b)=>(freshDate(b)||0)-(freshDate(a)||0));
   $("role-count").textContent=`${list.length} ${list.length===1?"listing":"listings"}`;
@@ -841,7 +842,8 @@ if(!hostedFeed){
         if(hostedFeed) throw new Error("Hosted feed unavailable");
         r=await fetch("data/jobs.json",{cache:"no-store"}); if(!r.ok) throw 0;
       }
-      const list=await r.json(); jobs=(Array.isArray(list)?list:[]).map((j,i)=>withAreas({...j,id:str(j.id)||("job"+i)}));
+      const list=await r.json();
+      jobs=(Array.isArray(list)?list:[]).filter(isMumbaiJob).map((j,i)=>withAreas({...j,id:str(j.id)||("job"+i)}));
       updateListingFilters();
       try{ const m=await fetch(base==="data/"?"data/meta.json":"api/feed/meta",{cache:"no-store"}); meta=m.ok?await m.json():null; if(meta&&!Object.keys(meta).length) meta=null; }catch(e){}
       if(hostedFeed){ try{ const f=await fetch("api/features",{cache:"no-store"}); hostedTailoring=f.ok && (await f.json()).tailoring===true; }catch(e){} }

@@ -10,8 +10,8 @@ def test_jsonl_preserves_unicode_separators_inside_descriptions(tmp_path, separa
     listings = tmp_path / "listings.jsonl"
     description = f"First paragraph{separator}Second paragraph"
     jobs = [
-        {"company": "Example", "reqId": "1", "descriptionText": description},
-        {"company": "Example", "reqId": "2", "descriptionText": "Another listing"},
+        {"company": "Example", "location": "Mumbai", "reqId": "1", "descriptionText": description},
+        {"company": "Example", "location": "Mumbai", "reqId": "2", "descriptionText": "Another listing"},
     ]
     listings.write_text("\n".join(json.dumps(job, ensure_ascii=False) for job in jobs) + "\n", encoding="utf-8")
 
@@ -24,7 +24,7 @@ def test_jsonl_preserves_unicode_separators_inside_descriptions(tmp_path, separa
 
 def test_verified_posting_date_clears_unknown_flag_and_survives_failed_detail(tmp_path):
     listings = tmp_path / 'listings.jsonl'
-    job = {'company': 'Acme', 'reqId': '1', 'postedDate': None, 'postingDateUnknown': True}
+    job = {'company': 'Acme', 'location': 'Mumbai', 'reqId': '1', 'postedDate': None, 'postingDateUnknown': True}
     listings.write_text(json.dumps(job))
     main(listings, out=tmp_path)
     listings.write_text(json.dumps({**job, 'postedDate': '2026-11-28', 'postingDateUnknown': False}))
@@ -34,3 +34,23 @@ def test_verified_posting_date_clears_unknown_flag_and_survives_failed_detail(tm
     [saved] = json.loads((tmp_path / 'jobs.json').read_text())
     assert saved['postedDate'] == '2026-11-28'
     assert 'postingDateUnknown' not in saved
+
+
+def test_merge_removes_old_out_of_scope_jobs(tmp_path):
+    listings = tmp_path / "listings.jsonl"
+    feed = tmp_path / "jobs.json"
+    feed.write_text(json.dumps([
+        {"id": "acme_1", "location": "Navi Mumbai", "firstSeen": "2026-11-10"},
+        {"id": "acme_2", "location": "Pune", "city": "Mumbai"},
+        {"id": "acme_3", "location": "Mumbai"},
+    ]))
+    listings.write_text(json.dumps([
+        {"company": "Acme", "reqId": "3", "location": "Bengaluru"},
+        {"company": "Acme", "reqId": "4", "location": "Remote India"},
+    ]))
+
+    main(listings, out=tmp_path)
+
+    assert json.loads(feed.read_text()) == [
+        {"id": "acme_1", "location": "Navi Mumbai", "city": "Mumbai", "firstSeen": "2026-11-10"}
+    ]
