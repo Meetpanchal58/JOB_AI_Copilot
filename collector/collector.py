@@ -65,7 +65,9 @@ RATE_GROUPS = [(re.compile(r"(^|\.)myworkdayjobs\.com$"), "workday", 3.0),
 DEFAULT_INTERVAL = 0.0
 # Total seconds a run may spend waiting out challenges per rate group. Once spent, further challenges in
 # that group are reported as blocked immediately instead of stalling the whole run.
-CHALLENGE_BUDGET = float(os.getenv("COLLECT_CHALLENGE_BUDGET_SECONDS", "600"))
+# 300 s still lets about four tenants wait out a challenge each run; the old 600 s default made the Workday lane
+# alone take over ten minutes while it mostly bought the same handful of tenants.
+CHALLENGE_BUDGET = float(os.getenv("COLLECT_CHALLENGE_BUDGET_SECONDS", "300"))
 _rate_lock = threading.Lock()
 _rate_next = {}
 _challenge_spent = {}
@@ -112,6 +114,21 @@ class CollectionDeadline(Exception):
 
 
 _company_deadline = ContextVar("company_deadline", default=None)
+
+# Official detail records already in the published feed, keyed like build_feed_json ("company|reqId", lower case).
+# A role still on its official listing reuses its stored description instead of downloading the detail page
+# again; the refresh job only passes records checked within the last day, so each detail is re-read daily.
+KNOWN_DETAILS = {}
+KNOWN_DETAIL_FIELDS = ("postedDate", "closingDate", "location", "descriptionText", "officialReqId",
+                       "officialApplicationUrl")
+
+
+def known_detail(company, req_id):
+    record = KNOWN_DETAILS.get(f"{company}|{req_id}".lower())
+    if not record or not record.get("descriptionText"):
+        return None
+    return {"open": True, **{k: record[k] for k in KNOWN_DETAIL_FIELDS if record.get(k)},
+            "detailCheckedAt": record.get("detailCheckedAt")}
 
 
 def remaining():
@@ -1711,8 +1728,10 @@ def peoplestrong(c):
     host = c["host"]
     base = f"https://{host}{PEOPLESTRONG_API_PATH}"
     organization_unit = c.get("organization_unit")
+    cutoff = c.get("_cutoff")
     offset, total = 0, None
     seen = set()
+    newest_first, last_posted = True, None
     for page in range(1, 501):
         # The public list caps its response at 99 rows, including when asked for 100.
         payload = get_json(f"{base}/jobs/v1?offset={offset}&limit=100", {})
@@ -1741,6 +1760,9 @@ def peoplestrong(c):
             posted = to_date(row.get("jobPostedDate"))
             if not posted:
                 raise ValueError(f"PeopleStrong listing has no posting date for {code}")
+            if last_posted is not None and posted > last_posted:
+                newest_first = False  # the order is not by posting date, so every page must be read
+            last_posted = posted
             location = row.get("locationHierarchyComplete") or row.get("locationHierarchy") or ""
             yield {"title": row["jobTitle"], "location": location.replace(">", ", "), "reqId": code,
                    "postedDate": posted, "applyLink": url, "closingDate": to_date(row.get("jobClosureDate")),
@@ -1748,6 +1770,12 @@ def peoplestrong(c):
         offset += len(rows)
         if offset == total:
             log(f"PeopleStrong listing pagination complete: {page} pages, {total} jobs")
+            return
+        # Large boards (Bajaj Finance has ~12,500 rows) list newest first. Once every row read so far has been in
+        # posting-date order and the last one is older than the collection window, later pages can only be older.
+        if cutoff and newest_first and last_posted is not None and last_posted < cutoff:
+            log(f"PeopleStrong listing reached postings older than {cutoff} after {page} pages "
+                f"({offset} of {total} jobs); the rest are older")
             return
         if not is_peoplestrong_host(host):
             pause(PAUSE)
@@ -1993,10 +2021,16 @@ def collect_company(c, cutoff, status, roles):
             continue
         if not listing_date_authoritative and stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
+        cached = known_detail(c["name"], stub["reqId"])
         try:
-            if detail_blocked:
+            if cached:
+                det = cached
+                status["detail_cached"] = status.get("detail_cached", 0) + 1
+            elif detail_blocked:
                 raise detail_blocked
-            det = stub["detail"]()
+            else:
+                det = stub["detail"]()
+                det.setdefault("detailCheckedAt", dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
         except Blocked as e:
             detail_blocked = e
             status["detail_blocked"] = status.get("detail_blocked", 0) + 1
@@ -2035,8 +2069,9 @@ def collect_company(c, cutoff, status, roles):
                       **({"officialApplicationUrl": det["officialApplicationUrl"]} if det.get("officialApplicationUrl") else {}),
                       "descriptionText": det.get("descriptionText", ""), "source": c["type"],
                       **({"postingDateUnknown": True} if not posted else {}),
+                      **({"detailCheckedAt": det["detailCheckedAt"]} if det.get("detailCheckedAt") and det.get("descriptionText") else {}),
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
-        if not details_are_paced:
+        if not details_are_paced and not cached:
             pause(PAUSE / 2)
 
 
@@ -2074,7 +2109,9 @@ def order_collection_lanes(lanes, previous):
     return sorted(lanes, key=priority)
 
 
-def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None, mode="full"):
+def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None, mode="full", known=None):
+    KNOWN_DETAILS.clear()
+    KNOWN_DETAILS.update(known or {})
     if workers < 1:
         raise ValueError("workers must be at least 1")
     if mode not in ("full", "quick"):
@@ -2257,8 +2294,16 @@ def main(argv):
                 previous = json.load(f)
         except (OSError, ValueError):
             previous = None
+    known = None
+    if "--known" in argv:
+        # Detail records from the published feed; an unreadable file only means every detail is fetched.
+        try:
+            with open(argv[argv.index("--known") + 1], encoding="utf-8") as f:
+                known = json.load(f)
+        except (OSError, ValueError):
+            known = None
     mode = argv[argv.index("--mode") + 1] if "--mode" in argv else os.getenv("FEED_MODE", "full")
-    collect(days, only, status_path, workers, previous=previous, mode=mode)
+    collect(days, only, status_path, workers, previous=previous, mode=mode, known=known)
     if "--discovery-cache" in argv and status_path and not only:
         from contextlib import redirect_stdout
         from collector.portal_discovery import main as discover_portals

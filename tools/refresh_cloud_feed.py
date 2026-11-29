@@ -14,12 +14,18 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from google.api_core.exceptions import PreconditionFailed
 from google.cloud import storage
 
 from tools.build_feed_json import main as build_feed
 from collector.collector import coverage, source_state
 
 ROOT = Path(__file__).resolve().parents[1]
+# A stored description is reused while its role stays listed, but read again from the official page this often.
+DETAIL_REUSE_HOURS = float(os.getenv("FEED_DETAIL_REUSE_HOURS", "24"))
+# Paid JD reviews stop starting after this many seconds, so a run with many new roles still finishes inside the
+# Cloud Run task timeout; the rest are reviewed by the next run (reviews are cached).
+REVIEW_SECONDS = float(os.getenv("JD_REVIEW_SECONDS", "300"))
 
 
 ROLES = {"DA", "BA", "PA", "Data Scientist", "ML Engineer", "AI Engineer", "Data Engineer", "Other"}
@@ -47,7 +53,7 @@ def verbatim_excerpt(quote, jd):
     return match.group(0) if match else None
 
 
-def automatic_review(bucket, jobs):
+def automatic_review(bucket, jobs, seconds=None):
     """Persist JD-only reviews and reserve monthly calls before sending requests."""
     key, model = os.getenv("OPENAI_API_KEY"), os.getenv("JD_LLM_MODEL")
     if not key or not model:
@@ -75,6 +81,7 @@ def automatic_review(bucket, jobs):
         gen = obj.generation
     calls = reviewed = cached = invalid = budget_skipped = 0
     stopped = None
+    review_until = time.monotonic() + (REVIEW_SECONDS if seconds is None else seconds)
     for job in jobs:
         jd = str(job.get("descriptionText") or "").strip()
         title = str(job.get("title") or "")
@@ -87,6 +94,10 @@ def automatic_review(bucket, jobs):
             cached += 1
             continue
         if stopped:
+            continue
+        if time.monotonic() > review_until:
+            stopped = "time budget reached; the rest are reviewed next run"
+            print("JD review stopped:", stopped, file=sys.stderr)
             continue
         if Decimal(spend[month]) + reserve > budget:
             budget_skipped += 1
@@ -189,6 +200,35 @@ def _carry_forward(sources, published):
         sources.setdefault(name, record)
 
 
+def known_details(jobs_path, now=None, hours=None):
+    """Detail records from the published feed that the collector may reuse instead of re-reading the page.
+
+    Only open roles whose official detail was read within ``hours`` qualify; older records, closed roles and
+    roles still waiting for their detail are fetched again."""
+    hours = DETAIL_REUSE_HOURS if hours is None else hours
+    now = now or dt.datetime.now(dt.timezone.utc)
+    try:
+        jobs = json.loads(Path(jobs_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    known = {}
+    for job in jobs if isinstance(jobs, list) else ():
+        if not isinstance(job, dict) or job.get("status") == "closed" or job.get("detailPending"):
+            continue
+        if not job.get("descriptionText") or not job.get("reqId"):
+            continue
+        try:
+            checked = dt.datetime.fromisoformat(job["detailCheckedAt"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if checked.tzinfo is None or (now - checked).total_seconds() > hours * 3600:
+            continue
+        known[f"{job.get('company', '')}|{job['reqId']}".lower()] = {
+            k: job[k] for k in ("postedDate", "closingDate", "location", "descriptionText", "officialReqId",
+                                "officialApplicationUrl", "detailCheckedAt") if job.get(k)}
+    return known
+
+
 def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "full") -> None:
     if mode not in ("full", "quick"):
         raise ValueError("FEED_MODE must be 'full' or 'quick'")
@@ -198,10 +238,13 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
         listings = work / "listings.jsonl"
         command = [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
                    "--status", str(status_path), "--workers", str(workers), "--mode", mode]
-        current_jobs = bucket.get_blob("jobs.json")
-        current_meta = bucket.get_blob("meta.json")
-        jobs_generation = current_jobs.generation if current_jobs is not None else 0
-        meta_generation = current_meta.generation if current_meta is not None else 0
+        jobs_path = work / "jobs.json"
+        jobs_generation, meta_generation = _download_feed(bucket, jobs_path)
+        known = known_details(jobs_path)
+        if known:
+            known_path = work / "known_details.json"
+            known_path.write_text(json.dumps(known), encoding="utf-8")
+            command += ["--known", str(known_path)]
         published = _published_sources(bucket)
         previous = _previous_sources(bucket, published)
         if previous:
@@ -222,47 +265,76 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             raise RuntimeError("Every career source failed. The existing feed was kept.")
         _track_streaks(sources, published)
 
-        jobs_path = work / "jobs.json"
-        if current_jobs is not None:
-            current_jobs.download_to_filename(jobs_path, if_generation_match=jobs_generation)
-
         closures = []
         for name, source in sources.items():
             signals = source.pop("closures", [])
             if source["state"] == "ok":
                 closures.extend({**signal, "company": name} for signal in signals)
-        build_feed(listings, out=work, closures=closures)
-        meta_path = work / "meta.json"
-        meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        # Only sources that returned listings without errors count as successful; empty, partial and
-        # blocked sources are reported separately rather than hidden in either total.
-        if mode == "quick":
-            _carry_forward(sources, published)
-        meta["coverage"] = coverage(sources)
-        meta["sources"] = sources
-        meta["refresh_mode"] = mode
-        jobs = json.loads(jobs_path.read_text(encoding="utf-8"))
-        review_started = time.monotonic()
-        try:
-            meta["semantic_review"] = automatic_review(bucket, jobs)
-            jobs_path.write_text(json.dumps(jobs, ensure_ascii=False), encoding="utf-8")
-        except Exception as error:
-            meta["semantic_review"] = {"enabled": False, "note": type(error).__name__}
-            print("Semantic review unavailable:", type(error).__name__, file=sys.stderr)
-        meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
-        publish_started = time.monotonic()
-        for name, generation in (("jobs.json", jobs_generation), ("meta.json", meta_generation)):
-            # Stop if another publisher changed an object since this run read it.
-            bucket.blob(name).upload_from_filename(
-                work / name,
-                content_type="application/json",
-                if_generation_match=generation,
-            )
-        print(f"Published feed to gs://{bucket.name}/ "
-              f"(collect {collect_finished - collect_started:.1f}s, "
-              f"prepare {review_started - collect_finished:.1f}s, "
-              f"review {publish_started - review_started:.1f}s, "
-              f"publish {time.monotonic() - publish_started:.1f}s)")
+        for attempt in (1, 2):
+            if attempt == 2:
+                # Another refresh (a scheduled run overlapping a Refresh-button run) published while this one was
+                # collecting. Merge this run's listings into that newer feed instead of failing the execution.
+                print("Feed changed during collection; merging into the newer feed", file=sys.stderr)
+                jobs_generation, meta_generation = _download_feed(bucket, jobs_path)
+                published = _published_sources(bucket) or published
+            try:
+                _merge_and_publish(bucket, work, listings, closures, sources, published, mode,
+                                   jobs_generation, meta_generation, collect_started, collect_finished)
+                return
+            except PreconditionFailed:
+                if attempt == 2:
+                    raise
+
+
+def _download_feed(bucket, jobs_path):
+    """Download the published jobs.json (if any) and return the generations this run will publish over."""
+    current_jobs = bucket.get_blob("jobs.json")
+    current_meta = bucket.get_blob("meta.json")
+    jobs_generation = current_jobs.generation if current_jobs is not None else 0
+    meta_generation = current_meta.generation if current_meta is not None else 0
+    if current_jobs is not None:
+        current_jobs.download_to_filename(jobs_path, if_generation_match=jobs_generation)
+    elif jobs_path.exists():
+        jobs_path.unlink()
+    return jobs_generation, meta_generation
+
+
+def _merge_and_publish(bucket, work, listings, closures, sources, published, mode,
+                       jobs_generation, meta_generation, collect_started, collect_finished):
+    jobs_path = work / "jobs.json"
+    sources = json.loads(json.dumps(sources))
+    build_feed(listings, out=work, closures=closures)
+    meta_path = work / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    # Only sources that returned listings without errors count as successful; empty, partial and
+    # blocked sources are reported separately rather than hidden in either total.
+    if mode == "quick":
+        _carry_forward(sources, published)
+    meta["coverage"] = coverage(sources)
+    meta["sources"] = sources
+    meta["refresh_mode"] = mode
+    jobs = json.loads(jobs_path.read_text(encoding="utf-8"))
+    review_started = time.monotonic()
+    try:
+        meta["semantic_review"] = automatic_review(bucket, jobs)
+        jobs_path.write_text(json.dumps(jobs, ensure_ascii=False), encoding="utf-8")
+    except Exception as error:
+        meta["semantic_review"] = {"enabled": False, "note": type(error).__name__}
+        print("Semantic review unavailable:", type(error).__name__, file=sys.stderr)
+    meta_path.write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    publish_started = time.monotonic()
+    for name, generation in (("jobs.json", jobs_generation), ("meta.json", meta_generation)):
+        # Stop if another publisher changed an object since this run read it.
+        bucket.blob(name).upload_from_filename(
+            work / name,
+            content_type="application/json",
+            if_generation_match=generation,
+        )
+    print(f"Published feed to gs://{bucket.name}/ "
+          f"(collect {collect_finished - collect_started:.1f}s, "
+          f"prepare {review_started - collect_finished:.1f}s, "
+          f"review {publish_started - review_started:.1f}s, "
+          f"publish {time.monotonic() - publish_started:.1f}s)")
 
 
 if __name__ == "__main__":

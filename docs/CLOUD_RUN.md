@@ -78,7 +78,7 @@ a later run fills the description in. Each run starts with the sources that were
 previous run (from `meta.json` → `sources`), so the same companies are not always the ones left out.
 Transient errors (5xx, timeouts) are retried with backoff. A rate limit or Cloudflare challenge is waited out at
 most twice (20 s, then 60 s, honouring `Retry-After`), within a shared budget per rate group
-(`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 600); after that the source is reported as blocked and the rest of
+(`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 300); after that the source is reported as blocked and the rest of
 that exact host is skipped. Challenges are never solved or evaded. The collector stops starting new companies
 after `COLLECT_DEADLINE_SECONDS` (default 2100) so the run finishes within the 2700-second task timeout; any
 company not started is reported as skipped. With multiple workers, the collector uses the previous run's
@@ -89,7 +89,20 @@ and publication. Compare these timings and coverage in staging before increasing
 
 PeopleStrong counts time spent in network requests toward its pacing intervals. For each tenant the
 collector spaces request starts by at least 0.5 seconds and listing-page starts by at least one second.
-It honors any longer robots crawl delay. All listing pages and eligible details are still requested.
+It honors any longer robots crawl delay. When a tenant's listing is in newest-first posting-date order (checked on
+every row read), paging stops once it passes the collection window; Bajaj Finance has about 12,500 rows (127 pages),
+so this skips most of its pages. A listing that is not in date order is still read in full.
+
+**Stored descriptions.** Before collecting, the refresh job hands the collector the descriptions already in
+`jobs.json` that were read from the official detail page within the last day (`FEED_DETAIL_REUSE_HOURS`, default
+24; each role records `detailCheckedAt`). A role that is still on its official listing reuses that description
+instead of downloading its detail page again, so large boards (Nomura, HSBC, Bajaj Finance) mostly fetch details
+only for new roles. `sources` → `detail_cached` counts reused details. Each detail is still re-read once a day.
+
+**Overlapping runs.** If another execution publishes the feed while a run is collecting (for example a scheduled run
+overlapping one started from the Refresh button), the later run merges its listings into the newer feed and
+publishes once more instead of failing. Paid JD reviews stop starting after `JD_REVIEW_SECONDS` (default 300) so a
+run with many new roles still finishes inside the task timeout; the rest are reviewed on the next run.
 
 Each source in `meta.json` → `sources` has a `state`, and `meta.json` → `coverage` counts them:
 `ok` (listings returned, no errors; the only state counted as `successful`), `empty` (answered with zero listings;
