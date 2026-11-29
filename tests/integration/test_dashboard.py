@@ -60,7 +60,8 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
          "location": "Mumbai or Pune", "postedDate": today.isoformat(), "target": True},
         {"id": "reporting", "company": "Globex", "title": "Reporting Analyst", "descriptionText": "Credit risk dashboards",
          "areas": ["bi"], "location": "Navi Mumbai", "postedDate": (today - timedelta(days=2)).isoformat()},
-        {"id": "pricing", "title": "Pricing Analyst", "location": "Thane", "postedDate": (today - timedelta(days=10)).isoformat()},
+        {"id": "pricing", "title": "Pricing Analyst", "location": "Thane", "firstSeen": today.isoformat(), "postedDate": (today - timedelta(days=10)).isoformat()},
+        {"id": "undated", "title": "Undated analyst", "location": "Mumbai", "firstSeen": today.isoformat()},
         {"id": "forecasting", "title": "Forecasting Analyst", "location": "Pune",
          "postedDate": (today - timedelta(days=20)).isoformat()},
     ]
@@ -82,17 +83,18 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         expect(cards).to_have_count(2)
         expect(page.locator("#role-count")).to_have_text("2 listings")
         expect(page.get_by_role("link", name="Open in local app")).to_have_count(0)
-        for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 3)]:
+        for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 4)]:
             page.locator("#date").select_option(value)
             expect(cards).to_have_count(count)
         page.locator("#role").select_option("PA")
         expect(cards).to_have_count(1)
         page.locator("#role").select_option("")
         page.locator("#priority").select_option("unrated")
-        expect(cards).to_have_count(3)
+        expect(cards).to_have_count(4)
+        expect(page.get_by_text("Posting date unknown", exact=False)).to_have_count(1)
         expect(page.locator("#city")).to_have_count(0)
         cards.first.get_by_role("button", name="Mark as applied").click()
-        expect(cards).to_have_count(2)
+        expect(cards).to_have_count(3)
         page.locator("#applications").click()
         expect(cards).to_have_count(1)
         page.reload()
@@ -213,6 +215,9 @@ def test_local_app_preselects_dashboard_listing(env):
         "id": "growth role", "company": "Example", "title": "Growth Analyst",
         "descriptionText": "Design A/B tests with Python and SQL.", "location": "Mumbai",
         "postedDate": "2020-01-01", "source": "greenhouse", "applyLink": "https://example.test/apply",
+    }, {
+        "id": "undated local role", "company": "Example", "title": "Undated local analyst",
+        "location": "Mumbai", "firstSeen": datetime.now(UTC).date().isoformat(),
     }])
     with TestClient(local_app, base_url="http://localhost:8000") as client, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=_CHROMIUM or None)
@@ -231,12 +236,17 @@ def test_local_app_preselects_dashboard_listing(env):
         expect(page.locator("#picked")).to_contain_text("Growth Analyst")
         expect(page.locator("#filter-status")).to_have_value("open")
         expect(page.locator("#filter-date")).to_have_value("")
-        expect(page.locator("#feed article").get_by_role("button", name="Auto Apply")).to_be_visible()
+        expect(page.locator("#feed article").filter(has_text="Growth Analyst").get_by_role("button", name="Auto Apply")).to_be_visible()
         page.locator("#lt").get_by_role("button", name="Tailor resume to this job").click()
         expect(page.get_by_role("link", name="Download PDF")).to_be_visible()
-        expect(page.locator("#feed article")).to_contain_text("Shortlist estimate")
+        expect(page.locator("#feed article").filter(has_text="Growth Analyst")).to_contain_text("Shortlist estimate")
         page.locator("#filter-fit").select_option("unrated")
+        expect(page.locator("#feed article").filter(has_text="Growth Analyst")).to_have_count(0)
+        page.locator("#filter-fit").select_option("")
+        page.locator("#filter-date").select_option("3")
         expect(page.locator("#feed article")).to_have_count(0)
+        page.locator("#filter-date").select_option("")
+        expect(page.locator("#feed article").filter(has_text="Undated local analyst")).to_have_count(1)
         browser.close()
 
 

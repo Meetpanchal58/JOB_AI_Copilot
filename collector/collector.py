@@ -2420,7 +2420,7 @@ def collect_company(c, cutoff, status, roles):
             log(f"{c['name']}: detail failed for {stub['applyLink']}: {e}")
             det = {"detailPending": True}
         posted = listing_date if listing_date_authoritative else (
-            det.get("postedDate") or listing_date or stub.get("postedHint")
+            det.get("postedDate") or listing_date
         )
         closed = det.get("closedReason")
         explicit_end = det.get("closingDate") or stub.get("closingDate")
