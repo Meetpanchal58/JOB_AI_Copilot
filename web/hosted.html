@@ -61,13 +61,13 @@ function render(){
   const scoped=dated.filter(j=>relevance==="all"||(relevance==="relevant"?["recommended","stretch"].includes(j.match?.visibility):j.match?.visibility===relevance));
   setOptions("role",unique(scoped.map(j=>j.match?.role)).map(role=>[role,roleLabel(role)]));
   setOptions("priority",Object.keys(labels).filter(priority=>scoped.some(j=>priorityOf(j)===priority)).map(priority=>[priority,labels[priority]]));
-  const companies=unique(scoped.map(j=>j.company)).map(company=>[company,company]);
-  if(scoped.some(j=>j.target===true))companies.unshift(["targets","Target companies"]);
+  // Every company with an open listing in the feed is listed by name, whatever the other filters show.
+  const companies=unique(jobs.map(j=>j.company)).map(company=>[company,company]);
   setOptions("company",companies);
 
   const role=$("role").value, priority=$("priority").value, company=$("company").value;
   const list=scoped.filter(j=>(!role||j.match?.role===role)
-    &&(!priority||priorityOf(j)===priority)&&(!company||(company==="targets"?j.target===true:j.company===company)));
+    &&(!priority||priorityOf(j)===priority)&&(!company||j.company===company));
   list.sort((a,b)=>($("sort").value==="match"?((b.match?.score??-1)-(a.match?.score??-1)):0)||dateOf(b).localeCompare(dateOf(a)));
   $("role-count").textContent=feedLoaded?list.length+(list.length===1?" listing":" listings"):"";
   if(feedLoaded&&(jobs.length||closedOrExpired)){
