@@ -780,18 +780,21 @@
       "target": false,
       "score": 10,
       "decision": "Keep",
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "phenom",
       "host": "talent.lowes.com",
       "locale": "in/en",
       "verified": true,
       "note": "2026-11-26: official Phenom career site, India locale (Bengaluru).",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Target",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "workday",
       "host": "target.wd5.myworkdayjobs.com",
       "tenant": "target",
@@ -800,33 +803,42 @@
       "note": "site from corporate.target.com; 429 challenge",
       "score": 10,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Tesco",
       "target": false,
       "score": 10,
       "decision": "Keep",
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "avature",
       "host": "careers.tesco.com",
       "path": "en_GB/careers",
       "verified": true,
       "note": "2026-11-26: official Avature career site; Tesco India roles are in Bengaluru. Detail via JSON-LD.",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Walmart Global Tech",
       "target": false,
       "score": 10,
       "decision": "Keep",
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "workday",
       "verified": true,
       "host": "walmart.wd504.myworkdayjobs.com",
       "tenant": "walmart",
       "site": "WalmartExternal",
-      "last_live_check": "2026-11-28: seven-day collector verified (26 retained, India listing pagination independently completed)"
+      "last_live_check": "2026-11-28: seven-day collector verified (26 retained, India listing pagination independently completed)",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Bharti Airtel",
@@ -841,7 +853,7 @@
     {
       "name": "Expedia",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Gurugram, Bengaluru",
       "type": "workday",
       "host": "expedia.wd108.myworkdayjobs.com",
       "tenant": "expedia",
@@ -851,7 +863,10 @@
       "score": 9,
       "decision": "Keep",
       "last_live_check": "2026-11-26: blocked",
-      "location_facet": "locations"
+      "location_facet": "locations",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Flipkart",
@@ -866,13 +881,16 @@
     {
       "name": "Intuit",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "radancy",
       "host": "jobs.intuit.com",
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Kenvue",
@@ -913,7 +931,7 @@
     {
       "name": "Nike",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "workday",
       "host": "nike.wd1.myworkdayjobs.com",
       "tenant": "nike",
@@ -922,12 +940,15 @@
       "note": "site from careers.nike.com links; tenant answers 429 challenge",
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "PayPal",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "workday",
       "host": "paypal.wd1.myworkdayjobs.com",
       "tenant": "paypal",
@@ -936,7 +957,10 @@
       "note": "Official PayPal Workday Jobs replaces the robots-excluded Eightfold search.",
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 11 retained, window complete)"
+      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 11 retained, window complete)",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "PhonePe",
@@ -956,7 +980,7 @@
       "target": false,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "oracle",
       "career_url": "https://hdhe.fa.em3.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1",
       "host": "hdhe.fa.em3.oraclecloud.com",
@@ -964,24 +988,30 @@
       "site_wide": true,
       "verified": true,
       "coverage_status": "verified_zero",
-      "last_live_check": "2026-11-29: Asia sourcing board reconciled all 6 dated listings; no India openings"
+      "last_live_check": "2026-11-29: Asia sourcing board reconciled all 6 dated listings; no India openings",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Swiggy",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "smartrecruiters",
       "slug": "swiggy",
       "listing_verified": false,
       "verified": false,
       "score": 9,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Synchrony",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "radancy",
       "verified": true,
       "note": "2026-11-27: official radancy career site www.synchronycareers.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
@@ -989,7 +1019,10 @@
       "decision": "Keep",
       "last_live_check": "2026-11-27: ok",
       "host": "www.synchronycareers.com",
-      "workday_tenant": "synchronyfinancial.wd5.myworkdayjobs.com/synchronyfinancial/careers"
+      "workday_tenant": "synchronyfinancial.wd5.myworkdayjobs.com/synchronyfinancial/careers",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Titan",
@@ -1031,19 +1064,22 @@
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai metro",
+      "cities": "Noida, Bengaluru",
       "type": "phenom",
       "host": "careers.adobe.com",
       "locale": "us/en",
       "verified": true,
       "note": "2026-11-26: official Phenom career site search service (India facet); fronts adobe.wd5 Workday (Cloudflare-challenged).",
       "last_live_check": "2026-11-26: ok",
-      "supplied_career_url": "https://careers.adobe.com/us/en/search-results"
+      "supplied_career_url": "https://careers.adobe.com/us/en/search-results",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Noida, Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Allstate",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru, Pune",
       "type": "workday",
       "host": "allstate.wd5.myworkdayjobs.com",
       "tenant": "allstate",
@@ -1052,7 +1088,10 @@
       "note": "site from allstatecorporation.com; 429 challenge",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, Pune, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Angel One",
@@ -1069,7 +1108,7 @@
     {
       "name": "ANZ",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "sf_rss",
       "host": "careers.anz.com",
       "public_route": "search",
@@ -1083,7 +1122,10 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "AstraZeneca",
@@ -1113,6 +1155,7 @@
       "company_id": "15865",
       "branch_pattern": "\\b(?:mumbai|bombay|thane)\\b",
       "timeout_seconds": 1450,
+      "full_read_hours": 24,
       "coverage_status": "scoped",
       "last_live_check": "2026-11-28: all 395 Gurugram/Gurgaon jobs across nine official branches; 21 dated seven-day roles."
     },
@@ -1129,7 +1172,7 @@
     {
       "name": "Coca-Cola",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Gurugram",
       "type": "workday",
       "host": "coke.wd1.myworkdayjobs.com",
       "tenant": "coke",
@@ -1138,7 +1181,10 @@
       "note": "429 challenge; site name unconfirmed",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "CRED",
@@ -1195,13 +1241,16 @@
     {
       "name": "Groww",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "greenhouse",
       "slug": "groww",
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "GSK",
@@ -1220,7 +1269,7 @@
     {
       "name": "H&M",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "smartrecruiters",
       "slug": "hmgroup",
       "api_host": "career.hm.com",
@@ -1229,7 +1278,10 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-28: seven-day collector verified (111 listed, 2 retained, pagination complete)"
+      "last_live_check": "2026-11-28: seven-day collector verified (111 listed, 2 retained, pagination complete)",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "HDFC ERGO",
@@ -1345,12 +1397,15 @@
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai metro",
+      "cities": "Gurugram, Bengaluru",
       "type": "natwest",
       "verified": true,
       "host": "jobs.natwestgroup.com",
       "career_url": "https://jobs.natwestgroup.com/search/jobs/in/country/india",
-      "description_first": true
+      "description_first": true,
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Novo Nordisk",
@@ -1365,18 +1420,21 @@
     {
       "name": "Optum (UnitedHealth)",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Gurugram, Noida",
       "type": "radancy",
       "host": "careers.unitedhealthgroup.com",
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, Noida, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "PepsiCo",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Gurugram",
       "type": "jibe",
       "verified": false,
       "note": "2026-11-27: official jibe career site www.pepsicojobs.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
@@ -1384,12 +1442,15 @@
       "decision": "Keep",
       "last_live_check": "2026-11-28: blocked (robots.txt HTTP 403 on www.pepsicojobs.com)",
       "host": "www.pepsicojobs.com",
-      "workday_tenant": "pepsico.wd1.myworkdayjobs.com/pepsico/PepsiCoCareers"
+      "workday_tenant": "pepsico.wd1.myworkdayjobs.com/pepsico/PepsiCoCareers",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Pernod Ricard",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Gurugram",
       "type": "workday",
       "host": "pernodricard.wd3.myworkdayjobs.com",
       "tenant": "pernodricard",
@@ -1398,7 +1459,10 @@
       "note": "200 but 0 results for city search; site name unconfirmed",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Pfizer",
@@ -1440,7 +1504,7 @@
     {
       "name": "Reckitt",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Gurugram",
       "type": "sf_rss",
       "host": "careers.reckitt.com",
       "public_route": "search",
@@ -1454,7 +1518,10 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Gurugram, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "SBI Card",
@@ -1533,7 +1600,7 @@
     {
       "name": "Wells Fargo",
       "target": false,
-      "cities": "Mumbai metro",
+      "cities": "Bengaluru",
       "type": "workday",
       "host": "wf.wd1.myworkdayjobs.com",
       "tenant": "wf",
@@ -1542,7 +1609,10 @@
       "note": "Official tenant-specific Workday host. Shared host robots.txt returned HTTP 422.",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 21 retained, window complete)"
+      "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 21 retained, window complete)",
+      "enabled": false,
+      "outside_mumbai": true,
+      "reason": "Not collected: India data hiring recorded in Bengaluru, and no Mumbai, Navi Mumbai or Thane listing was found in the 29 Nov 2026 refresh. Set enabled to true to collect it again."
     },
     {
       "name": "Coinbase",

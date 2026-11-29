@@ -129,7 +129,7 @@ textarea{width:100%;min-height:90px;font:13px/1.45 var(--mono);color:var(--ink);
           <label>Posted<select id="filter-date"><option value="1">Last 1 day</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="">All dates</option></select></label>
           <label>Status<select id="filter-status"><option value="open">Open</option><option value="closed">Closed</option><option value="">All statuses</option></select></label>
           <label>Designation<select id="filter-title"><option value="">All designations</option></select></label>
-          <label>Company<select id="filter-company"><option value="">All companies</option><option value="targets">Target companies</option></select></label>
+          <label>Company<select id="filter-company"><option value="">All companies</option></select></label>
           <label class="local-only">Shortlist priority<select id="filter-fit"><option value="">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="unrated">Unrated</option></select></label>
           <details class="specialties"><summary id="specialty-summary">All specialties</summary><div class="specialty-options" id="specialty-options"></div></details>
         </div>
@@ -290,7 +290,7 @@ function addFilterOption(select,value,label){
   select.appendChild(option);
 }
 function updateListingFilters(){
-  for(const [id,key,fixed,prefix] of [["filter-title","title",1,""],["filter-company","company",2,"company:"]]){
+  for(const [id,key,fixed,prefix] of [["filter-title","title",1,""],["filter-company","company",1,"company:"]]){
     const select=$(id), value=select.value;
     while(select.options.length>fixed) select.remove(fixed);
     const names=[...new Set(jobs.map(j=>str(j[key]).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -333,7 +333,7 @@ function render(){
   const list=jobs.filter(j=>{
     const day=ageDays(j), closed=j.status==="closed";
     return (!status||closed===(status==="closed")) && (!days||(day!==null&&day<days)) &&
-      (!title||str(j.title).trim()===title) && (!company||(company==="targets"?j.target===true:"company:"+str(j.company).trim()===company)) &&
+      (!title||str(j.title).trim()===title) && (!company||"company:"+str(j.company).trim()===company) &&
       (!priority||(fitFor(j)?.level||"unrated")===priority) && (!picked.size||j.areas.some(area=>picked.has(area)));
   });
   list.sort((a,b)=>(freshDate(b)||0)-(freshDate(a)||0));

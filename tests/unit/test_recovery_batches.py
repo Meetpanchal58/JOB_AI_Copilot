@@ -105,3 +105,67 @@ def test_zwayam_uses_branch_location_and_posted_on(monkeypatch):
     page["hasMoreData"] = True
     with pytest.raises(ValueError, match="continuation disagrees"):
         list(collector.zwayam(config))
+
+
+def zwayam_pages(modified_by_page, total):
+    inventory = {"totalCount": total, "facets": {"Branch": [{"key": "Mumbai HO", "doc_count": total}]}}
+    calls = []
+
+    def search(_, offset, branches):
+        if not branches:
+            return inventory
+        calls.append(offset)
+        index = offset // 2
+        rows = [{"_source": {"id": index * 10 + i, "text6": "Mumbai HO", "jobUrl": f"job-{index}-{i}",
+                             "referenceNumber": f"JR-{index}-{i}", "jobTitle": "Analyst",
+                             **({"modifiedDate": m} if m is not None else {})}}
+                for i, m in enumerate(modified_by_page[index])]
+        return {"totalCount": total, "data": rows, "hasMoreData": offset + len(rows) < total}
+
+    return calls, search
+
+
+ZWAYAM_CONFIG = {"name": "Axis", "api_host": "example.org", "company_id": "12",
+                 "career_url": "https://example.org/careers", "branch_pattern": "mumbai", "_cutoff": "2026-11-22"}
+
+
+def test_zwayam_stops_once_newest_first_rows_pass_the_window(monkeypatch):
+    nov = lambda day: int(__import__("datetime").datetime(2026, 11, day, 12).timestamp() * 1000)  # noqa: E731
+    calls, search = zwayam_pages([[nov(28), nov(25)], ["2026-11-21", nov(10)], [nov(5), nov(1)]], total=6)
+    monkeypatch.setattr(collector, "pause", lambda _: None)
+    monkeypatch.setattr(collector, "zwayam_search", search)
+    jobs = list(collector.zwayam(ZWAYAM_CONFIG))
+    assert calls == [0, 2] and len(jobs) == 4
+    assert jobs[0]["postedHint"] == "2026-11-28" and jobs[2]["postedHint"] == "2026-11-21"
+    assert all(job["listingDated"] for job in jobs)
+
+
+def test_zwayam_reads_every_page_without_usable_dates(monkeypatch):
+    calls, search = zwayam_pages([[None, None], [None, None], [None, None]], total=6)
+    monkeypatch.setattr(collector, "pause", lambda _: None)
+    monkeypatch.setattr(collector, "zwayam_search", search)
+    jobs = list(collector.zwayam(ZWAYAM_CONFIG))
+    assert calls == [0, 2, 4] and len(jobs) == 6
+    assert not any(job["listingDated"] for job in jobs) and "postedHint" not in jobs[0]
+
+
+def test_zwayam_reads_every_page_when_rows_are_out_of_order(monkeypatch):
+    calls, search = zwayam_pages([["2026-11-10", "2026-11-28"], ["2026-11-27", "2026-11-01"], ["2026-10-01", "2026-09-01"]],
+                                 total=6)
+    monkeypatch.setattr(collector, "pause", lambda _: None)
+    monkeypatch.setattr(collector, "zwayam_search", search)
+    assert len(list(collector.zwayam(ZWAYAM_CONFIG))) == 6 and calls == [0, 2, 4]
+
+
+def test_undated_slow_source_is_read_in_full_once_per_window():
+    import datetime as dt
+
+    now = dt.datetime(2026, 11, 29, 12, tzinfo=dt.timezone.utc)
+    config = {"name": "Axis", "full_read_hours": 24}
+    recent = {"state": "ok", "checked_at": "2026-11-29T02:00:00+00:00"}
+    assert collector.defer_full_read(config, recent, now)
+    assert not collector.defer_full_read(config, {**recent, "checked_at": "2026-11-28T10:00:00+00:00"}, now)
+    assert not collector.defer_full_read(config, {**recent, "listing_dated": True}, now)
+    assert not collector.defer_full_read(config, {**recent, "state": "partial"}, now)
+    assert not collector.defer_full_read({"name": "Axis"}, recent, now)
+    assert not collector.defer_full_read(config, None, now)

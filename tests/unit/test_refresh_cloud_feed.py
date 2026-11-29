@@ -359,3 +359,33 @@ def test_previous_sources_expose_hints_for_quick_selection():
                                              "B": {"state": "ok", "blocked_streak": 0}})
     assert hints["A"]["blocked_streak"] == 1 and hints["B"]["blocked_streak"] == 0
     assert hints["A"]["checked_at"] == "t"
+
+
+def test_refresh_carries_the_robots_cache_between_runs(monkeypatch):
+    from pathlib import Path
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    bucket.blob("robots-cache.json").upload_from_string('{"https://a.example": {"body": "", "fetched_at": "x"}}')
+
+    def run(command, stdout, check):
+        path = Path(command[command.index("--robots-cache") + 1])
+        assert "https://a.example" in json.loads(path.read_text())
+        path.write_text('{"https://b.example": {"body": "", "fetched_at": "y"}}')
+        Path(command[command.index("--status") + 1]).write_text(json.dumps(
+            {"Acme": {"type": "workday", "state": "ok", "listed": 1, "kept": 0}}))
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    refresh.refresh(bucket, days=7)
+    assert "https://b.example" in json.loads(bucket.store["robots-cache.json"][0])
+
+
+def test_deferred_source_keeps_its_last_published_record():
+    published = {"Axis": {"type": "zwayam", "state": "ok", "listed": 712, "kept": 25,
+                          "checked_at": "2026-11-29T02:00:00+00:00"}}
+    sources = {"Axis": {"type": "zwayam", "listed": 0, "kept": 0, "deferred": True, "error": "skipped: full list"},
+               "New": {"type": "zwayam", "listed": 0, "kept": 0, "deferred": True, "error": "skipped: full list"}}
+    refresh._keep_deferred(sources, published)
+    assert sources["Axis"]["state"] == "ok" and sources["Axis"]["checked_at"] == "2026-11-29T02:00:00+00:00"
+    assert sources["Axis"]["deferred"] and "state" not in sources["New"]
+    hints = refresh._previous_sources(None, {"Axis": {**published["Axis"], "listing_dated": False}})
+    assert hints["Axis"]["listing_dated"] is False

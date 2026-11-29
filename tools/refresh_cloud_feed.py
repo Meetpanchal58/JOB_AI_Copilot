@@ -183,8 +183,16 @@ def _previous_sources(bucket, published=None):
     """Read scheduling hints from the published metadata when available."""
     published = _published_sources(bucket) if published is None else published
     return {name: {"state": s.get("state"), "seconds": s.get("seconds"), "checked_at": s.get("checked_at"),
-                   "blocked_streak": s.get("blocked_streak", 1 if s.get("state") == "blocked" else 0)}
+                   "blocked_streak": s.get("blocked_streak", 1 if s.get("state") == "blocked" else 0),
+                   **({"listing_dated": s["listing_dated"]} if "listing_dated" in s else {})}
             for name, s in published.items()}
+
+
+def _keep_deferred(sources, published):
+    """A source whose full list was read recently keeps its last published record (and its checked_at)."""
+    for name, source in sources.items():
+        if source.get("deferred") and isinstance(published.get(name), dict):
+            sources[name] = {**published[name], "deferred": True}
 
 
 def _track_streaks(sources, published):
@@ -252,11 +260,18 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             previous_path = work / "previous_sources.json"
             previous_path.write_text(json.dumps(previous), encoding="utf-8")
             command += ["--previous", str(previous_path)]
+        robots_path = work / "robots_cache.json"
+        robots_generation = _download_robots_cache(bucket, robots_path)
+        command += ["--robots-cache", str(robots_path)]
         collect_started = time.monotonic()
-        with listings.open("w", encoding="utf-8") as output:
-            subprocess.run(command, stdout=output, check=True)
+        try:
+            with listings.open("w", encoding="utf-8") as output:
+                subprocess.run(command, stdout=output, check=True)
+        finally:
+            _upload_robots_cache(bucket, robots_path, robots_generation)
         collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
+        _keep_deferred(sources, published)
         for source in sources.values():
             source.setdefault("state", source_state(source))
         # A quick refresh may legitimately re-check only sources that were failing, so only a full run
@@ -284,6 +299,33 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             except PreconditionFailed:
                 if attempt == 2:
                     raise
+
+
+ROBOTS_CACHE_BLOB = "robots-cache.json"
+
+
+def _download_robots_cache(bucket, path):
+    """Fetch the robots.txt policies saved by earlier runs; a missing or unreadable cache just means fresh reads."""
+    try:
+        blob = bucket.get_blob(ROBOTS_CACHE_BLOB)
+        if blob is None:
+            return 0
+        blob.download_to_filename(path, if_generation_match=blob.generation)
+        return blob.generation
+    except Exception as error:  # the cache only saves requests
+        print("robots.txt cache unavailable:", type(error).__name__, file=sys.stderr)
+        return 0
+
+
+def _upload_robots_cache(bucket, path, generation):
+    try:
+        if Path(path).exists():
+            bucket.blob(ROBOTS_CACHE_BLOB).upload_from_filename(
+                path, content_type="application/json", if_generation_match=generation)
+    except PreconditionFailed:
+        print("robots.txt cache changed during collection; keeping the newer copy", file=sys.stderr)
+    except Exception as error:
+        print("robots.txt cache not saved:", type(error).__name__, file=sys.stderr)
 
 
 def _download_feed(bucket, jobs_path):

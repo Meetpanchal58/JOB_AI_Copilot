@@ -98,3 +98,20 @@ Crawl-delay: 5
     assert not rules.can_fetch(PROBE_AGENT, "https://example.com/other")
     assert rules.can_fetch(PROBE_AGENT, "https://example.com/shared")
     assert rules.crawl_delay(PROBE_AGENT) == 5
+
+
+def test_robots_request_accepts_plain_text_and_reports_policy(monkeypatch):
+    import io
+    from collector import portal_probe as p
+    seen, policies = [], []
+
+    class Opener:
+        def open(self, req, timeout):
+            seen.append(req.get_header('Accept'))
+            return io.BytesIO(b'User-agent: *\nDisallow: /x\n')
+
+    monkeypatch.setattr(p, 'build_opener', lambda *a: Opener())
+    rules = p.read_robots('https://example.com', on_policy=policies.append)
+    assert seen == ['text/plain, */*;q=0.8']
+    assert policies == ['User-agent: *\nDisallow: /x\n']
+    assert not rules.can_fetch(p.PROBE_AGENT, 'https://example.com/x')

@@ -136,7 +136,14 @@ def sitemap_links(body):
     return kind, [node.text.strip() for node in root.findall(f"./{{*}}{entry}/{{*}}loc") if node.text]
 
 
-def read_robots(origin, timeout=15, validate_url=None):
+def parse_robots(body):
+    robots = PathRobotParser()
+    robots.parse(body.splitlines())
+    return robots
+
+
+def read_robots(origin, timeout=15, validate_url=None, on_policy=None):
+    """Fetch and parse an origin's robots.txt. ``on_policy`` receives the accepted policy text ("" when absent)."""
     robots = PathRobotParser()
     url = f"{origin}/robots.txt"
     initial = urlsplit(url)
@@ -148,7 +155,8 @@ def read_robots(origin, timeout=15, validate_url=None):
         seen.add(url)
         if validate_url:
             validate_url(url)
-        request = Request(url, headers={"User-Agent": PROBE_AGENT})
+        # Some career-site gateways answer a request without Accept with HTTP 406.
+        request = Request(url, headers={"User-Agent": PROBE_AGENT, "Accept": "text/plain, */*;q=0.8"})
         try:
             with opener.open(request, timeout=timeout) as response:
                 body = response.read(512_001).decode("utf-8-sig", errors="replace")
@@ -157,11 +165,15 @@ def read_robots(origin, timeout=15, validate_url=None):
                 if body.lstrip().casefold().startswith(("{", "[", "<", "access denied", "unauthorized", "forbidden")):
                     raise OSError("robots.txt returned a non-policy response")
                 robots.parse(body.splitlines())
+                if on_policy:
+                    on_policy(body)
                 return robots
         except HTTPError as error:
             with error:
                 if error.code in (404, 410):
                     robots.parse([])
+                    if on_policy:
+                        on_policy("")
                     return robots
                 if error.code not in (301, 302, 303, 307, 308) or not error.headers.get("Location"):
                     raise
