@@ -836,7 +836,7 @@ def amazon(c):
         pause(PAUSE)
 
 
-SF_JOB_PATH = re.compile(r"/(?:Nomura/)?job/[^/]+/([0-9]+)(?:-[a-z]{2}_[A-Z]{2})?/?$")
+SF_JOB_PATH = re.compile(r"/(?:(?:Nomura|PayU)/)?job/[^/]+/([0-9]+)(?:-[a-z]{2}_[A-Z]{2})?/?$")
 SF_DESCRIPTION = re.compile(r'<span\b[^>]*\bitemprop="description"[^>]*>', re.I)
 
 

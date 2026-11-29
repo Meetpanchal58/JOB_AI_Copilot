@@ -2043,6 +2043,54 @@
       "cities": "Mumbai metro",
       "host": "careers.wtwco.com",
       "supplied_career_url": "https://careers.wtwco.com/"
+    },
+    {
+      "name": "Fynd",
+      "career_url": "https://www.fynd.com/careers",
+      "type": "none",
+      "reason": "Official careers page loaded. Its linked listing board returned HTML for robots.txt, so automated collection is pending.",
+      "target": true,
+      "cities": "Mumbai metro",
+      "verified": false
+    },
+    {
+      "name": "Purplle",
+      "career_url": "https://www.purplle.com/careers",
+      "type": "none",
+      "reason": "Official careers page loaded; a current machine-readable inventory has not been verified.",
+      "target": true,
+      "cities": "Mumbai metro",
+      "verified": false
+    },
+    {
+      "name": "BookMyShow",
+      "career_url": "https://bookmyshow.hire.trakstar.com/jobs",
+      "type": "none",
+      "reason": "Employer-branded Trakstar openings loaded; automated collection has not been verified.",
+      "target": true,
+      "cities": "Mumbai metro",
+      "verified": false
+    },
+    {
+      "name": "PayU",
+      "career_url": "https://careers.payu.in/PayU/go/_/514880/?location=Mumbai&sortColumn=referencedate&sortDirection=desc",
+      "type": "sf_rss",
+      "host": "careers.payu.in",
+      "public_route": "search",
+      "category_path": "/PayU/go/_/514880/",
+      "last_live_check": "2026-11-29: 143 listings, 33 matched Mumbai locations, 7 retained in the seven-day window, including Sr. Credit Risk Analyst.",
+      "target": true,
+      "cities": "Mumbai metro",
+      "verified": true
+    },
+    {
+      "name": "IDfy",
+      "career_url": "https://jobs.klimb.io/IDfy?source=careers",
+      "type": "none",
+      "reason": "Employer-branded Klimb careers board loaded; automated collection has not been verified.",
+      "target": true,
+      "cities": "Mumbai metro",
+      "verified": false
     }
   ]
 }
