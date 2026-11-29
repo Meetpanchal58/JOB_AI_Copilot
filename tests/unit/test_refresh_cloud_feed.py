@@ -6,6 +6,7 @@ from urllib.error import HTTPError
 import pytest
 
 pytest.importorskip("google.cloud.storage")
+from google.api_core.exceptions import PreconditionFailed  # noqa: E402
 from tools import refresh_cloud_feed as refresh  # noqa: E402
 
 JD = ("You will build dashboards in Tableau for the pricing team.\n"
@@ -28,7 +29,7 @@ class Blob:
     def upload_from_string(self, data, content_type=None, if_generation_match=None):
         current = self.store.get(self.name, (None, 0))[1]
         if if_generation_match is not None and if_generation_match != current:
-            raise RuntimeError("precondition failed")
+            raise PreconditionFailed("precondition failed")
         self.store[self.name] = (data, current + 1)
 
     def upload_from_filename(self, path, content_type=None, if_generation_match=None):
@@ -226,25 +227,91 @@ def test_verbatim_excerpt_requires_the_same_words():
     assert refresh.verbatim_excerpt("   ", jd) is None
 
 
-def test_refresh_rejects_a_feed_published_during_collection(monkeypatch):
+def test_refresh_merges_into_a_feed_published_during_collection(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     bucket = Bucket()
-    initial = '[{"id":"initial"}]'
-    newer = '[{"id":"newer"}]'
-    bucket.blob("jobs.json").upload_from_string(initial)
-    fake_collector(monkeypatch, {
-        "Acme": {"type": "lever", "listed": 1, "kept": 0, "error": None},
-    }, [])
+    bucket.blob("jobs.json").upload_from_string('[{"id":"initial"}]')
+    newer = [{"id": "newer", "company": "Other", "reqId": "9", "title": "Analyst", "status": "open"}]
+    role = {"company": "Acme", "title": "Data Analyst", "reqId": "1", "applyLink": "https://x/1",
+            "postedDate": "2026-11-25", "descriptionText": JD}
+    fake_collector(monkeypatch, {"Acme": {"type": "lever", "listed": 1, "kept": 1, "error": None}}, [role])
     run = refresh.subprocess.run
 
     def concurrent_refresh(*args, **kwargs):
         run(*args, **kwargs)
-        bucket.blob("jobs.json").upload_from_string(newer, if_generation_match=1)
+        bucket.blob("jobs.json").upload_from_string(json.dumps(newer), if_generation_match=1)
 
     monkeypatch.setattr(refresh.subprocess, "run", concurrent_refresh)
-    with pytest.raises(AssertionError):
+    refresh.refresh(bucket, days=7)
+    data, generation = bucket.store["jobs.json"]
+    assert generation == 3
+    assert {job["id"] for job in json.loads(data)} == {"newer", "acme_1"}
+    assert "meta.json" in bucket.store
+
+
+def test_refresh_gives_up_when_the_feed_keeps_changing(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    bucket.blob("jobs.json").upload_from_string("[]")
+    fake_collector(monkeypatch, {"Acme": {"type": "lever", "listed": 1, "kept": 0, "error": None}}, [])
+
+    def always_conflict(*args, **kwargs):
+        bucket.blob("jobs.json").upload_from_string("[]")
+        raise PreconditionFailed("changed again")
+
+    monkeypatch.setattr(refresh, "_merge_and_publish", always_conflict)
+    with pytest.raises(PreconditionFailed):
         refresh.refresh(bucket, days=7)
-    assert bucket.store["jobs.json"] == (newer, 2)
-    assert "meta.json" not in bucket.store
+
+
+def test_known_details_reuse_only_recent_open_records(tmp_path):
+    import datetime as dt
+
+    now = dt.datetime(2026, 11, 29, 9, 0, tzinfo=dt.timezone.utc)
+    recent, stale = "2026-11-29T01:00:00+00:00", "2026-11-27T01:00:00+00:00"
+    jobs = [
+        {"company": "Acme", "reqId": "R1", "descriptionText": "JD", "postedDate": "2026-11-25", "detailCheckedAt": recent},
+        {"company": "Acme", "reqId": "R2", "descriptionText": "JD", "detailCheckedAt": stale},
+        {"company": "Acme", "reqId": "R3", "descriptionText": "JD", "detailCheckedAt": recent, "status": "closed"},
+        {"company": "Acme", "reqId": "R4", "descriptionText": "JD", "detailCheckedAt": recent, "detailPending": True},
+        {"company": "Acme", "reqId": "R5", "descriptionText": "", "detailCheckedAt": recent},
+        {"company": "Acme", "reqId": "R6", "descriptionText": "JD"},
+    ]
+    path = tmp_path / "jobs.json"
+    path.write_text(json.dumps(jobs))
+    known = refresh.known_details(path, now=now, hours=24)
+    assert list(known) == ["acme|r1"]
+    assert known["acme|r1"]["postedDate"] == "2026-11-25"
+    assert refresh.known_details(tmp_path / "missing.json") == {}
+
+
+def test_refresh_passes_known_details_to_the_collector(monkeypatch):
+    import datetime as dt
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    checked = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    bucket.blob("jobs.json").upload_from_string(json.dumps([
+        {"id": "acme_r1", "company": "Acme", "reqId": "R1", "descriptionText": JD, "detailCheckedAt": checked}]))
+    seen = {}
+
+    def run(command, stdout, check):
+        from pathlib import Path
+
+        seen.update(json.loads(Path(command[command.index("--known") + 1]).read_text()))
+        Path(command[command.index("--status") + 1]).write_text(json.dumps(
+            {"Acme": {"type": "lever", "listed": 1, "kept": 0, "error": None}}))
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    refresh.refresh(bucket, days=7)
+    assert seen["acme|r1"]["descriptionText"] == JD
+
+
+def test_review_stops_starting_calls_after_its_time_budget(configured, monkeypatch):
+    monkeypatch.setattr(refresh, "_chat_completion", lambda key, payload: pytest.fail("no call after the budget"))
+    jobs = [{"title": "Analyst", "descriptionText": JD}]
+    result = refresh.automatic_review(Bucket(), jobs, seconds=-1)
+    assert result["calls"] == 0 and "time budget" in result["stopped"]
 
 
 def test_refresh_applies_only_explicit_closures_from_successful_sources(monkeypatch):

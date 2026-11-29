@@ -909,3 +909,59 @@ def test_workday_short_page_preserves_observed_jobs_and_reports_partial(tmp_path
     assert "short page at offset 20" in status["error"]
     assert status["listed"] == 22
     assert {r["reqId"] for r in rows} == {str(i) for i in range(21)}
+
+
+def test_listed_role_reuses_a_recent_detail_from_the_feed(monkeypatch):
+    fetched = []
+
+    def adapter(_):
+        for req in ("KNOWN", "NEW"):
+            yield {"title": "Data Analyst", "location": "Mumbai, India", "reqId": req, "postedDate": None,
+                   "applyLink": f"https://example.com/jobs/{req}",
+                   "detail": lambda req=req: fetched.append(req) or {
+                       "descriptionText": "Fresh JD", "postedDate": "2026-11-27"}}
+
+    monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {"acme|known": {
+        "descriptionText": "Stored JD", "postedDate": "2026-11-26", "detailCheckedAt": "2026-11-29T01:00:00+00:00"}})
+    status, roles = {"listed": 0, "in_cities": 0, "kept": 0}, []
+    collector.collect_company({"name": "Acme", "type": "test"}, "2026-11-20", status, roles)
+    assert fetched == ["NEW"]
+    assert status["detail_cached"] == 1 and status["kept"] == 2
+    known, new = roles
+    assert known["descriptionText"] == "Stored JD" and known["postedDate"] == "2026-11-26"
+    assert known["detailCheckedAt"] == "2026-11-29T01:00:00+00:00"
+    assert new["descriptionText"] == "Fresh JD" and new["detailCheckedAt"]
+
+
+def peoplestrong_pages(host, dates_by_page, total):
+    urls = []
+
+    def get_json(url, body=None):
+        urls.append(url)
+        offset = int(urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["offset"][0])
+        page = offset // 2
+        rows = [{"jobCode": f"J/{page}/{i}", "jobTitle": "Analyst", "jobDetailUrl": f"https://{host}/job/detail/J_{page}_{i}",
+                 "jobPostedDate": posted, "locationHierarchyComplete": "India>Maharashtra>Mumbai"}
+                for i, posted in enumerate(dates_by_page[page])]
+        return {"totalRecords": total, "response": rows}
+
+    return urls, get_json
+
+
+def test_peoplestrong_stops_paging_once_newest_first_listing_passes_the_window(monkeypatch):
+    host = "careers.peoplestrong.test"
+    dates = [["2026-11-28", "2026-11-25"], ["2026-11-21", "2026-11-10"], ["2026-11-01", "2026-10-30"]]
+    urls, get_json = peoplestrong_pages(host, dates, total=6)
+    monkeypatch.setattr(collector, "get_json", get_json)
+    jobs = list(collector.peoplestrong({"host": host, "_cutoff": "2026-11-20"}))
+    assert len(urls) == 2 and len(jobs) == 4
+
+
+def test_peoplestrong_reads_every_page_when_listing_is_not_date_ordered(monkeypatch):
+    host = "careers.peoplestrong.test"
+    dates = [["2026-11-28", "2026-11-25"], ["2026-11-10", "2026-11-27"], ["2026-11-01", "2026-10-30"]]
+    urls, get_json = peoplestrong_pages(host, dates, total=6)
+    monkeypatch.setattr(collector, "get_json", get_json)
+    jobs = list(collector.peoplestrong({"host": host, "_cutoff": "2026-11-20"}))
+    assert len(urls) == 3 and len(jobs) == 6
