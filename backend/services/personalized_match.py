@@ -99,6 +99,14 @@ def coverage(rows, text):
                            if contains(text, k)) / total) if total else None
 
 EXCLUDED_TITLE = re.compile(r"\b(?:human resources|hr|recruiter|recruitment|talent acquisition|payroll|accounts payable|accounts receivable|data entry|desktop support|customer service|sales representative|legal counsel|director|chief|intern(?:ship)?|trainee|apprentice)\b", re.I)
+# Functions outside analytics/data science/AI. A title like "Credit Risk Specialist" mentions none of the
+# target role words, so a JD that happens to name SQL or dashboards must not promote it.
+NON_TARGET_FUNCTION = re.compile(r"\b(?:credit|market|operational|operations|liquidity|fraud|compliance|audit|treasury|"
+                                 r"underwrit\w*|collections?|relationship manager|accountant|accounts?|taxation|"
+                                 r"settlements?|reconciliation|branch|rsk|kyc|aml)\b", re.I)
+TARGET_TITLE_WORDS = re.compile(r"analy|data scien|decision scien|machine learning|\bml\b|\bai\b|gen ?ai|\bllm|"
+                                r"insight|statistic|quant|modell?ing|business intelligence|\bbi\b|data engineer|"
+                                r"scientist|experiment|forecast|pricing|growth|personali[sz]|recommend", re.I)
 TECH_SIGNALS = re.compile(r"\b(?:sql|python|r language|tableau|power bi|statistics|statistical|machine learning|data model(?:ing|ling)?|data pipelines?|dashboards?|experimentation|a/b test(?:ing)?|predictive modell?ing|llm|langgraph|rag|pyspark|spark|etl|data analysis|data analytics|business intelligence|quantitative analysis|data visualization|data visualisation|data warehouse)\b", re.I)
 EDU_STRICT = re.compile(r"\b(?:must have|required|mandatory|minimum qualifications?)\b[^\n.]{0,100}\b(?:b\.?tech|b\.?e\.?|bachelor(?:'s)? degree in (?:computer science|engineering)|ph\.?d\.?)\b", re.I)
 
@@ -138,6 +146,8 @@ def visibility(job, result):
     score = result.get("score")
     required = result.get("experience", {}).get("min")
     years = result.get("candidate_years")
+    if NON_TARGET_FUNCTION.search(title) and not TARGET_TITLE_WORDS.search(title):
+        return "excluded", "Title belongs to a non-analytics function"
     if not jd.strip():
         return "review", "Job description unavailable"
     if result.get("role") == "Other" or not TECH_SIGNALS.search(jd):

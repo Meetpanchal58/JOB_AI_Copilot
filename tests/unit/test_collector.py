@@ -141,3 +141,78 @@ def test_bad_source_budget_does_not_interrupt_next_company(tmp_path, monkeypatch
     assert statuses['Good']['state'] == 'empty'
     assert observed[0][0] == 'Good'
     assert 0 < observed[0][1] <= 30
+
+
+def test_clean_location_drops_machine_readable_fragments():
+    raw = ("Navi Mumbai, Maharashtra, India | Navi Mumbai, Maharashtra, India | "
+           "{'country': 'India', 'cityState': 'Navi Mumbai, Maharashtra', 'latlong': {'lon': 73.0}}")
+    assert collector.clean_location(raw) == "Navi Mumbai, Maharashtra, India"
+    assert collector.clean_location("Pune") == "Pune"
+    assert collector.clean_location(None) is None
+    assert collector.clean_location("{'a': 1}") == ""
+
+
+def _quick_config(tmp_path, monkeypatch, companies, adapters):
+    config = tmp_path / "c.json"
+    config.write_text(json.dumps({"companies": companies}))
+    monkeypatch.setattr(collector, "CONFIG", config)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    monkeypatch.setattr(collector, "ADAPTERS", adapters)
+
+
+def _now():
+    return collector.dt.datetime.now(collector.dt.timezone.utc)
+
+
+def test_quick_mode_rechecks_only_failed_stale_new_sources_and_spares_blocked_workday(tmp_path, monkeypatch):
+    fresh = _now().isoformat(timespec="seconds")
+    old = (_now() - collector.dt.timedelta(hours=12)).isoformat(timespec="seconds")
+    companies = [
+        {"name": "Fresh", "type": "lever", "slug": "a"},
+        {"name": "Stale", "type": "lever", "slug": "b"},
+        {"name": "Partial", "type": "lever", "slug": "c"},
+        {"name": "New", "type": "lever", "slug": "d"},
+        {"name": "Stuck", "type": "workday", "host": "stuck.wd5.myworkdayjobs.com"},
+        {"name": "Fresh block", "type": "workday", "host": "fresh.wd5.myworkdayjobs.com"},
+    ]
+    ran = []
+
+    def adapter(company):
+        ran.append(company["name"])
+        return iter(())
+
+    _quick_config(tmp_path, monkeypatch, companies, {"lever": adapter, "workday": adapter})
+    previous = {
+        "Fresh": {"state": "ok", "checked_at": fresh},
+        "Stale": {"state": "ok", "checked_at": old},
+        "Partial": {"state": "partial", "checked_at": fresh},
+        "Stuck": {"state": "blocked", "checked_at": fresh, "blocked_streak": 2},
+        "Fresh block": {"state": "blocked", "checked_at": fresh, "blocked_streak": 1},
+    }
+    status = collector.collect(7, previous=previous, mode="quick")
+    assert sorted(ran) == ["Fresh block", "New", "Partial", "Stale"]
+    assert "Fresh" not in status and "Stuck" not in status
+    assert status["Stale"]["checked_at"]
+
+
+def test_quick_mode_without_history_checks_everything(tmp_path, monkeypatch):
+    ran = []
+    _quick_config(tmp_path, monkeypatch, [{"name": "A", "type": "lever", "slug": "a"}],
+                  {"lever": lambda c: ran.append(c["name"]) or iter(())})
+    collector.collect(7, mode="quick", previous=None)
+    assert ran == ["A"]
+
+
+def test_collect_rejects_unknown_mode():
+    with pytest.raises(ValueError):
+        collector.collect(7, mode="turbo")
+
+
+def test_collected_role_location_is_cleaned(tmp_path, monkeypatch, capsys):
+    stub = {"title": "Data Analyst", "location": "Mumbai, India | {'city': 'Mumbai', 'lat': 1}", "reqId": "1",
+            "applyLink": "https://example.test/1", "postedDate": collector.today(),
+            "detail": lambda: {"descriptionText": "SQL"}}
+    _quick_config(tmp_path, monkeypatch, [{"name": "A", "type": "lever", "slug": "a"}],
+                  {"lever": lambda c: iter([stub])})
+    collector.collect(7)
+    assert json.loads(capsys.readouterr().out)["location"] == "Mumbai, India"

@@ -173,7 +173,16 @@ def semantic_review(body: TailorBody, request: Request) -> dict[str, Any]:
         raise HTTPException(503, "Semantic review unavailable; deterministic matching remains active.") from error
 
 
-def _cloud_job(method, suffix=""):
+FULL_JOB = "job-ai-feed-refresh"
+
+
+def _quick_job():
+    import os
+    name = os.getenv("FEED_QUICK_JOB", "")
+    return name if re.fullmatch(r"[a-z0-9-]+", name) else ""
+
+
+def _cloud_job(method, suffix="", job=FULL_JOB):
     import os
     import json
     import urllib.request
@@ -187,7 +196,7 @@ def _cloud_job(method, suffix=""):
                                            headers={"Metadata-Flavor": "Google"})
         with urllib.request.urlopen(token_req, timeout=5) as response:
             token = json.load(response)["access_token"]
-        base = f"https://run.googleapis.com/v2/projects/{project}/locations/{region}/jobs/job-ai-feed-refresh"
+        base = f"https://run.googleapis.com/v2/projects/{project}/locations/{region}/jobs/{job}"
         req = urllib.request.Request(base + suffix, method=method,
                                      data=b"{}" if method == "POST" else None,
                                      headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
@@ -198,15 +207,31 @@ def _cloud_job(method, suffix=""):
         raise HTTPException(503, "Cloud refresh unavailable. Check Cloud Run permissions.") from error
 
 
+def _last_execution(job):
+    executions = _cloud_job("GET", "/executions?pageSize=1", job).get("executions", [])
+    return executions[0] if executions else {}
+
+
 @app.get("/api/feed/refresh-status")
 def refresh_status():
     import os
     if not os.getenv("FEED_REFRESH_PROJECT"):
         return {"configured": False, "running": False}
-    result = _cloud_job("GET", "/executions?pageSize=1")
-    executions = result.get("executions", [])
-    last = executions[0] if executions else {}
-    return {"configured": True, "running": bool(last and not last.get("completionTime")),
+    quick = _quick_job()
+    full = _last_execution(FULL_JOB)
+    last = full
+    running = bool(full and not full.get("completionTime"))
+    if quick:
+        try:
+            fast = _last_execution(quick)
+        except HTTPException:
+            fast = None  # the quick job is not deployed yet; the full job still works
+        if fast is not None:
+            running = running or bool(fast and not fast.get("completionTime"))
+            last = fast
+        else:
+            quick = ""
+    return {"configured": True, "running": running, "mode": "quick" if quick else "full",
             "execution": last.get("name"), "completed": last.get("completionTime"),
             "failed": bool(last.get("failedCount") or last.get("cancelledCount"))}
 
@@ -221,5 +246,6 @@ def trigger_refresh(request: Request):
         raise HTTPException(503, "Manual refresh is not configured.")
     if status["running"]:
         return {"accepted": False, "running": True}
-    operation = _cloud_job("POST", ":run")
-    return {"accepted": True, "running": True, "operation": operation.get("name")}
+    job = _quick_job() if status["mode"] == "quick" else FULL_JOB
+    operation = _cloud_job("POST", ":run", job)
+    return {"accepted": True, "running": True, "mode": status["mode"], "operation": operation.get("name")}

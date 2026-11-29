@@ -157,30 +157,53 @@ def _chat_completion(key, payload, attempts=2):
             raise
 
 
-def _previous_sources(bucket):
-    """Read scheduling hints from the published metadata when available."""
+def _published_sources(bucket):
+    """Per-source records from the published metadata (empty when unavailable)."""
     try:
         blob = bucket.get_blob("meta.json")
         sources = json.loads(blob.download_as_text()).get("sources") if blob is not None else None
-        return {name: {"state": s.get("state"), "seconds": s.get("seconds")}
-                for name, s in (sources or {}).items() if isinstance(s, dict)}
-    except Exception as error:  # ordering is an optimisation only
+        return {name: s for name, s in (sources or {}).items() if isinstance(s, dict)}
+    except Exception as error:  # scheduling hints are an optimisation only
         print("Previous source states unavailable:", type(error).__name__, file=sys.stderr)
         return {}
 
 
-def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
+def _previous_sources(bucket, published=None):
+    """Read scheduling hints from the published metadata when available."""
+    published = _published_sources(bucket) if published is None else published
+    return {name: {"state": s.get("state"), "seconds": s.get("seconds"), "checked_at": s.get("checked_at"),
+                   "blocked_streak": s.get("blocked_streak", 1 if s.get("state") == "blocked" else 0)}
+            for name, s in published.items()}
+
+
+def _track_streaks(sources, published):
+    """Count consecutive blocked runs per source so quick refreshes can leave persistent blocks to the full run."""
+    for name, source in sources.items():
+        before = (published.get(name) or {}).get("blocked_streak", 0)
+        source["blocked_streak"] = before + 1 if source.get("state") == "blocked" else 0
+
+
+def _carry_forward(sources, published):
+    """A quick refresh only re-checks some sources; keep the last known record for the rest."""
+    for name, record in published.items():
+        sources.setdefault(name, record)
+
+
+def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "full") -> None:
+    if mode not in ("full", "quick"):
+        raise ValueError("FEED_MODE must be 'full' or 'quick'")
     with TemporaryDirectory() as directory:
         work = Path(directory)
         status_path = work / "status.json"
         listings = work / "listings.jsonl"
         command = [sys.executable, str(ROOT / "collector/collector.py"), "--days", str(days),
-                   "--status", str(status_path), "--workers", str(workers)]
+                   "--status", str(status_path), "--workers", str(workers), "--mode", mode]
         current_jobs = bucket.get_blob("jobs.json")
         current_meta = bucket.get_blob("meta.json")
         jobs_generation = current_jobs.generation if current_jobs is not None else 0
         meta_generation = current_meta.generation if current_meta is not None else 0
-        previous = _previous_sources(bucket)
+        published = _published_sources(bucket)
+        previous = _previous_sources(bucket, published)
         if previous:
             # Lets the collector start with the sources that were blocked or skipped last run.
             previous_path = work / "previous_sources.json"
@@ -193,8 +216,11 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         sources = json.loads(status_path.read_text(encoding="utf-8"))
         for source in sources.values():
             source.setdefault("state", source_state(source))
-        if not any(source["state"] in ("ok", "partial") for source in sources.values()):
+        # A quick refresh may legitimately re-check only sources that were failing, so only a full run
+        # treats "nothing worked" as an error.
+        if mode == "full" and not any(source["state"] in ("ok", "partial") for source in sources.values()):
             raise RuntimeError("Every career source failed. The existing feed was kept.")
+        _track_streaks(sources, published)
 
         jobs_path = work / "jobs.json"
         if current_jobs is not None:
@@ -210,8 +236,11 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         # Only sources that returned listings without errors count as successful; empty, partial and
         # blocked sources are reported separately rather than hidden in either total.
+        if mode == "quick":
+            _carry_forward(sources, published)
         meta["coverage"] = coverage(sources)
         meta["sources"] = sources
+        meta["refresh_mode"] = mode
         jobs = json.loads(jobs_path.read_text(encoding="utf-8"))
         review_started = time.monotonic()
         try:
@@ -238,4 +267,5 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4) -> None:
 
 if __name__ == "__main__":
     bucket = storage.Client().bucket(os.environ["FEED_BUCKET"])
-    refresh(bucket, days=int(os.environ.get("FEED_DAYS", "7")), workers=int(os.environ.get("FEED_WORKERS", "4")))
+    refresh(bucket, days=int(os.environ.get("FEED_DAYS", "7")), workers=int(os.environ.get("FEED_WORKERS", "4")),
+            mode=os.environ.get("FEED_MODE", "full"))

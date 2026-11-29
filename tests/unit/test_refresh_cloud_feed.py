@@ -185,7 +185,9 @@ def test_refresh_passes_previous_source_durations_to_the_collector(monkeypatch, 
         from pathlib import Path
 
         prior_path = Path(command[command.index("--previous") + 1])
-        assert json.loads(prior_path.read_text()) == previous
+        hints = json.loads(prior_path.read_text())
+        assert hints["Acme"]["state"] == "ok" and hints["Acme"]["seconds"] == 30.5
+        assert hints["Acme"]["blocked_streak"] == 0
         status_path = Path(command[command.index("--status") + 1])
         current = {"Acme": {"type": "workday", "state": "ok", "listed": 1, "kept": 0}}
         status_path.write_text(json.dumps(current))
@@ -272,3 +274,21 @@ def test_refresh_applies_only_explicit_closures_from_successful_sources(monkeypa
     entries = {job["id"]: job for job in json.loads(bucket.store["jobs.json"][0])}
     assert entries["acme_1"]["status"] == "open"
     assert "collectorClosure" not in entries["acme_1"]
+
+
+def test_blocked_streaks_count_consecutive_runs_and_carry_forward():
+    published = {"Tenant": {"state": "blocked", "blocked_streak": 1}, "Quiet": {"state": "ok", "checked_at": "t"},
+                 "Recovered": {"state": "blocked", "blocked_streak": 3}}
+    sources = {"Tenant": {"state": "blocked"}, "Recovered": {"state": "ok"}}
+    refresh._track_streaks(sources, published)
+    assert sources["Tenant"]["blocked_streak"] == 2 and sources["Recovered"]["blocked_streak"] == 0
+    refresh._carry_forward(sources, published)
+    assert sources["Quiet"] == {"state": "ok", "checked_at": "t"}
+    assert sources["Tenant"]["state"] == "blocked"  # this run's result wins over the published one
+
+
+def test_previous_sources_expose_hints_for_quick_selection():
+    hints = refresh._previous_sources(None, {"A": {"state": "blocked", "seconds": 4, "checked_at": "t"},
+                                             "B": {"state": "ok", "blocked_streak": 0}})
+    assert hints["A"]["blocked_streak"] == 1 and hints["B"]["blocked_streak"] == 0
+    assert hints["A"]["checked_at"] == "t"
