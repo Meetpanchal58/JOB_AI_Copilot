@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live job collector for Meet's role feed (Mumbai MMR, Pune, Gurugram/Noida, Bengaluru).
+"""Live job collector for Meet's role feed (Mumbai metro).
 
 Reads openings straight from each company's own hiring system, as listed in
 ats_config.json next to this file, so titles, posting dates and apply links are
@@ -43,8 +43,10 @@ from statistics import median
 from xml.etree import ElementTree
 
 try:
+    from .locations import clean_location, location_ok
     from .portal_probe import NoRedirect, extract_postings, read_robots
 except ImportError:  # Direct script invocation
+    from locations import clean_location, location_ok
     from portal_probe import NoRedirect, extract_postings, read_robots
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,18 +80,7 @@ PEOPLESTRONG_LIST_PATH = PEOPLESTRONG_API_PATH + "/jobs/v1"
 def is_peoplestrong_host(host):
     return bool(host and host.endswith(".peoplestrong.com"))
 
-# Cities Meet is open to (updated 24 Nov 2026). CITY_TERMS drive location searches on each system;
-# CITY_OF maps a posting's location text to one of the four city labels shown on the feed.
-CITY_TERMS = ["Mumbai", "Pune", "Bengaluru", "Bangalore", "Gurugram", "Gurgaon", "Noida", "Remote India"]
-CITY_OF = [
-    ("Mumbai", re.compile(r"mumbai|bombay|navi mumbai|thane|powai|goregaon|vikhroli|andheri|vashi|airoli|"
-                          r"belapur|bkc|bandra kurla|lower parel|worli|malad|turbhe", re.I)),
-    ("Pune", re.compile(r"\bpune\b|hinjewadi|kharadi|magarpatta|yerwada|viman nagar|hadapsar", re.I)),
-    ("Bengaluru", re.compile(r"bengaluru|bangalore|\bblr\b", re.I)),
-    ("Gurugram/Noida", re.compile(r"gurugram|gurgaon|noida|delhi ncr|new delhi|\bdelhi\b", re.I)),
-]
-LOCATION_OK = re.compile("|".join(r.pattern for _, r in CITY_OF), re.I)
-INDIA_REMOTE = re.compile(r"\b(?:remote|anywhere)\b.{0,35}\bindia\b|\bindia\b.{0,35}\bremote\b", re.I)
+CITY_TERMS = ["Mumbai"]
 TITLE_OK = re.compile(r"analy|data scien|decision scien|applied (ai|scien)|machine learning|\bml\b|"
                       r"\bai\b|gen ?ai|\bllm|insight|experiment|causal|forecast|pricing|revenue|growth|"
                       r"marketing science|measurement|attribution|\bcrm\b|personali[sz]|recommend|"
@@ -350,29 +341,6 @@ def title_ok(title):
     return bool(title) and not TITLE_BAD.search(check) and bool(TITLE_OK.search(title) or TECH_ENGINEERING.search(title))
 
 
-def location_ok(loc):
-    return bool(LOCATION_OK.search(loc or "") or INDIA_REMOTE.search(loc or ""))
-
-
-def clean_location(loc):
-    """Drop machine-readable fragments (JSON/dict dumps) some portals append to a location string."""
-    if not isinstance(loc, str) or "{" not in loc and "[" not in loc:
-        return loc
-    parts = []
-    for part in re.split(r"\s*\|\s*", loc):
-        part = part.strip()
-        if not part or part.startswith(("{", "[")) or re.search(r"['\"]\w+['\"]\s*:", part):
-            continue
-        if part not in parts:
-            parts.append(part)
-    return " | ".join(parts)
-
-
-def city_of(loc):
-    hits = [name for name, rx in CITY_OF if rx.search(loc or "")]
-    return " / ".join(hits) or ("India (remote)" if INDIA_REMOTE.search(loc or "") else "")
-
-
 def today():
     return dt.date.today().isoformat()
 
@@ -540,7 +508,7 @@ def oracle(c):
         yield from oracle_inventory(c, api, detail)
         return
 
-    # Find location facet ids for the four cities, then list each one newest first.
+    # Find location facet IDs for the Mumbai metro area, then list each one newest first.
     loc_ids = []
     for term in c.get("search_terms", CITY_TERMS):
         # Finder values are part of the query string: encode spaces and separators ("Remote India").
@@ -562,7 +530,10 @@ def oracle(c):
             reqs = item.get("requisitionList", [])
             for r in reqs:
                 rid = r.get("Id")
-                yield {"title": r.get("Title", ""), "location": r.get("PrimaryLocation", ""), "reqId": rid,
+                locations = [r.get("PrimaryLocation", ""), *(
+                    loc.get("Name") or loc.get("LocationName") for loc in r.get("secondaryLocations") or []
+                )]
+                yield {"title": r.get("Title", ""), "location": " | ".join(filter(None, locations)), "reqId": rid,
                        "applyLink": f"https://{host}/hcmUI/CandidateExperience/en/sites/{site}/job/{rid}",
                        "postedDate": to_date(r.get("PostedDate")),
                        "detail": lambda rid=rid: detail(rid)}
@@ -838,9 +809,8 @@ def greenhouse(c):
 
 def amazon(c):
     seen = set()
-    places = [("Mumbai", "Maharashtra"), ("Pune", "Maharashtra"), ("Bengaluru", "Karnataka"),
-              ("Gurugram", "Haryana"), ("Noida", "Uttar Pradesh")]
-    for (city, state), term in [(p, t) for p in places for t in c.get("search_terms", SEARCH_TERMS)]:
+    city, state = "Mumbai", "Maharashtra"
+    for term in c.get("search_terms", SEARCH_TERMS):
         d = get_json("https://www.amazon.jobs/en/search.json?" + urllib.parse.urlencode(
             {"base_query": term, "loc_query": f"{city}, {state}, IND", "city": city, "country": "IND",
              "result_limit": 100, "sort": "recent"}))
@@ -1410,8 +1380,57 @@ def natwest(c):
     )
 
 
+def citi_mumbai(c):
+    yield from html_job_board(
+        c, cards=r'<li class="sr-job-item">(.*?)</li>',
+        link=r'class="sr-job-item__link" href="([^"]+)"[^>]*>', title=r'class="sr-job-item__link"[^>]*>(.*?)</a>',
+        location=r'class="[^"]*sr-job-location">(.*?)</span>', detail_path=r'/job/[^/]+/[^/]+/\d+/\d+',
+        next_page=r'<a class="next" href="([^"]+)"', detail=jsonld_detail,
+        listing_path=re.escape(urllib.parse.urlsplit(c["career_url"]).path) + r'(?:/\d+)?',
+        total_count=r'data-total-results="([0-9,]+)"',
+    )
+
+
+def novartis(c):
+    yield from html_job_board(
+        c, cards=r'<tr class="(?:even|odd)"[^>]*>(.*?)</tr>',
+        link=r'views-field-field-job-title"><a href="([^"]+)"',
+        title=r'views-field-field-job-title"><a [^>]*>(.*?)</a>',
+        location=r'views-field-field-job-work-location">(.*?)</td>',
+        detail_path=r'/careers/career-search/job/details/req-[^/]+',
+        next_page=r'<a href="([^"]+)"[^>]*rel="next"', detail=jsonld_detail,
+        total_count=r'Showing ([0-9,]+) results',
+        posted=r'views-field-field-job-posted-date">(.*?)</td>',
+    )
+
+
+def equifax(c):
+    yield from html_job_board(
+        c, cards=r'<div class="card card-job">(.*?</ul>)',
+        link=r'class="stretched-link js-view-job" href="([^"]+)"',
+        title=r'class="stretched-link js-view-job" [^>]*>(.*?)</a>',
+        location=r'#map-marker"[^>]*></use>\s*</svg>(.*?)</li>',
+        detail_path=r'/en/jobs/[A-Za-z0-9-]+/[^/]+/?',
+        next_page=r'<a [^>]*href="([^"]+)"[^>]*rel="next(?: nofollow)?"',
+        requisition=r'class="[^"]*\bjs-job" data-id="([^"]+)"',
+        detail=jsonld_detail,
+    )
+
+
+def wtw(c):
+    yield from html_job_board(
+        c, cards=r'<tr role="link"[^>]*data-job-url="[^"]+"[^>]*>(.*?)</tr>',
+        link=r'<a id="link_job_title_[^"]+"[^>]*href="([^"]+)"',
+        title=r'<a id="link_job_title_[^"]+"[^>]*>(.*?)</a>',
+        location=r'<td class="job-search-results-location">(.*?)</td>',
+        detail_path=r'/jobs/[^/]+',
+        next_page=r'<a rel="next"[^>]*href="([^"]+)"', detail=jsonld_detail,
+    )
+
+
 def html_job_board(c, *, cards, link, title, location, detail_path, next_page, detail,
-                   remaining_count=None, requisition=None, detail_origin=None, listing_path=None):
+                   remaining_count=None, requisition=None, detail_origin=None, listing_path=None,
+                   total_count=None, posted=None):
     start = c["career_url"]
     origin = urllib.parse.urlsplit(start)
     detail_origin = detail_origin or (origin.scheme, origin.netloc)
@@ -1430,6 +1449,11 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
         job_cards = re.findall(cards, page, re.S)
         if not job_cards:
             raise ValueError("Listing contains no recognized job cards")
+        if len(seen_pages) == 1 and total_count:
+            count = re.search(total_count, page)
+            if not count:
+                raise ValueError("Listing has no advertised job count")
+            expected_total = int(count[1].replace(",", ""))
         if len(seen_pages) == 1 and remaining_count:
             count = re.search(remaining_count, page)
             if count:
@@ -1453,8 +1477,9 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
                 continue
             seen_jobs.add(job_id)
             new_jobs += 1
+            date = re.search(posted, card, re.S) if posted else None
             yield {"title": strip_html(job_title[1]), "location": strip_html(job_location[1]),
-                   "reqId": job_id, "postedDate": None, "applyLink": detail_url,
+                   "reqId": job_id, "postedDate": to_date(strip_html(date[1])) if date else None, "applyLink": detail_url,
                    "detail": lambda detail_url=detail_url: detail(detail_url)}
         if not new_jobs:
             raise ValueError("Listing pagination returned no new listings")
@@ -1490,12 +1515,13 @@ def jsonld_detail(url, *, bnp_application=False, strict=True):
     parts = []
     for loc in locations:
         address = loc.get("address", {}) if isinstance(loc, dict) else {}
-        if isinstance(address, dict):
-            country = address.get("addressCountry")
-            if isinstance(country, dict):
-                country = country.get("name")
-            fields = [address.get("addressLocality"), address.get("addressRegion"), country]
-            parts.append(", ".join(value for value in fields if isinstance(value, str) and value))
+        for item in address if isinstance(address, list) else [address]:
+            if isinstance(item, dict):
+                country = item.get("addressCountry")
+                if isinstance(country, dict):
+                    country = country.get("name")
+                fields = [item.get("addressLocality"), item.get("addressRegion"), country]
+                parts.append(", ".join(value for value in fields if isinstance(value, str) and value))
     requirements = jp.get("applicantLocationRequirements") or []
     if not isinstance(requirements, list):
         requirements = [requirements]
@@ -1517,7 +1543,7 @@ def jsonld_detail(url, *, bnp_application=False, strict=True):
         if application_url is None:
             raise ValueError("BNP Paribas detail has no official application link")
     identifier = jp.get("identifier")
-    requisition = identifier.get("value") if isinstance(identifier, dict) else None
+    requisition = identifier.get("value") if isinstance(identifier, dict) else identifier
     return {"location": " | ".join(filter(None, parts)), "postedDate": to_date(jp.get("datePosted")),
             "descriptionText": strip_html(jp.get("description", "")), "officialReqId": requisition,
             **({"officialApplicationUrl": application_url} if application_url else {}),
@@ -1911,6 +1937,7 @@ ADAPTERS = {"uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eig
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
+            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
 
 # These adapters use a shared URL regardless of the company slug.
@@ -2063,7 +2090,7 @@ def collect_company(c, cutoff, status, roles):
             continue
         status["kept"] += 1
         roles.append({"company": c["name"], "target": bool(c.get("target")), "title": stub["title"].strip(),
-                      "location": location, "city": city_of(location), "postedDate": posted, "closingDate": closing,
+                      "location": location, "city": "Mumbai", "postedDate": posted, "closingDate": closing,
                       "reqId": str(stub["reqId"]), "applyLink": stub["applyLink"],
                       **({"officialReqId": str(det["officialReqId"])} if det.get("officialReqId") else {}),
                       **({"officialApplicationUrl": det["officialApplicationUrl"]} if det.get("officialApplicationUrl") else {}),
@@ -2128,6 +2155,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         if only and name.lower() != only.lower():
             continue
         status[name] = {"type": kind, "listed": 0, "in_cities": 0, "kept": 0, "error": None}
+        career_url = c.get("supplied_career_url") or c.get("career_url")
+        if career_url:
+            status[name]["career_url"] = career_url
         if c.get("enabled", True) is False and not only:
             status[name]["disabled"] = True
             status[name]["error"] = c.get("reason") or "configured but not enabled"

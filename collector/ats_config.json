@@ -10,8 +10,9 @@
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-28: blocked (robots.txt HTTP 403 on jpmc.fa.oraclecloud.com)"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: blocked (robots.txt HTTP 403 on jpmc.fa.oraclecloud.com)",
+      "supplied_career_url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs"
     },
     {
       "name": "BlackRock",
@@ -24,9 +25,10 @@
       "note": "2026-11-26: Workday API Cloudflare-challenged; careers.blackrock.com Radancy search is disallowed by robots.txt, so it is not used.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Gurugram, Mumbai",
+      "cities": "Mumbai metro",
       "last_live_check": "2026-11-26: partial",
-      "location_facet": "locations"
+      "location_facet": "locations",
+      "supplied_career_url": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional"
     },
     {
       "name": "MSCI",
@@ -37,8 +39,9 @@
       "note": "iCIMS search listing + JSON-LD on job page",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Pune",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://globalcareers-msci.icims.com/jobs/search"
     },
     {
       "name": "S&P Global",
@@ -48,12 +51,13 @@
       "note": "Official Workday alternative. careers.spglobal.com robots.txt returned HTTP 403.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Gurugram, Mumbai",
+      "cities": "Mumbai metro",
       "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 7 retained, window complete)",
       "host": "spgi.wd5.myworkdayjobs.com",
       "workday_tenant": "spgi.wd5.myworkdayjobs.com/spgi/SPGI_Careers",
       "tenant": "spgi",
-      "site": "SPGI_Careers"
+      "site": "SPGI_Careers",
+      "supplied_career_url": "https://spgi.wd5.myworkdayjobs.com/SPGI_Careers"
     },
     {
       "name": "Morgan Stanley",
@@ -66,21 +70,23 @@
       "note": "Official Workday External replaces the robots-excluded Eightfold search.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 23 retained, window complete)"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 23 retained, window complete)",
+      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External"
     },
     {
       "name": "Mastercard",
       "target": true,
       "score": 10,
       "decision": "Keep",
-      "cities": "Navi Mumbai, Pune, Gurugram",
+      "cities": "Mumbai metro",
       "type": "phenom",
       "host": "careers.mastercard.com",
       "locale": "us/en",
       "verified": true,
       "note": "2026-11-26: official Phenom career site search service (India facet); fronts mastercard.wd1 Workday, whose API is Cloudflare-challenged.",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://careers.mastercard.com/us/en/mumbai-india"
     },
     {
       "name": "Morningstar",
@@ -93,21 +99,23 @@
       "note": "2026-11-28: the official morningstar board returned India jobs; the Americas board returned zero for the same filter.",
       "score": 9,
       "decision": "Keep",
-      "cities": "Navi Mumbai",
-      "last_live_check": "2026-11-28: listings verified"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: listings verified",
+      "supplied_career_url": "https://morningstar.wd5.myworkdayjobs.com/morningstar"
     },
     {
       "name": "Procter & Gamble",
       "target": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "phenom",
       "host": "www.pgcareers.com",
       "locale": "in/en",
       "verified": true,
       "note": "2026-11-26: official Phenom career site, India locale; fronts pg.wd5 Workday (Cloudflare-challenged).",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://www.pgcareers.com/in/en/search-results"
     },
     {
       "name": "Colgate-Palmolive",
@@ -122,8 +130,9 @@
       "note": "SuccessFactors official RSS feed, 20 items per query",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://jobs.colgate.com/"
     },
     {
       "name": "General Mills",
@@ -136,21 +145,23 @@
       "note": "200 response seen 2026-11-23; tenant often answers automated clients with a Cloudflare challenge (429)",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai",
-      "last_live_check": "2026-11-26: blocked"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: blocked",
+      "supplied_career_url": "https://genmills.wd1.myworkdayjobs.com/GMI_External_Careers"
     },
     {
       "name": "Barclays",
       "target": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Pune, Mumbai, Noida",
+      "cities": "Mumbai metro",
       "type": "radancy",
       "host": "search.jobs.barclays",
       "path_prefix": "",
       "verified": true,
       "note": "2026-11-26: official Radancy career site search (robots.txt permits); fronts barclays.wd3 Workday (Cloudflare-challenged).",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://search.jobs.barclays/search-jobs"
     },
     {
       "name": "NielsenIQ",
@@ -163,8 +174,9 @@
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai, Pune, Bengaluru, Gurugram",
-      "last_live_check": "2026-11-28: seven-day collector verified (81 listed, 16 retained, pagination complete)"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: seven-day collector verified (81 listed, 16 retained, pagination complete)",
+      "supplied_career_url": "https://nielseniq.com/global/en/jobs/?job_locations=india"
     },
     {
       "name": "LSEG",
@@ -177,8 +189,9 @@
       "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 7,
       "decision": "Keep (Target, below cutoff)",
-      "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-26: blocked"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: blocked",
+      "supplied_career_url": "https://lseg.wd3.myworkdayjobs.com/Careers"
     },
     {
       "name": "FedEx",
@@ -192,8 +205,9 @@
       "note": "Paradox site embeds search state; India roles apply on fedex.wd1 Workday; 25 results per query",
       "score": 7,
       "decision": "Keep (Target, below cutoff)",
-      "cities": "Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://careers.fedex.com/jobs"
     },
     {
       "name": "Johnson & Johnson",
@@ -206,9 +220,10 @@
       "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "last_live_check": "2026-11-26: partial",
-      "location_facet": "locations"
+      "location_facet": "locations",
+      "supplied_career_url": "https://jj.wd5.myworkdayjobs.com/JJ"
     },
     {
       "name": "Amazon",
@@ -218,8 +233,9 @@
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai, Gurugram",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://www.amazon.jobs/en/search?country%5B%5D=IND"
     },
     {
       "name": "Spotify",
@@ -229,8 +245,9 @@
       "verified": true,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://www.lifeatspotify.com/jobs?l=mumbai"
     },
     {
       "name": "Jio Platforms",
@@ -239,7 +256,7 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Navi Mumbai",
+      "cities": "Mumbai metro",
       "host": "careers.jio.com",
       "career_url": "https://careers.jio.com/frmfuncwisejob.aspx?flag=dfXcQTEqtps%3D&func=2pGaMqAexDY%3D",
       "coverage_status": "provisional",
@@ -254,14 +271,15 @@
       "reason": "2026-11-28: All 193 advertised public Workday requisitions traversed; official job details checked. Later API pages report total=0 and require preserving the initial count.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "host": "jiostar.wd102.myworkdayjobs.com",
       "tenant": "jiostar",
       "site": "JioStar",
       "country_facet": null,
       "detail_location": true,
       "timeout_seconds": 300,
-      "career_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar"
+      "career_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar",
+      "supplied_career_url": "https://jiostar.wd102.myworkdayjobs.com/JioStar"
     },
     {
       "name": "Reliance Retail (JioMart, Ajio)",
@@ -271,7 +289,8 @@
       "reason": "careers.ril.com returns a JS shell (159 bytes); no JSON listing",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru"
+      "cities": "Mumbai metro",
+      "career_url": "https://careers.ril.com/rilcareers/frmJobSearch.aspx"
     },
     {
       "name": "Nykaa",
@@ -283,7 +302,8 @@
       "last_live_check": "2026-11-28: official career board and sitemap both explicitly empty",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro",
+      "supplied_career_url": "https://careers.nykaa.com/"
     },
     {
       "name": "Media.net",
@@ -305,7 +325,7 @@
       "last_live_check": "2026-11-28: 28 listings with publication dates; 2 dated target-location roles retained in 7 days",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro"
     },
     {
       "name": "American Express",
@@ -317,15 +337,16 @@
       "note": "Oracle site confirmed as American Express; India roles are Gurugram, no Mumbai location facet today",
       "score": 10,
       "decision": "Keep",
-      "cities": "Gurugram, Bengaluru, Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs"
     },
     {
       "name": "Visa",
       "target": false,
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai",
+      "cities": "Mumbai metro",
       "career_url": "https://corporate.visa.com/en/jobs/",
       "type": "workday",
       "host": "visa.wd5.myworkdayjobs.com",
@@ -333,14 +354,15 @@
       "site": "Visa",
       "verified": false,
       "note": "2026-11-26: corporate.visa.com/en/jobs redirects to visa.wd5.myworkdayjobs.com/Visa. The old SmartRecruiters slug returned 0 postings and was wrongly counted as successful.",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "supplied_career_url": "https://visa.wd5.myworkdayjobs.com/Visa"
     },
     {
       "name": "Goldman Sachs",
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai",
+      "cities": "Mumbai metro",
       "type": "oracle",
       "verified": true,
       "host": "hdpc.fa.us2.oraclecloud.com",
@@ -348,7 +370,8 @@
       "country_location_id": "300000000228786",
       "career_url": "https://hdpc.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/LateralHiring/jobs?location=India&locationId=300000000228786&locationLevel=country&mode=location",
       "timeout_seconds": 330,
-      "last_live_check": "2026-11-28: Oracle LateralHiring India board reconciled 136 jobs across two pages; 19 dated target-location roles retained in the seven-day run."
+      "last_live_check": "2026-11-28: Oracle LateralHiring India board reconciled 136 jobs across two pages; 19 dated target-location roles retained in the seven-day run.",
+      "supplied_career_url": "https://higher.gs.com/results?page=1&sort=RELEVANCE"
     },
     {
       "name": "Bank of America",
@@ -359,8 +382,9 @@
       "note": "careers site's own JSON search service; detail via JSON-LD",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Gurugram",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://careers.bankofamerica.com/en-us/job-search"
     },
     {
       "name": "Deutsche Bank",
@@ -374,32 +398,35 @@
       "note": "2026-11-28: the official listing advertises Country; the default country facet names return HTTP 400.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Pune, Mumbai, Bengaluru",
-      "last_live_check": "2026-11-28: listings verified"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: listings verified",
+      "supplied_career_url": "https://db.wd3.myworkdayjobs.com/DBWebsite"
     },
     {
       "name": "UBS",
       "target": false,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Pune, Mumbai",
+      "cities": "Mumbai metro",
       "type": "none",
       "reason": "2026-11-26: jobs.ubs.com is a BrassRing (Kenexa) app with session-bound search; ubs.wd3 Workday site not confirmed (422).",
-      "verified": false
+      "verified": false,
+      "career_url": "https://www.ubs.com/global/en/careers/search-jobs.html"
     },
     {
       "name": "HSBC",
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Pune, Bengaluru, Mumbai",
+      "cities": "Mumbai metro",
       "type": "sf_rss",
       "verified": true,
       "host": "apply.careers.hsbc.com",
       "public_route": "search",
       "search_tiles": true,
       "timeout_seconds": 600,
-      "last_live_check": "2026-11-28: seven-day collector verified (181 listed, 46 retained)"
+      "last_live_check": "2026-11-28: seven-day collector verified (181 listed, 46 retained)",
+      "supplied_career_url": "https://portal.careers.hsbc.com/careers?location=India"
     },
     {
       "name": "BNP Paribas",
@@ -409,10 +436,11 @@
       "reason": "2026-11-28: Complete paced official India listing traversal: 432 listings, 77 seven-day records with descriptions in 339.8s. Application ATS path excludes crawling; official public detail pages remain the feed links.",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "career_url": "https://group.bnpparibas/en/careers/all-job-offers/india",
       "host": "group.bnpparibas",
-      "timeout_seconds": 600
+      "timeout_seconds": 600,
+      "supplied_career_url": "https://group.bnpparibas/en/careers/all-job-offers/india"
     },
     {
       "name": "Standard Chartered",
@@ -427,15 +455,16 @@
       "note": "SuccessFactors official RSS feed",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Bengaluru, Mumbai",
-      "last_live_check": "2026-11-26: ok"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://jobs.standardchartered.com/"
     },
     {
       "name": "Nomura",
       "target": false,
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "sf_rss",
       "verified": true,
       "last_live_check": "2026-11-28: seven-day collector verified (296 listed, 93 retained, pagination complete)",
@@ -444,7 +473,8 @@
       "category_path": "/Nomura/go/Career-Opportunities-India/9050900/",
       "talent_community_title": "Nomura Talent Community",
       "timeout_seconds": 600,
-      "coverage_status": "provisional"
+      "coverage_status": "provisional",
+      "supplied_career_url": "https://careers.nomura.com/Nomura/go/Career-Opportunities-India/9050900/"
     },
     {
       "name": "HDFC Bank",
@@ -454,7 +484,8 @@
       "reason": "RippleHire (hdfcbank.ripplehire.com) JS app; no public JSON confirmed",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro",
+      "career_url": "https://www.hdfc.bank.in/careers"
     },
     {
       "name": "ICICI Bank",
@@ -464,7 +495,8 @@
       "reason": "icicicareers.com returns a JS redirect shell; no JSON listing",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro",
+      "career_url": "https://careers.icici.bank.in/"
     },
     {
       "name": "Kotak Mahindra Bank (incl. Kotak Securities)",
@@ -473,11 +505,12 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "host": "hcbt.fa.em2.oraclecloud.com",
       "site": "CX",
       "last_live_check": "2026-11-27: ok",
-      "note": "2026-11-27: kotak.com careers links to Oracle Recruiting Cloud hcbt.fa.em2.oraclecloud.com site CX (no robots.txt). Live run: 716 India listings, 0 analytics roles in the 7-day window (mostly branch banking)."
+      "note": "2026-11-27: kotak.com careers links to Oracle Recruiting Cloud hcbt.fa.em2.oraclecloud.com site CX (no robots.txt). Live run: 716 India listings, 0 analytics roles in the 7-day window (mostly branch banking).",
+      "supplied_career_url": "https://hcbt.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/jobs"
     },
     {
       "name": "Axis Bank",
@@ -487,7 +520,8 @@
       "reason": "RippleHire (axisbank.ripplehire.com) JS app; no public JSON confirmed",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro",
+      "career_url": "https://axisbank.ripplehire.com/candidate/#list"
     },
     {
       "name": "Bajaj Finance",
@@ -500,7 +534,7 @@
       "last_live_check": "2026-11-28: 127 pages reconciled; 190 dated target-location roles retained in 7 days",
       "score": 8,
       "decision": "Keep",
-      "cities": "Pune, Mumbai"
+      "cities": "Mumbai metro"
     },
     {
       "name": "IDFC First Bank",
@@ -510,11 +544,12 @@
       "reason": "2026-11-28: Complete official India widget pagination: 1279 unique requisitions, 34 seven-day candidates with descriptions. The previous 1000-row cap was removed.",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "host": "careers.idfcfirst.bank.in",
       "locale": "in/en",
       "career_url": "https://careers.idfcfirst.bank.in/in/en/search-results",
-      "timeout_seconds": 300
+      "timeout_seconds": 300,
+      "supplied_career_url": "https://careers.idfcfirst.bank.in/in/en/search-results"
     },
     {
       "name": "Hindustan Unilever",
@@ -526,8 +561,9 @@
       "verified": true,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru",
-      "last_live_check": "2026-11-28: 26 India listings across 4 pages; 13 dated target-location roles retained in 7 days"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: 26 India listings across 4 pages; 13 dated target-location roles retained in 7 days",
+      "supplied_career_url": "https://careers.unilever.com/en/search-jobs"
     },
     {
       "name": "Mondelez",
@@ -540,8 +576,9 @@
       "note": "Official tenant-specific Workday host. Shared host robots.txt returned HTTP 422.",
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai",
-      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 10 retained, window complete)"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: seven-day collector verified (20 listed, 10 retained, window complete)",
+      "supplied_career_url": "https://mdlz.wd3.myworkdayjobs.com/External"
     },
     {
       "name": "Godrej Consumer Products",
@@ -554,7 +591,7 @@
       "last_live_check": "2026-11-29: 61 India listings across two pages, 53 target-location rows, zero in seven days",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "host": "careers.godrejindustries.com",
       "locale": "in/en",
       "selected_fields": {
@@ -567,7 +604,8 @@
         ]
       },
       "job_url_field": "jobSeqNo",
-      "coverage_status": "verified_zero"
+      "coverage_status": "verified_zero",
+      "supplied_career_url": "https://careers.godrejindustries.com/in/en/search-results"
     },
     {
       "name": "Asian Paints",
@@ -576,7 +614,7 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "host": "careers.asianpaints.com",
       "public_route": "search",
       "jobs_verified": true,
@@ -586,7 +624,8 @@
       ],
       "career_url": "https://careers.asianpaints.com/",
       "note": "Official portal lead confirmed; adapter execution and coverage still require live validation.",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://careers.asianpaints.com/"
     },
     {
       "name": "Marico",
@@ -596,7 +635,8 @@
       "reason": "marico.com careers has no job listing in page",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro",
+      "career_url": "https://marico.sensehq.com/careers"
     },
     {
       "name": "Diageo India",
@@ -609,7 +649,7 @@
       "note": "Cloudflare challenge (429) on every automated call; site name from careers-page link but no JSON response seen",
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Mumbai",
+      "cities": "Mumbai metro",
       "last_live_check": "2026-11-26: blocked"
     },
     {
@@ -622,8 +662,9 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai",
-      "last_live_check": "2026-11-28: 13 India listings reconciled; 2 dated target-location roles retained in 7 days"
+      "cities": "Mumbai metro",
+      "last_live_check": "2026-11-28: 13 India listings reconciled; 2 dated target-location roles retained in 7 days",
+      "supplied_career_url": "https://careers.loreal.com/search-jobs"
     },
     {
       "name": "Pidilite",
@@ -635,7 +676,7 @@
       "last_live_check": "2026-11-28: corporate-linked public board explicitly reported zero open jobs",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro"
     },
     {
       "name": "Mahindra & Mahindra",
@@ -645,12 +686,13 @@
       "verified": true,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "host": "jobs.mahindracareers.com",
       "public_route": "search",
       "detail_employer": "Mahindra & Mahindra Ltd",
       "timeout_seconds": 660,
-      "last_live_check": "2026-11-28: seven-day collector verified (586 listed, 51 retained, target pagination complete)"
+      "last_live_check": "2026-11-28: seven-day collector verified (586 listed, 51 retained, target pagination complete)",
+      "supplied_career_url": "https://jobs.mahindracareers.com/"
     },
     {
       "name": "Bajaj Finserv",
@@ -671,7 +713,7 @@
       "verified": true,
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai, Bengaluru",
+      "cities": "Mumbai metro",
       "host": "careers.tataconsumer.com",
       "public_route": "search",
       "jobs_verified": true,
@@ -681,7 +723,8 @@
       ],
       "detail_location": true,
       "note": "Candidate integration: existing documented RSS response; city must be confirmed from official detail. Live validation pending.",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://careers.tataconsumer.com/"
     },
     {
       "name": "Aditya Birla Capital",
@@ -695,7 +738,8 @@
       "last_live_check": "2026-11-28: 16 group pages reconciled; 490 legal-entity listings, zero retained in target locations over 7 days",
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai"
+      "cities": "Mumbai metro",
+      "supplied_career_url": "https://www.adityabirlacapital.com/careers/jobs"
     },
     {
       "name": "AB InBev",
@@ -712,7 +756,7 @@
       "target": false,
       "score": 10,
       "decision": "Keep",
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "phenom",
       "host": "talent.lowes.com",
       "locale": "in/en",
@@ -723,7 +767,7 @@
     {
       "name": "Target",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "target.wd5.myworkdayjobs.com",
       "tenant": "target",
@@ -739,13 +783,10 @@
       "target": false,
       "score": 10,
       "decision": "Keep",
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "avature",
       "host": "careers.tesco.com",
       "path": "en_GB/careers",
-      "search_terms": [
-        "Bengaluru"
-      ],
       "verified": true,
       "note": "2026-11-26: official Avature career site; Tesco India roles are in Bengaluru. Detail via JSON-LD.",
       "last_live_check": "2026-11-26: ok"
@@ -755,7 +796,7 @@
       "target": false,
       "score": 10,
       "decision": "Keep",
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "verified": true,
       "host": "walmart.wd504.myworkdayjobs.com",
@@ -776,7 +817,7 @@
     {
       "name": "Expedia",
       "target": false,
-      "cities": "Gurugram, Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "expedia.wd108.myworkdayjobs.com",
       "tenant": "expedia",
@@ -801,7 +842,7 @@
     {
       "name": "Intuit",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "radancy",
       "host": "jobs.intuit.com",
       "verified": true,
@@ -814,7 +855,7 @@
       "target": false,
       "score": 9,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "kenvue.wd5.myworkdayjobs.com",
       "tenant": "kenvue",
@@ -822,7 +863,8 @@
       "verified": false,
       "career_url": "https://jobs.kenvue.com/",
       "note": "2026-11-26: jobs.kenvue.com links to kenvue.wd5/kenvue; previous wd1/KenvueCareers answered HTTP 422 (invalid site).",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "supplied_career_url": "https://kenvue.wd5.myworkdayjobs.com/kenvue"
     },
     {
       "name": "Myntra",
@@ -837,7 +879,7 @@
     {
       "name": "Nike",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "nike.wd1.myworkdayjobs.com",
       "tenant": "nike",
@@ -851,7 +893,7 @@
     {
       "name": "PayPal",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "paypal.wd1.myworkdayjobs.com",
       "tenant": "paypal",
@@ -867,7 +909,7 @@
       "target": false,
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "career_url": "https://www.phonepe.com/careers/job-openings/",
       "type": "phonepe",
       "host": "www.phonepe.com",
@@ -880,7 +922,7 @@
       "target": false,
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "oracle",
       "career_url": "https://hdhe.fa.em3.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1",
       "host": "hdhe.fa.em3.oraclecloud.com",
@@ -893,7 +935,7 @@
     {
       "name": "Swiggy",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "smartrecruiters",
       "slug": "swiggy",
       "listing_verified": false,
@@ -905,7 +947,7 @@
     {
       "name": "Synchrony",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "radancy",
       "verified": true,
       "note": "2026-11-27: official radancy career site www.synchronycareers.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
@@ -918,7 +960,7 @@
     {
       "name": "Titan",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "phenom",
       "verified": true,
       "reason": "2026-11-28: Complete India widget pagination traversed; 268 unique requisitions after deduplicating location rows. Official detail samples include full descriptions.",
@@ -933,7 +975,7 @@
       "target": false,
       "score": 9,
       "decision": "Keep",
-      "cities": "Bengaluru, Gurugram",
+      "cities": "Mumbai metro",
       "type": "uber",
       "verified": true,
       "host": "jobs.uber.com",
@@ -955,18 +997,19 @@
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Noida, Bengaluru",
+      "cities": "Mumbai metro",
       "type": "phenom",
       "host": "careers.adobe.com",
       "locale": "us/en",
       "verified": true,
       "note": "2026-11-26: official Phenom career site search service (India facet); fronts adobe.wd5 Workday (Cloudflare-challenged).",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://careers.adobe.com/us/en/search-results"
     },
     {
       "name": "Allstate",
       "target": false,
-      "cities": "Bengaluru, Pune",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "allstate.wd5.myworkdayjobs.com",
       "tenant": "allstate",
@@ -980,7 +1023,7 @@
     {
       "name": "Angel One",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "my_next_hire",
       "host": "angelone.mynexthire.com",
       "career_url": "https://angelone.mynexthire.com/employer/jobs",
@@ -992,7 +1035,7 @@
     {
       "name": "ANZ",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "sf_rss",
       "host": "careers.anz.com",
       "public_route": "search",
@@ -1011,7 +1054,7 @@
     {
       "name": "AstraZeneca",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "radancy",
       "host": "careers.astrazeneca.com",
       "path_prefix": "",
@@ -1025,7 +1068,7 @@
     {
       "name": "Axis Max Life",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "zwayam",
       "verified": true,
       "score": 8,
@@ -1034,7 +1077,7 @@
       "api_host": "public.zwayam.com",
       "career_url": "https://career.axismaxlife.com/axismaxlife",
       "company_id": "15865",
-      "branch_pattern": "gurugram|gurgaon",
+      "branch_pattern": "\\b(?:mumbai|bombay|thane)\\b",
       "timeout_seconds": 1450,
       "coverage_status": "scoped",
       "last_live_check": "2026-11-28: all 395 Gurugram/Gurgaon jobs across nine official branches; 21 dated seven-day roles."
@@ -1052,7 +1095,7 @@
     {
       "name": "Coca-Cola",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "coke.wd1.myworkdayjobs.com",
       "tenant": "coke",
@@ -1066,7 +1109,7 @@
     {
       "name": "CRED",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "lever",
       "slug": "cred",
       "verified": true,
@@ -1077,7 +1120,7 @@
     {
       "name": "DBS Bank",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "dbs.wd3.myworkdayjobs.com",
       "tenant": "dbs",
@@ -1086,12 +1129,13 @@
       "note": "JSON 200 on 24 Nov 2026 (Bengaluru roles seen)",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "supplied_career_url": "https://dbs.wd3.myworkdayjobs.com/dbs_careers"
     },
     {
       "name": "Experian",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "smartrecruiters",
       "slug": "experian",
       "api_host": "jobs.experian.com",
@@ -1100,22 +1144,24 @@
       "verified": true,
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-28: seven-day collector verified (44 listed, 2 retained, pagination complete)"
+      "last_live_check": "2026-11-28: seven-day collector verified (44 listed, 2 retained, pagination complete)",
+      "supplied_career_url": "https://jobs.experian.com/jobs"
     },
     {
       "name": "Google",
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Bengaluru, Gurugram",
+      "cities": "Mumbai metro",
       "type": "none",
       "reason": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically.",
-      "verified": false
+      "verified": false,
+      "career_url": "https://www.google.com/about/careers/applications/jobs/results/?location=India"
     },
     {
       "name": "Groww",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "greenhouse",
       "slug": "groww",
       "verified": true,
@@ -1128,7 +1174,7 @@
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Mumbai, Bengaluru",
+      "cities": "Mumbai metro",
       "career_url": "https://jobs.gsk.com/in/en/search-results",
       "type": "phenom",
       "host": "jobs.gsk.com",
@@ -1140,7 +1186,7 @@
     {
       "name": "H&M",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "smartrecruiters",
       "slug": "hmgroup",
       "api_host": "career.hm.com",
@@ -1154,7 +1200,7 @@
     {
       "name": "HDFC ERGO",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "peoplestrong",
       "host": "hdfcergocareers.peoplestrong.com",
       "career_url": "https://hdfcergocareers.peoplestrong.com/",
@@ -1167,22 +1213,25 @@
     {
       "name": "HDFC Life",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
       "reason": "careers page 404",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://www.hdfclife.com/hdfc-careers/find-your-fit.html"
     },
     {
       "name": "ICICI Lombard",
       "target": false,
-      "cities": "Mumbai",
-      "type": "none",
+      "cities": "Mumbai metro",
+      "type": "peoplestrong",
       "verified": false,
-      "reason": "careers page 403",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://joinus-icicilombard.peoplestrong.com/",
+      "host": "joinus-icicilombard.peoplestrong.com",
+      "listing_date_authoritative": true
     },
     {
       "name": "ICICI Prudential Life",
@@ -1247,7 +1296,7 @@
     {
       "name": "Meesho",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "lever",
       "slug": "meesho",
       "verified": true,
@@ -1260,7 +1309,7 @@
       "target": false,
       "score": 8,
       "decision": "Keep",
-      "cities": "Gurugram, Bengaluru",
+      "cities": "Mumbai metro",
       "type": "natwest",
       "verified": true,
       "host": "jobs.natwestgroup.com",
@@ -1280,7 +1329,7 @@
     {
       "name": "Optum (UnitedHealth)",
       "target": false,
-      "cities": "Gurugram, Noida",
+      "cities": "Mumbai metro",
       "type": "radancy",
       "host": "careers.unitedhealthgroup.com",
       "verified": true,
@@ -1291,7 +1340,7 @@
     {
       "name": "PepsiCo",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "jibe",
       "verified": false,
       "note": "2026-11-27: official jibe career site www.pepsicojobs.com (robots.txt allows the search path) replaces the Workday tenant, which answers datacenter clients with a Cloudflare challenge.",
@@ -1304,7 +1353,7 @@
     {
       "name": "Pernod Ricard",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "pernodricard.wd3.myworkdayjobs.com",
       "tenant": "pernodricard",
@@ -1318,7 +1367,7 @@
     {
       "name": "Pfizer",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "pfizer.wd1.myworkdayjobs.com",
       "tenant": "pfizer",
@@ -1328,7 +1377,8 @@
       "score": 8,
       "decision": "Keep",
       "last_live_check": "2026-11-26: blocked",
-      "country_facet": "Location_Country"
+      "country_facet": "Location_Country",
+      "supplied_career_url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers"
     },
     {
       "name": "Ralph Lauren",
@@ -1343,7 +1393,7 @@
     {
       "name": "Razorpay",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "greenhouse",
       "slug": "razorpaysoftwareprivatelimited",
       "verified": true,
@@ -1354,7 +1404,7 @@
     {
       "name": "Reckitt",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "sf_rss",
       "host": "careers.reckitt.com",
       "public_route": "search",
@@ -1373,7 +1423,7 @@
     {
       "name": "SBI Card",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "oracle",
       "verified": true,
       "score": 8,
@@ -1388,7 +1438,7 @@
     {
       "name": "Tata Capital",
       "target": false,
-      "cities": "Mumbai",
+      "cities": "Mumbai metro",
       "type": "oracle",
       "host": "eofh.fa.em2.oraclecloud.com",
       "site": "CX",
@@ -1396,7 +1446,8 @@
       "note": "linked from tatacapital.com/careers",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: ok"
+      "last_live_check": "2026-11-26: ok",
+      "supplied_career_url": "https://eofh.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/jobs"
     },
     {
       "name": "Tata Digital (Tata Neu)",
@@ -1411,7 +1462,7 @@
     {
       "name": "TransUnion CIBIL",
       "target": false,
-      "cities": "Mumbai, Pune",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "transunion.wd5.myworkdayjobs.com",
       "tenant": "transunion",
@@ -1420,7 +1471,8 @@
       "note": "429 challenge; site name unconfirmed",
       "score": 8,
       "decision": "Keep",
-      "last_live_check": "2026-11-26: partial"
+      "last_live_check": "2026-11-26: partial",
+      "supplied_career_url": "https://www.transunion.com/about-us/careers/corporate-careers"
     },
     {
       "name": "Upstox",
@@ -1445,7 +1497,7 @@
     {
       "name": "Wells Fargo",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "workday",
       "host": "wf.wd1.myworkdayjobs.com",
       "tenant": "wf",
@@ -1540,6 +1592,388 @@
       "decision": "Candidate rejected: 2026-11-27 rubric: fails the crisis gate (300 job cuts June 2025, 200 more announced Oct 2026). Not enabled.",
       "evidence": "2026-11-26 live board: Data Scientist II (3-5 yrs) Pune on EU Lever (jobs.eu.lever.co/tomtom/8aa05b97...); check restructuring",
       "added_by": "Claude, expansion v3 screening"
+    },
+    {
+      "name": "Abbott",
+      "target": true,
+      "type": "phenom",
+      "verified": false,
+      "career_url": "https://www.jobs.abbott/",
+      "cities": "Mumbai metro",
+      "host": "www.jobs.abbott",
+      "locale": "us/en"
+    },
+    {
+      "name": "Aon",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://jobs.aon.com/",
+      "cities": "Mumbai metro",
+      "reason": "The supplied portal robots.txt returned HTTP 403."
+    },
+    {
+      "name": "Apollo Global Management",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://athene.wd5.myworkdayjobs.com/apollo_careers",
+      "cities": "Mumbai metro",
+      "host": "athene.wd5.myworkdayjobs.com",
+      "tenant": "athene",
+      "site": "apollo_careers"
+    },
+    {
+      "name": "Ares Management",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://aresmgmt.wd1.myworkdayjobs.com/External",
+      "cities": "Mumbai metro",
+      "host": "aresmgmt.wd1.myworkdayjobs.com",
+      "tenant": "aresmgmt",
+      "site": "External"
+    },
+    {
+      "name": "Atlassian",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.atlassian.com/company/careers/all-jobs",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Baker Hughes",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://careers.bakerhughes.com/",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Boston Consulting Group (BCG X)",
+      "target": true,
+      "type": "phenom",
+      "verified": false,
+      "career_url": "https://careers.bcg.com/global/en/search-results",
+      "cities": "Mumbai metro",
+      "host": "careers.bcg.com",
+      "locale": "global/en"
+    },
+    {
+      "name": "Citi",
+      "target": true,
+      "type": "citi_mumbai",
+      "verified": false,
+      "career_url": "https://jobs.citi.com/location/mumbai-jobs/287/1269750-1264418-1275339/4",
+      "cities": "Mumbai metro",
+      "host": "jobs.citi.com",
+      "supplied_career_url": "https://jobs.citi.com/"
+    },
+    {
+      "name": "CRISIL",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.crisil.com/en/home/careers.html",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Deloitte",
+      "target": true,
+      "type": "sf_rss",
+      "verified": false,
+      "career_url": "https://southasiacareers.deloitte.com/",
+      "cities": "Mumbai metro",
+      "host": "southasiacareers.deloitte.com",
+      "public_route": "search"
+    },
+    {
+      "name": "DHL Group",
+      "target": true,
+      "type": "phenom",
+      "verified": false,
+      "career_url": "https://careers.dhl.com/",
+      "cities": "Mumbai metro",
+      "host": "careers.dhl.com",
+      "locale": "amer/en"
+    },
+    {
+      "name": "Dun & Bradstreet",
+      "target": true,
+      "type": "lever",
+      "verified": false,
+      "career_url": "https://jobs.lever.co/dnb/?location=Mumbai+-+India",
+      "cities": "Mumbai metro",
+      "slug": "dnb"
+    },
+    {
+      "name": "Equifax",
+      "target": true,
+      "type": "equifax",
+      "verified": false,
+      "career_url": "https://careers.equifax.com/en/locations/mumbai/",
+      "cities": "Mumbai metro",
+      "host": "careers.equifax.com"
+    },
+    {
+      "name": "FIS",
+      "target": true,
+      "type": "phenom",
+      "verified": false,
+      "career_url": "https://careers.fisglobal.com/",
+      "cities": "Mumbai metro",
+      "host": "careers.fisglobal.com",
+      "locale": "us/en"
+    },
+    {
+      "name": "Fiserv",
+      "target": true,
+      "type": "phenom",
+      "verified": false,
+      "career_url": "https://careers.fiserv.com/",
+      "cities": "Mumbai metro",
+      "host": "careers.fiserv.com",
+      "locale": "us/en"
+    },
+    {
+      "name": "HERE Technologies",
+      "target": true,
+      "type": "icims",
+      "verified": false,
+      "career_url": "https://careers-here.icims.com/jobs/search",
+      "cities": "Mumbai metro",
+      "host": "careers-here.icims.com",
+      "detail_location": true
+    },
+    {
+      "name": "IQVIA",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://jobs.iqvia.com/",
+      "cities": "Mumbai metro",
+      "reason": "The supplied portal robots.txt returned HTTP 403."
+    },
+    {
+      "name": "ISS STOXX",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://issgovernance.wd1.myworkdayjobs.com/ISScareers",
+      "cities": "Mumbai metro",
+      "host": "issgovernance.wd1.myworkdayjobs.com",
+      "tenant": "issgovernance",
+      "site": "ISScareers"
+    },
+    {
+      "name": "Kantar",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.kantar.com/careers",
+      "cities": "Mumbai metro",
+      "reason": "The supplied careers page redirected to /404."
+    },
+    {
+      "name": "M&G Global Services",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://mgpru.wd3.myworkdayjobs.com/mandgprudential",
+      "cities": "Mumbai metro",
+      "host": "mgpru.wd3.myworkdayjobs.com",
+      "tenant": "mgpru",
+      "site": "mandgprudential"
+    },
+    {
+      "name": "Maersk",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.maersk.com/careers",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Marsh McLennan",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://mmc.wd1.myworkdayjobs.com/mmc",
+      "cities": "Mumbai metro",
+      "host": "mmc.wd1.myworkdayjobs.com",
+      "tenant": "mmc",
+      "site": "mmc"
+    },
+    {
+      "name": "McKinsey & Company (QuantumBlack)",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.mckinsey.com/careers/search-jobs",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Microsoft",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://careers.microsoft.com/v2/global/en/locations/mumbai.html",
+      "cities": "Mumbai metro",
+      "reason": "The supplied portal robots.txt redirects outside its canonical policy URL."
+    },
+    {
+      "name": "Moody's / ICRA",
+      "target": true,
+      "type": "radancy",
+      "verified": false,
+      "career_url": "https://careers.moodys.com/",
+      "cities": "Mumbai metro",
+      "host": "careers.moodys.com",
+      "path_prefix": "/en"
+    },
+    {
+      "name": "National Stock Exchange (NSE)",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.nseindia.in/static/careers-at-nse/jobs",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Novartis",
+      "target": true,
+      "type": "novartis",
+      "verified": false,
+      "career_url": "https://www.novartis.com/careers/career-search?country%5B%5D=LOC_IN",
+      "cities": "Mumbai metro",
+      "supplied_career_url": "https://www.novartis.com/careers/career-search",
+      "host": "www.novartis.com"
+    },
+    {
+      "name": "NPCI",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://careers.npci.org.in/jobs/Careers/",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "PwC",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://www.pwc.in/careers/experienced-jobs.html",
+      "cities": "Mumbai metro",
+      "host": "pwc.wd3.myworkdayjobs.com",
+      "tenant": "pwc",
+      "site": "Global_Experienced_Careers"
+    },
+    {
+      "name": "RELX / LexisNexis",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://relx.wd3.myworkdayjobs.com/risksolutions",
+      "cities": "Mumbai metro",
+      "host": "relx.wd3.myworkdayjobs.com",
+      "tenant": "relx",
+      "site": "risksolutions"
+    },
+    {
+      "name": "Roche",
+      "target": true,
+      "type": "phenom",
+      "verified": false,
+      "career_url": "https://careers.roche.com/",
+      "cities": "Mumbai metro",
+      "host": "careers.roche.com",
+      "locale": "global/en"
+    },
+    {
+      "name": "Schneider Electric",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://careers.se.com/",
+      "cities": "Mumbai metro",
+      "reason": "The supplied portal robots.txt returned HTTP 403."
+    },
+    {
+      "name": "ServiceNow",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://careers.servicenow.com/jobs/?location=Mumbai",
+      "cities": "Mumbai metro",
+      "reason": "The public jobs board returned the same global results across Mumbai searches and pagination."
+    },
+    {
+      "name": "Siemens",
+      "target": true,
+      "type": "avature",
+      "verified": false,
+      "career_url": "https://jobs.siemens.com/",
+      "cities": "Mumbai metro",
+      "host": "jobs.siemens.com",
+      "path": "en_US/externaljobs"
+    },
+    {
+      "name": "Sony Pictures Networks India",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.sonypicturesnetworks.com/current-openings",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "Tata AIG",
+      "target": true,
+      "type": "none",
+      "verified": false,
+      "career_url": "https://www.tata.com/careers/jobs/joblisting",
+      "cities": "Mumbai metro",
+      "reason": "No compatible public listing integration has been confirmed for the supplied portal."
+    },
+    {
+      "name": "TIAA",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://careers.tiaa.org/jobs",
+      "cities": "Mumbai metro",
+      "host": "tiaa.wd1.myworkdayjobs.com",
+      "tenant": "tiaa",
+      "site": "Search"
+    },
+    {
+      "name": "Trafigura",
+      "target": true,
+      "type": "workday",
+      "verified": false,
+      "career_url": "https://trafigura.wd3.myworkdayjobs.com/TrafiguraCareerSite",
+      "cities": "Mumbai metro",
+      "host": "trafigura.wd3.myworkdayjobs.com",
+      "tenant": "trafigura",
+      "site": "TrafiguraCareerSite"
+    },
+    {
+      "name": "WTW",
+      "target": true,
+      "type": "wtw",
+      "verified": false,
+      "career_url": "https://careers.wtwco.com/jobs/search?cities%5B%5D=Mumbai",
+      "cities": "Mumbai metro",
+      "host": "careers.wtwco.com",
+      "supplied_career_url": "https://careers.wtwco.com/"
     }
   ]
 }

@@ -29,7 +29,7 @@ def test_parallel_collection_keeps_shared_hosts_sequential(tmp_path, monkeypatch
         else:
             assert first_finished.is_set()
         yield {
-            "title": "Data Analyst", "location": "Pune", "reqId": name,
+            "title": "Data Analyst", "location": "Mumbai", "reqId": name,
             "applyLink": f"https://example.test/{name}", "postedDate": collector.today(),
             "detail": lambda: {"descriptionText": "Role details"},
         }
@@ -89,7 +89,7 @@ def test_rate_limit_skips_rest_of_shared_host(tmp_path, monkeypatch):
 def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):
     def get_json(url):
         if "expand=locationsFacet" in url:
-            return {"items": [{"locationsFacet": [{"Name": "Pune", "Id": 1}, {"Name": "Mumbai", "Id": 2}]}]}
+            return {"items": [{"locationsFacet": [{"Name": "Thane", "Id": 1}, {"Name": "Mumbai", "Id": 2}]}]}
         return {"items": [{"requisitionList": [{"Id": 42, "Title": "Data Analyst"}], "TotalJobsCount": 1}]}
 
     requested_ids = []
@@ -101,7 +101,7 @@ def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):
     monkeypatch.setattr(collector, "get_json", get_json)
     monkeypatch.setattr(collector, "oracle_detail", detail)
     monkeypatch.setattr(collector, "PAUSE", 0)
-    company = {"host": "jobs.example.test", "site": "Careers", "search_terms": ["Pune"]}
+    company = {"host": "jobs.example.test", "site": "Careers", "search_terms": ["Mumbai"]}
 
     jobs = list(collector.oracle(company))
 
@@ -110,13 +110,15 @@ def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):
     assert requested_ids == [42]
 
 
-def test_data_engineering_and_remote_filters():
+def test_data_engineering_and_mumbai_filters():
     for title in ("Data Engineer", "ML Engineer", "AI Engineer", "Generative AI Developer", "Business Intelligence Engineer"):
         assert collector.title_ok(title), title
     for title in ("HR Analyst", "Recruitment Analyst", "Software Engineer", "Data Entry Analyst"):
         assert not collector.title_ok(title), title
-    assert collector.location_ok("Remote - India")
-    assert not collector.location_ok("Remote - United States")
+    for location in ("Navi Mumbai", "Thane", "IN-Mumbai", "Pune | Mumbai"):
+        assert collector.location_ok(location)
+    for location in ("Pune", "Remote - India", "Gurugram", "Elsewhere | {'city': 'Mumbai'}"):
+        assert not collector.location_ok(location)
 
 def test_explicit_closing_date():
     assert collector.closing_from_description("Application deadline: 15 December 2026") == "2026-12-15"

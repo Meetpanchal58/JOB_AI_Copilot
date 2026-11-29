@@ -22,7 +22,10 @@ def dashboard(tmp_path, monkeypatch):
 
 
 def test_dashboard_only_serves_hosted_page_and_feed(dashboard, tmp_path):
-    jobs = [{"id": "fixture-1", "company": "Example", "title": "Analytics role"}]
+    jobs = [{"id": "fixture-1", "company": "Example", "title": "Analytics role", "location": "Mumbai"},
+            {"id": "other-city", "location": "Pune", "city": "Mumbai"},
+            {"id": "remote", "location": "Remote India"},
+            {"id": "unspecified"}]
     meta = {"ranAt": "2026-11-25T12:00:00", "newCount": 1}
     (tmp_path / "jobs.json").write_text(json.dumps(jobs), encoding="utf-8")
     (tmp_path / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
@@ -34,7 +37,7 @@ def test_dashboard_only_serves_hosted_page_and_feed(dashboard, tmp_path):
     assert 'src="https://cdnjs.cloudflare.com' not in page.text
     assert page.headers["cache-control"] == "no-store"
     assert dashboard.get("/healthz").json() == {"ok": True}
-    assert dashboard.get("/api/feed/jobs").json()[0]["id"] == jobs[0]["id"]
+    assert [job["id"] for job in dashboard.get("/api/feed/jobs").json()] == ["fixture-1"]
     assert dashboard.get("/api/feed/meta").json() == meta
     for path in ("/api/profile", "/api/applications", "/api/session", "/.env", "/private/base_resume.json"):
         assert dashboard.get(path).status_code == 404
@@ -56,8 +59,8 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         {"id": "growth role", "company": "Acme", "title": "Growth Analyst", "descriptionText": "Design A/B tests",
          "location": "Mumbai or Pune", "postedDate": today.isoformat(), "target": True},
         {"id": "reporting", "company": "Globex", "title": "Reporting Analyst", "descriptionText": "Credit risk dashboards",
-         "areas": ["bi"], "location": "BLR", "postedDate": (today - timedelta(days=2)).isoformat()},
-        {"id": "pricing", "title": "Pricing Analyst", "postedDate": (today - timedelta(days=10)).isoformat()},
+         "areas": ["bi"], "location": "Navi Mumbai", "postedDate": (today - timedelta(days=2)).isoformat()},
+        {"id": "pricing", "title": "Pricing Analyst", "location": "Thane", "postedDate": (today - timedelta(days=10)).isoformat()},
         {"id": "forecasting", "title": "Forecasting Analyst", "location": "Pune",
          "postedDate": (today - timedelta(days=20)).isoformat()},
     ]
@@ -79,19 +82,17 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         expect(cards).to_have_count(2)
         expect(page.locator("#role-count")).to_have_text("2 listings")
         expect(page.get_by_role("link", name="Open in local app")).to_have_count(0)
-        for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 4)]:
+        for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 3)]:
             page.locator("#date").select_option(value)
             expect(cards).to_have_count(count)
         page.locator("#role").select_option("PA")
         expect(cards).to_have_count(1)
         page.locator("#role").select_option("")
         page.locator("#priority").select_option("unrated")
-        expect(cards).to_have_count(4)
-        page.locator("#city").select_option("Pune")
-        expect(cards).to_have_count(2)
-        page.locator("#city").select_option("")
-        cards.first.get_by_role("button", name="Mark as applied").click()
         expect(cards).to_have_count(3)
+        expect(page.locator("#city")).to_have_count(0)
+        cards.first.get_by_role("button", name="Mark as applied").click()
+        expect(cards).to_have_count(2)
         page.locator("#applications").click()
         expect(cards).to_have_count(1)
         page.reload()
@@ -123,11 +124,11 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         }
 
     acme = job("Acme", "Thane and Pune", "BA", "recommended", "high", 80, target=True)
-    beacon = job("Beacon", "BLR", "Data Engineer", "recommended", "very_high", 97, yesterday)
-    stretch = job("Cobalt", "Gurugram", "DA", "stretch", "medium", 60)
-    old = job("Dune", "Remote India", "ML Engineer", "recommended", "low", 40, older)
+    beacon = job("Beacon", "Mumbai", "Data Engineer", "recommended", "very_high", 97, yesterday)
+    stretch = job("Cobalt", "Andheri", "DA", "stretch", "medium", 60)
+    old = job("Dune", "Vashi", "ML Engineer", "recommended", "low", 40, older)
     closed = job("Closed", "Mumbai", "AI Engineer", "recommended", "high", 80, status="closed")
-    expired = job("Expired", "Pune", "AI Engineer", "recommended", "high", 80, closingDate=yesterday)
+    expired = job("Expired", "Thane", "AI Engineer", "recommended", "high", 80, closingDate=yesterday)
     feed = tmp_path / "jobs.json"
     feed.write_text(json.dumps([acme, beacon, stretch, old, closed, expired]), encoding="utf-8")
     origin = "https://dashboard.example.run.app"
@@ -151,7 +152,6 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         page.locator("#relevance").select_option("recommended")
         expect(count).to_have_text("2 listings")
         expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Beacon"])
-        expect(page.locator("#city option")).to_have_text(["All cities", "Mumbai", "Pune", "Bengaluru"])
         expect(page.locator("#role option")).to_have_text(["All roles", "Business Analyst", "Data Engineer"])
         expect(page.locator("#priority option")).to_have_text(["All priorities", "Very high", "High"])
         expect(page.locator("#feed-scope")).to_contain_text("2 closed or past deadline")
@@ -166,7 +166,7 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
             "href", "https://careers.example.test/jobs/Beacon"
         )
         company.select_option("Acme")
-        page.locator("#city").select_option("Bengaluru")
+        page.locator("#role").select_option("Data Engineer")
         expect(cards).to_have_count(0)
         expect(count).to_have_text("0 listings")
         expect(page.get_by_text("No roles match these filters.")).to_be_visible()
@@ -180,7 +180,7 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         company.select_option("Dune")
 
         # Replace the jobs file without changing the metadata, as can happen between cloud object writes.
-        echo = job("Echo", "Pune", "PA", "recommended", "medium", 70)
+        echo = job("Echo", "Powai", "PA", "recommended", "medium", 70)
         feed.write_text(json.dumps([acme, echo]), encoding="utf-8")
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Echo"])
@@ -211,7 +211,7 @@ def test_local_app_preselects_dashboard_listing(env):
 
     env.set_jobs([{
         "id": "growth role", "company": "Example", "title": "Growth Analyst",
-        "descriptionText": "Design A/B tests with Python and SQL.", "location": "Pune",
+        "descriptionText": "Design A/B tests with Python and SQL.", "location": "Mumbai",
         "postedDate": "2020-01-01", "source": "greenhouse", "applyLink": "https://example.test/apply",
     }])
     with TestClient(local_app, base_url="http://localhost:8000") as client, sync_playwright() as playwright:
