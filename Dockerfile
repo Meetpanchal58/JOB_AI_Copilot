@@ -24,7 +24,7 @@ COPY backend/services/__init__.py backend/services/applicant_profile.py backend/
 COPY collector/locations.py collector/
 COPY web/index.html web/hosted.html web/
 COPY web/fonts web/fonts
-RUN chmod -R a+rX backend web && chmod a+r LICENSE
+RUN chmod -R a+rX backend collector web && chmod a+r LICENSE
 
 USER 10001:10001
 CMD ["sh", "-c", "exec python -m uvicorn backend.dashboard:app --host 0.0.0.0 --port \"${PORT:-8080}\""]
