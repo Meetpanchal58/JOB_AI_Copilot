@@ -581,7 +581,7 @@ def test_blocked_detail_keeps_role_from_listing(monkeypatch, tmp_path):
         status = collector.collect(7, status_path=str(out))
     roles = [json.loads(line) for line in buf.getvalue().splitlines()]
     assert len(calls) == 1  # after the first challenge, no more detail requests
-    assert len(roles) == 2 and all(r["detailPending"] and r["postedDate"] == hint and r["descriptionText"] == "" for r in roles)
+    assert len(roles) == 2 and all(r["detailPending"] and r["postedDate"] is None and r["postingDateUnknown"] and r["descriptionText"] == "" for r in roles)
     assert status["Acme"]["state"] == "partial"
 
 

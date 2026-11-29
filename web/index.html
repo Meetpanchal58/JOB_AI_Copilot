@@ -273,7 +273,7 @@ const DAY = 86400000;
 function today(){ const d=new Date(); d.setHours(0,0,0,0); return d; }
 function parseDay(s){ if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null; const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); }
 function freshDate(j){ return parseDay(j.postedDate) || parseDay(j.firstSeen); }
-function ageDays(j){ const d=freshDate(j); return d? Math.max(0,Math.round((today()-d)/DAY)) : null; }
+function ageDays(j){ const d=parseDay(j.postedDate); return d? Math.max(0,Math.round((today()-d)/DAY)) : null; }
 function str(v){ return typeof v==="string"? v : ""; }
 function safeUrl(u){ return typeof u==="string" && u.startsWith("https://") ? u : null; }
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
