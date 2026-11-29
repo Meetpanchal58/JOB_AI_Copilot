@@ -41,3 +41,14 @@ def test_title_cannot_hide_missing_description_or_override_unrelated_work():
     result = {"role": "Other", "score": 95, "experience": {"min": None}}
     assert visibility({"title": "HR Analyst", "descriptionText": ""}, result)[0] == "review"
     assert visibility({"title": "Data Analyst", "descriptionText": "Answer customer telephone calls."}, result)[0] == "excluded"
+
+
+def test_non_analytics_function_titles_are_excluded_even_with_tech_words_in_the_jd():
+    from backend.services.personalized_match import visibility
+    jd = "Use SQL and dashboards to track portfolio exposure. Python is a plus."
+    result = {"role": "DA", "role_confidence": "high", "score": 80, "experience": {"min": 2}, "candidate_years": 2.5}
+    for title in ("Credit Risk Specialist", "RSK-Market Risk", "Operations Manager", "Treasury Executive"):
+        assert visibility({"title": title, "descriptionText": jd}, result)[0] == "excluded", title
+    for title in ("Credit Risk Analyst", "Market Risk Data Scientist", "Operations Research Scientist",
+                  "Marketing Analytics Specialist"):
+        assert visibility({"title": title, "descriptionText": jd}, result)[0] != "excluded", title

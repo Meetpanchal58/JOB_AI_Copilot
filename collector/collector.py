@@ -6,7 +6,7 @@ ats_config.json next to this file, so titles, posting dates and apply links are
 the company's own. Standard library only.
 
 Usage
-  python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json]
+  python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json] [--mode full|quick]
       Prints one JSON line per opportunity in the configured locations, posted within N days
       or explicitly flagged as undated. Profile relevance is evaluated downstream.
   python3 collector.py check FILE
@@ -335,6 +335,20 @@ def title_ok(title):
 
 def location_ok(loc):
     return bool(LOCATION_OK.search(loc or "") or INDIA_REMOTE.search(loc or ""))
+
+
+def clean_location(loc):
+    """Drop machine-readable fragments (JSON/dict dumps) some portals append to a location string."""
+    if not isinstance(loc, str) or "{" not in loc and "[" not in loc:
+        return loc
+    parts = []
+    for part in re.split(r"\s*\|\s*", loc):
+        part = part.strip()
+        if not part or part.startswith(("{", "[")) or re.search(r"['\"]\w+['\"]\s*:", part):
+            continue
+        if part not in parts:
+            parts.append(part)
+    return " | ".join(parts)
 
 
 def city_of(loc):
@@ -1919,6 +1933,45 @@ def coverage(statuses):
             "failed": configured - counts["ok"]}
 
 
+QUICK_STALE_HOURS = float(os.getenv("COLLECT_QUICK_STALE_HOURS", "6"))
+QUICK_BLOCKED_STREAK = int(os.getenv("COLLECT_QUICK_BLOCKED_STREAK", "2"))
+
+
+def select_quick(companies, previous, now=None, stale_hours=None, blocked_streak=None):
+    """Choose the sources a quick refresh re-checks.
+
+    A source is re-checked when its last state was not ``ok``, when it was last collected more than
+    ``stale_hours`` ago (or never), or when it is new. Sources in a paced group (Workday) that were blocked in
+    each of the last ``blocked_streak`` runs are left for the full run, because retrying them
+    immediately only spends the shared challenge budget. Returns (selected, left_for_full_run)."""
+    stale_hours = QUICK_STALE_HOURS if stale_hours is None else stale_hours
+    blocked_streak = QUICK_BLOCKED_STREAK if blocked_streak is None else blocked_streak
+    now = now or dt.datetime.now(dt.timezone.utc)
+    selected, left = [], []
+    for c in companies:
+        prev = (previous or {}).get(c["name"])
+        kind = c.get("type")
+        if kind not in ADAPTERS or c.get("enabled", True) is False or not prev:
+            selected.append(c)  # unconfigured/disabled entries only record their state; new sources run
+            continue
+        host = (c.get("api_host") or SHARED_HOSTS.get(kind) or c.get("host") or kind).lower().rstrip(".")
+        paced = rate_group(host)[1] > 0
+        if paced and prev.get("state") == "blocked" and (prev.get("blocked_streak") or 0) >= blocked_streak:
+            left.append(c)
+            continue
+        stale = True
+        try:
+            checked = dt.datetime.fromisoformat(prev["checked_at"])
+            stale = (now - checked).total_seconds() > stale_hours * 3600
+        except (KeyError, TypeError, ValueError):
+            pass
+        if prev.get("state") != "ok" or stale:
+            selected.append(c)
+        else:
+            left.append(c)
+    return selected, left
+
+
 # ---------------------------------------------------------------- collect
 def collect_company(c, cutoff, status, roles):
     detail_blocked = None
@@ -1927,6 +1980,7 @@ def collect_company(c, cutoff, status, roles):
     for stub in ADAPTERS[c["type"]]({**c, "_cutoff": cutoff}):
         remaining()
         status["listed"] += 1
+        stub["location"] = clean_location(stub["location"])
         if not location_ok(stub["location"]) and not c.get("detail_location"):
             continue
         status["in_cities"] += 1
@@ -1967,7 +2021,7 @@ def collect_company(c, cutoff, status, roles):
             continue
         if not det.get("open", True) or (posted and posted < cutoff):
             continue
-        location = det.get("location") or stub["location"]
+        location = clean_location(det.get("location")) or stub["location"]
         if not location_ok(location):
             continue
         closing = det.get("closingDate") or stub.get("closingDate") or closing_from_description(det.get("descriptionText", ""))
@@ -2020,11 +2074,16 @@ def order_collection_lanes(lanes, previous):
     return sorted(lanes, key=priority)
 
 
-def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None):
+def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None, mode="full"):
     if workers < 1:
         raise ValueError("workers must be at least 1")
+    if mode not in ("full", "quick"):
+        raise ValueError("mode must be 'full' or 'quick'")
     with open(CONFIG, encoding="utf-8") as f:
         companies = prioritise(json.load(f)["companies"], previous)
+    if mode == "quick" and previous and not only:
+        companies, left = select_quick(companies, previous)
+        log(f"Quick refresh: checking {len(companies)} sources, leaving {len(left)} for the full run")
     cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     status, roles, hosts = {}, {}, {}
     for c in companies:
@@ -2094,6 +2153,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                     _company_deadline.reset(deadline_token)
             st["state"] = source_state(st)
             st["seconds"] = round(time.monotonic() - company_started, 1)
+            st["checked_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
@@ -2197,7 +2257,8 @@ def main(argv):
                 previous = json.load(f)
         except (OSError, ValueError):
             previous = None
-    collect(days, only, status_path, workers, previous=previous)
+    mode = argv[argv.index("--mode") + 1] if "--mode" in argv else os.getenv("FEED_MODE", "full")
+    collect(days, only, status_path, workers, previous=previous, mode=mode)
     if "--discovery-cache" in argv and status_path and not only:
         from contextlib import redirect_stdout
         from collector.portal_discovery import main as discover_portals

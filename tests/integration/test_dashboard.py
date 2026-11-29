@@ -145,6 +145,10 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         cards = page.locator("#feed article")
         count = page.locator("#role-count")
         company = page.locator("#company")
+        # The default view is Recommended + stretch; narrow it to Recommended for the facet checks below.
+        expect(count).to_have_text("3 listings")
+        expect(page.locator("#relevance")).to_have_value("relevant")
+        page.locator("#relevance").select_option("recommended")
         expect(count).to_have_text("2 listings")
         expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Beacon"])
         expect(page.locator("#city option")).to_have_text(["All cities", "Mumbai", "Pune", "Bengaluru"])
@@ -167,7 +171,8 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         expect(count).to_have_text("0 listings")
         expect(page.get_by_text("No roles match these filters.")).to_be_visible()
         page.get_by_role("button", name="Reset filters").click()
-        expect(cards).to_have_count(2)
+        expect(cards).to_have_count(3)
+        expect(page.locator("#relevance")).to_have_value("relevant")
         page.locator("#relevance").select_option("all")
         expect(company.locator("option")).to_have_text(["All companies", "Target companies", "Acme", "Beacon", "Cobalt"])
         page.locator("#date").select_option("")
@@ -249,7 +254,7 @@ def test_manual_refresh_starts_one_execution(dashboard, monkeypatch):
     calls = []
     state = {"running": False}
 
-    def cloud_job(method, suffix=""):
+    def cloud_job(method, suffix="", job="job-ai-feed-refresh"):
         calls.append((method, suffix))
         if method == "GET":
             last = {"name": "executions/1"} if state["running"] else {"name": "executions/0", "completionTime": "t"}
@@ -261,9 +266,59 @@ def test_manual_refresh_starts_one_execution(dashboard, monkeypatch):
     origin = {"origin": "https://dashboard.example.run.app"}
     assert dashboard.post("/api/feed/refresh", headers={"origin": "https://evil.example"}).status_code == 403
     assert dashboard.post("/api/feed/refresh").status_code == 403
-    assert dashboard.post("/api/feed/refresh", headers=origin).json() == {"accepted": True, "running": True, "operation": "operations/1"}
+    assert dashboard.post("/api/feed/refresh", headers=origin).json() == {"accepted": True, "running": True, "mode": "full", "operation": "operations/1"}
     status = dashboard.get("/api/feed/refresh-status").json()
     assert status["configured"] and status["running"] and status["execution"] == "executions/1"
     # A second click while the job runs does not start another execution.
     assert dashboard.post("/api/feed/refresh", headers=origin).json() == {"accepted": False, "running": True}
     assert [c for c in calls if c[0] == "POST"] == [("POST", ":run")]
+
+
+def test_manual_refresh_prefers_quick_job_and_waits_for_either(dashboard, monkeypatch):
+    import backend.dashboard as module
+
+    monkeypatch.setenv("FEED_REFRESH_PROJECT", "demo-project")
+    monkeypatch.setenv("FEED_QUICK_JOB", "job-ai-feed-refresh-quick")
+    running = {"job-ai-feed-refresh": False, "job-ai-feed-refresh-quick": False}
+    posts = []
+
+    def cloud_job(method, suffix="", job="job-ai-feed-refresh"):
+        if method == "GET":
+            done = {"name": job + "/executions/0", "completionTime": "t"}
+            return {"executions": [{"name": job + "/executions/1"} if running[job] else done]}
+        posts.append(job)
+        running[job] = True
+        return {"name": "operations/1"}
+
+    monkeypatch.setattr(module, "_cloud_job", cloud_job)
+    origin = {"origin": "https://dashboard.example.run.app"}
+    assert dashboard.get("/api/feed/refresh-status").json()["mode"] == "quick"
+    assert dashboard.post("/api/feed/refresh", headers=origin).json()["mode"] == "quick"
+    assert posts == ["job-ai-feed-refresh-quick"]
+    # A scheduled full run in progress also blocks a manual click, so two runs never publish together.
+    running["job-ai-feed-refresh-quick"] = False
+    running["job-ai-feed-refresh"] = True
+    assert dashboard.post("/api/feed/refresh", headers=origin).json() == {"accepted": False, "running": True}
+    assert posts == ["job-ai-feed-refresh-quick"]
+
+
+def test_manual_refresh_falls_back_when_quick_job_is_missing(dashboard, monkeypatch):
+    import backend.dashboard as module
+    from fastapi import HTTPException
+
+    monkeypatch.setenv("FEED_REFRESH_PROJECT", "demo-project")
+    monkeypatch.setenv("FEED_QUICK_JOB", "job-ai-feed-refresh-quick")
+    posts = []
+
+    def cloud_job(method, suffix="", job="job-ai-feed-refresh"):
+        if job.endswith("quick"):
+            raise HTTPException(503, "missing")
+        if method == "GET":
+            return {"executions": [{"name": "executions/0", "completionTime": "t"}]}
+        posts.append(job)
+        return {"name": "operations/1"}
+
+    monkeypatch.setattr(module, "_cloud_job", cloud_job)
+    origin = {"origin": "https://dashboard.example.run.app"}
+    assert dashboard.post("/api/feed/refresh", headers=origin).json()["mode"] == "full"
+    assert posts == ["job-ai-feed-refresh"]

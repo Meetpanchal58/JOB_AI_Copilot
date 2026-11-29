@@ -11,7 +11,7 @@
 <label>Role<select id="role"><option value="">All roles</option></select></label>
 <label>Priority<select id="priority"><option value="">All priorities</option></select></label>
 <label>Company<select id="company"><option value="">All companies</option></select></label>
-<label>Relevance<select id="relevance"><option value="recommended" selected>Recommended</option><option value="stretch">Stretch roles</option><option value="review">Needs review</option><option value="all">All collected roles</option></select></label><label>Sort<select id="sort"><option value="date">Newest first</option><option value="match">Best match</option></select></label>
+<label>Relevance<select id="relevance"><option value="relevant" selected>Recommended + stretch</option><option value="recommended">Recommended only</option><option value="stretch">Stretch roles</option><option value="review">Needs review</option><option value="all">All collected roles</option></select></label><label>Sort<select id="sort"><option value="date">Newest first</option><option value="match">Best match</option></select></label>
 <button id="reset-filters" type="button">Reset filters</button>
 </div><p id="role-count" class="muted" aria-live="polite"></p><p id="feed-scope" class="muted"></p></header><main id="feed"></main>
 <script>
@@ -37,7 +37,8 @@ function button(text,fn,cls){const b=E("button",text,cls);b.onclick=fn;return b}
 const facetIds=["city","role","priority","company"];
 const roleLabel=role=>({DA:"Data Analyst",BA:"Business Analyst",PA:"Product / Growth Analyst"}[role]||role);
 const priorityOf=j=>j.match?.priority||"unrated";
-const locationOf=j=>(j.location||"")+" "+(j.city||"");
+const cleanLoc=loc=>{if(typeof loc!=="string"||!/[{[]/.test(loc))return loc;const seen=[];for(const p of loc.split("|").map(x=>x.trim())){if(!p||/^[{[]/.test(p)||/['"]\w+['"]\s*:/.test(p)||seen.includes(p))continue;seen.push(p)}return seen.join(" | ")};
+const locationOf=j=>cleanLoc(j.location||"")+" "+(j.city||"");
 const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 function setOptions(id, options){
   const select=$(id), previous=select.value;
@@ -60,7 +61,7 @@ function render(){
   const days=+$("date").value, relevance=$("relevance").value;
   const available=jobs.filter(j=>!tracked[j.id]);
   const dated=available.filter(j=>!days||age(j)<days);
-  const scoped=dated.filter(j=>relevance==="all"||j.match?.visibility===relevance);
+  const scoped=dated.filter(j=>relevance==="all"||(relevance==="relevant"?["recommended","stretch"].includes(j.match?.visibility):j.match?.visibility===relevance));
   setOptions("city",Object.entries(cities).filter(([,pattern])=>scoped.some(j=>pattern.test(locationOf(j)))).map(([city])=>[city,city]));
   setOptions("role",unique(scoped.map(j=>j.match?.role)).map(role=>[role,roleLabel(role)]));
   setOptions("priority",Object.keys(labels).filter(priority=>scoped.some(j=>priorityOf(j)===priority)).map(priority=>[priority,labels[priority]]));
@@ -94,12 +95,12 @@ function render(){
 $("reset-filters").onclick=()=>{
   for(const id of facetIds)$(id).value="";
   $("date").value="7";
-  $("relevance").value="recommended";
+  $("relevance").value="relevant";
   $("sort").value="date";
   render();
 };
 function row(j,record=null){const r=E("article",null,"job"),top=E("div",null,"jobtop"),identity=E("div",null,"identity"),brand=E("div",(j.company||"Job").split(/[^a-zA-Z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""),"companymark"),details=E("div"),m=j.match||{};
-details.append(E("div",(j.company||"Unknown company")+(j.target?" · Target company":""),"company"),E("h2",j.title));const meta=E("div",null,"meta");for(const v of [j.location,roleLabel(m.role),"Experience: "+(m.experience?.label||"Not specified"),j.postedDate?"Posted: "+j.postedDate:age(j)===Infinity?"Date unknown":"First seen: "+dateOf(j),j.closingDate?"Closes: "+j.closingDate:"Closing date not published"])if(v)meta.append(E("span",v,"chip"));details.append(meta);identity.append(brand,details);
+details.append(E("div",(j.company||"Unknown company")+(j.target?" · Target company":""),"company"),E("h2",j.title));const meta=E("div",null,"meta");for(const v of [cleanLoc(j.location),roleLabel(m.role),"Experience: "+(m.experience?.label||"Not specified"),j.postedDate?"Posted: "+j.postedDate:age(j)===Infinity?"Date unknown":"First seen: "+dateOf(j),j.closingDate?"Closes: "+j.closingDate:"Closing date not published"])if(v)meta.append(E("span",v,"chip"));details.append(meta);identity.append(brand,details);
 const match=E("div",null,"matchbox"),num=E("div",m.score==null?"—":String(m.score),"matchnumber");num.append(E("small"," / 100"));match.append(E("small","Job match"),num,E("div",(labels[m.priority]||"Not rated")+" priority","priority "+(m.priority||"unrated")));if(m.score!=null){const bar=E("div",null,"track"),fill=E("span");fill.style.width=Math.max(0,Math.min(100,m.score))+"%";bar.append(fill);match.append(bar)}top.append(identity,match);r.append(top);
 const why=E("details",null,"explain");why.append(E("summary","Why this match?"));const scores=E("div",null,"scores");scores.append(metric("Resume skill coverage",m.skills_coverage),metric("Career interest alignment",m.interest_alignment),metric("Responsibility fit",m.responsibility_fit),metric("Experience fit",m.experience_fit),metric("Education fit",m.education_fit));why.append(scores,E("p",m.visibility_reason||""),E("p",m.education_reason||""),E("p",m.experience?.min!=null?"Experience requirement: "+m.experience.label+(m.candidate_years!=null?" · Your experience: "+m.candidate_years+" years":""):"Experience requirement not specified"),E("p","Matched: "+(m.matched_skills?.join(", ")||"Not available")),E("p","Gaps: "+(m.missing_skills?.join(", ")||"None identified")),E("p","Analysis: "+(m.analysis_method||"deterministic")),E("p","Role classification: "+(m.role_confidence||"unknown")+" confidence"+(m.role_evidence?.length?" · "+m.role_evidence.join(", "):"")),E("small","Match is a relevance estimate, not a hiring probability. Missing factors are not scored."));if(features.tailoring&&j.descriptionText&&!record){const output=E("div");const ai=button("AI role review (optional)",async()=>{ai.disabled=true;output.textContent="Reviewing job description…";try{const d=await api("api/semantic-review",{job_id:j.id});output.replaceChildren(E("p","AI suggested role: "+d.role),E("p",d.summary));for(const q of d.evidence)output.append(E("p",q,"muted"))}catch(e){output.textContent=e.message}finally{ai.disabled=false}});why.append(ai,output)}r.append(why);
 const actions=E("div",null,"actions");try{const u=new URL(j.applyLink);if(u.protocol==="https:"){const a=E("a",record?"Open employer portal":"Apply on company site","action primary");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";actions.append(a)}}catch(e){}
@@ -166,7 +167,7 @@ async function refresh(){
   }
 }
 let refreshRequested=false, requestBaseline="";
-async function checkRefresh(){const b=$("refresh-now"),s=$("refresh-state");try{const v=await api("api/feed/refresh-status");b.disabled=!v.configured||v.running||refreshRequested;if(!v.configured){s.textContent="Manual refresh not configured";return}if(v.running){s.textContent="Collecting jobs from career portals…";refreshRequested=false}else if(refreshRequested&&v.execution===requestBaseline){s.textContent="Refresh requested; waiting for execution";}else{refreshRequested=false;b.disabled=false;s.textContent=v.failed?"Last collection failed":v.completed?"Last collection completed: "+new Date(v.completed).toLocaleString():"Ready to refresh";await refresh()}}catch(e){b.disabled=true;s.textContent=e.message}}
-$("refresh-now").onclick=async()=>{const b=$("refresh-now");b.disabled=true;try{const before=await api("api/feed/refresh-status");requestBaseline=before.execution;await api("api/feed/refresh",{});refreshRequested=true;$("refresh-state").textContent="Refresh requested; checking career portals…"}catch(e){$("refresh-state").textContent=e.message;b.disabled=false}};
+async function checkRefresh(){const b=$("refresh-now"),s=$("refresh-state");try{const v=await api("api/feed/refresh-status");b.disabled=!v.configured||v.running||refreshRequested;if(!v.configured){s.textContent="Manual refresh not configured";return}if(v.running){s.textContent=(v.mode==="quick"?"Updating in the background (quick check of new and blocked sources). ":"Updating in the background. ")+"You can keep browsing; new jobs appear automatically.";refreshRequested=false}else if(refreshRequested&&v.execution===requestBaseline){s.textContent="Refresh requested; waiting for execution";}else{refreshRequested=false;b.disabled=false;s.textContent=v.failed?"Last collection failed":v.completed?"Last collection completed: "+new Date(v.completed).toLocaleString():"Ready to refresh";await refresh()}}catch(e){b.disabled=true;s.textContent=e.message}}
+$("refresh-now").onclick=async()=>{const b=$("refresh-now");b.disabled=true;try{const before=await api("api/feed/refresh-status");requestBaseline=before.execution;await api("api/feed/refresh",{});refreshRequested=true;$("refresh-state").textContent="Updating in the background. You can keep browsing; new jobs appear automatically."}catch(e){$("refresh-state").textContent=e.message;b.disabled=false}};
 for(const select of $("filters").querySelectorAll("select"))select.onchange=render;render();refresh();checkRefresh();setInterval(refresh,60000);setInterval(checkRefresh,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 </script></body></html>

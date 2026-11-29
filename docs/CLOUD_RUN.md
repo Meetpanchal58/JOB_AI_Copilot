@@ -118,6 +118,34 @@ gcloud run jobs update job-ai-feed-refresh --project "$PROJECT_ID" --region "$RE
   --image "$REGION-docker.pkg.dev/$PROJECT_ID/job-ai-copilot/feed-collector:latest"
 ```
 
+### Quick and full refresh
+
+The collector has two modes, set by `FEED_MODE` (or `--mode` on `collector.py`):
+
+- **full** (default): checks every source. It takes up to 45 minutes because all Workday tenants share one paced
+  lane. Run it every four hours.
+- **quick**: re-checks only sources whose last state was not `ok`, sources not collected for 6 hours
+  (`COLLECT_QUICK_STALE_HOURS`), and new sources. Workday tenants that were blocked in each of the last two runs
+  (`COLLECT_QUICK_BLOCKED_STREAK`) are left for the full run, because retrying them straight away only spends
+  the shared challenge budget. Sources it skips keep their last status in `meta.json`. Quick runs use short
+  limits (about six minutes) and finish in a few minutes.
+
+Each source in `meta.json` also records `checked_at` and `blocked_streak`, and `meta.json` has `refresh_mode`.
+
+Run this once to create the second job, its schedule and the Refresh button wiring. It reuses the full job's
+image and service account:
+
+```bash
+bash scripts/setup_quick_refresh.sh "$PROJECT_ID" "$REGION"
+```
+
+It creates `job-ai-feed-refresh-quick` (`FEED_MODE=quick`), schedules it at minute 50 of every hour
+(`job-ai-feed-quick`), moves the existing `job-ai-feed-hourly` trigger to every four hours, grants the dashboard
+permission to start and watch it, and sets `FEED_QUICK_JOB` on the dashboard. The Refresh button then starts the
+quick job. It is disabled while either job is running, so two runs never publish at once. Later releases update
+the quick job's image in `cloudbuild.yaml`, and a deploy starts a quick run instead of a full one. If
+`FEED_QUICK_JOB` is not set, or the job does not exist, the button starts the full job as before.
+
 ## 4. Roll out code updates
 
 ### Automatic releases from GitHub
