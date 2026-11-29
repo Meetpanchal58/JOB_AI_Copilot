@@ -4,9 +4,10 @@ import json
 import re
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.parse import urlsplit, urljoin
+from urllib.parse import quote, urlsplit, urljoin
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from urllib.robotparser import RobotFileParser
+from xml.etree import ElementTree
 
 CONFIG = Path(__file__).with_name("ats_config.json")
 
@@ -46,8 +47,97 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def robots_path(value):
+    """Normalize percent escapes without decoding reserved path delimiters."""
+    def escape(match):
+        byte = int(match[1], 16)
+        char = chr(byte)
+        return char if byte < 128 and (char.isalnum() or char in "-._~") else f"%{byte:02X}"
+
+    return re.sub(r"%([\da-fA-F]{2})", escape, quote(value, safe="/?:@!$&'()*+,;=-._~%[]"))
+
+
+def robots_matches(pattern, path):
+    anchored = pattern.endswith("$")
+    first, *rest = (pattern[:-1] if anchored else pattern).split("*")
+    if not path.startswith(first):
+        return False
+    if not rest:
+        return not anchored or path == first
+    remainder = path[len(first):]
+    if anchored:
+        last = rest.pop()
+        if not remainder.endswith(last):
+            return False
+        if last:
+            remainder = remainder[:-len(last)]
+    for chunk in rest:
+        index = remainder.find(chunk)
+        if index == -1:
+            return False
+        remainder = remainder[index + len(chunk):]
+    return True
+
+
+class PathRobotParser(RobotFileParser):
+    """Use the most specific applicable path rule, including wildcards and end anchors."""
+
+    def parse(self, lines):
+        self.modified()
+        self.groups = []
+        self.sitemaps = []
+        agents, rules, delay, has_rules = [], [], None, False
+        for line in lines:
+            name, _, value = line.split("#", 1)[0].partition(":")
+            name, value = name.strip().casefold(), value.strip()
+            if name == "sitemap" and value:
+                self.sitemaps.append(value)
+            elif name == "user-agent" and value:
+                if has_rules:
+                    self.groups.append((agents, rules, delay))
+                    agents, rules, delay, has_rules = [], [], None, False
+                agents.append(value.casefold())
+            elif agents and name in {"allow", "disallow", "crawl-delay"}:
+                has_rules = True
+                if name == "crawl-delay" and value.isascii() and value.isdigit() and len(value) <= 8:
+                    delay = max(delay or 0, int(value))
+                elif name != "crawl-delay" and value:
+                    pattern = robots_path(value)
+                    length = len(pattern.replace("*", "").removesuffix("$"))
+                    rules.append((length, name == "allow", pattern))
+        if agents:
+            self.groups.append((agents, rules, delay))
+
+    def _matching(self, agent):
+        product = agent.split("/", 1)[0].casefold()
+        groups = [(rules, delay) for agents, rules, delay in self.groups if product in agents]
+        return groups or [(rules, delay) for agents, rules, delay in self.groups if "*" in agents]
+
+    def can_fetch(self, useragent, url):
+        parts = urlsplit(url)
+        path = robots_path((parts.path or "/") + ("?" + parts.query if parts.query else ""))
+        matches = ((length, allow) for rules, _ in self._matching(useragent)
+                   for length, allow, pattern in rules if robots_matches(pattern, path))
+        return max(matches, default=(0, True))[1]
+
+    def crawl_delay(self, useragent):
+        return max((delay for _, delay in self._matching(useragent) if delay is not None), default=None)
+
+
+def sitemap_links(body):
+    """Read only sitemap index and URL inventory elements."""
+    if re.search(r"<!\s*(?:doctype|entity)", body, re.I):
+        raise ValueError("Sitemap contains a prohibited XML declaration")
+    root = ElementTree.fromstring(body)
+    kind = root.tag.rsplit("}", 1)[-1]
+    if kind not in {"sitemapindex", "urlset"}:
+        raise ValueError("Unsupported sitemap format")
+    entry = "sitemap" if kind == "sitemapindex" else "url"
+    return kind, [node.text.strip() for node in root.findall(f"./{{*}}{entry}/{{*}}loc") if node.text]
+
+
 def read_robots(origin, timeout=15, validate_url=None):
-    robots = RobotFileParser()
+    robots = PathRobotParser()
     url = f"{origin}/robots.txt"
     initial = urlsplit(url)
     seen = set()
@@ -61,9 +151,11 @@ def read_robots(origin, timeout=15, validate_url=None):
         request = Request(url, headers={"User-Agent": PROBE_AGENT})
         try:
             with opener.open(request, timeout=timeout) as response:
-                body = response.read(512_001).decode("utf-8", errors="replace")
+                body = response.read(512_001).decode("utf-8-sig", errors="replace")
                 if len(body.encode("utf-8")) > 512_000 or re.search(r"<html\b|<!doctype\s+html", body, re.I):
                     raise OSError("robots.txt returned HTML or exceeded size limit")
+                if body.lstrip().casefold().startswith(("{", "[", "<", "access denied", "unauthorized", "forbidden")):
+                    raise OSError("robots.txt returned a non-policy response")
                 robots.parse(body.splitlines())
                 return robots
         except HTTPError as error:

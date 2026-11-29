@@ -253,7 +253,7 @@ def test_servicenow_xml_feed_checks_employer_links(monkeypatch):
     assert job["postedDate"] == "2026-11-27"
     assert job["detail"]()["descriptionText"] == "Build reports."
     feed = feed.replace("https://careers.example.test", "https://other.example.test")
-    with pytest.raises(ValueError, match="invalid or duplicate"):
+    with pytest.raises(ValueError, match="invalid fields"):
         list(collector.servicenow(company))
 
 
@@ -323,3 +323,67 @@ def test_hdfc_life_reads_public_listing_and_matching_job_description(monkeypatch
     assert job["location"] == "Mumbai | BKC"
     assert job["applyLink"].endswith("jobRole=Technology&location=&reqId=123")
     assert job["detail"]()["descriptionText"] == "Responsibilities\nBuild models."
+
+
+def test_verified_fallback_retains_company_and_records_active_source(monkeypatch):
+    primary = {"name": "Employer", "type": "workday", "host": "primary.test", "target": True,
+               "fallbacks": [{"type": "structured_search", "host": "untested.test"},
+                             {"type": "structured_search", "host": "alternative.test", "verified": True}]}
+    calls = []
+
+    def collect(config, cutoff, status, roles):
+        calls.append(config["host"])
+        if config["type"] == "workday":
+            raise collector.Blocked("HTTP 429 from primary.test")
+        assert config["name"] == "Employer" and config["target"] is True
+        status.update(listed=1, kept=1, in_cities=1, closures=[{"reqId": "R1"}])
+        roles.append({"reqId": "R2"})
+
+    monkeypatch.setattr(collector, "collect_company", collect)
+    status, roles = {"listed": 0, "type": "workday"}, []
+    collector.collect_with_fallback(primary, "2026-11-23", status, roles)
+    assert calls == ["primary.test", "alternative.test"]
+    assert status["active_source"] == "structured_search"
+    assert "HTTP 429" in status["primary_error"]
+    assert "closures" not in status
+    assert roles == [{"reqId": "R2"}]
+
+
+def test_fallback_does_not_retry_blocked_host_or_replace_partial_inventory(monkeypatch):
+    company = {"name": "Employer", "type": "workday", "host": "primary.test",
+               "fallbacks": [{"type": "structured_search", "host": "primary.test", "verified": True}]}
+    calls = []
+
+    def collect(config, cutoff, status, roles):
+        calls.append(config["type"])
+        raise collector.Blocked("HTTP 403 challenge")
+
+    monkeypatch.setattr(collector, "collect_company", collect)
+    for listed in (0, 1):
+        with pytest.raises(collector.Blocked):
+            collector.collect_with_fallback(company, "2026-11-23", {"listed": listed}, [])
+    assert calls == ["workday", "workday"]
+
+
+def test_sitemap_connector_uses_jsonld_fields_and_skips_unrelated_urls(monkeypatch):
+    root = "https://careers.example.test"
+    sitemap = root + "/jobs.xml"
+    nested = root + "/jobs-part.xml"
+    job = root + "/job/123"
+    pages = {
+        sitemap: f"<sitemapindex><sitemap><loc>{nested}</loc></sitemap></sitemapindex>",
+        nested: f"<urlset><url><loc>{job}</loc></url><url><loc>{root}/company</loc></url>"
+                "<url><loc>https://other.example.test/job/124</loc></url></urlset>",
+        job: '<script type="application/ld+json">' + json.dumps({
+            "@type": "JobPosting", "title": "Analyst", "identifier": {"value": "R123"}, "datePosted": "2026-11-26",
+            "description": "<p>Analyze datasets</p>", "jobLocation": {"address": {"addressLocality": "Mumbai"}}
+        }) + "</script>",
+    }
+    monkeypatch.setattr(collector, "http", lambda url, **kw: (200, pages[url]))
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    [stub] = collector.sitemap_jsonld({"host": "careers.example.test", "sitemap_url": sitemap, "job_path": r"/job/\d+"})
+    assert stub["reqId"] == "R123"
+    assert stub["postedDate"] == "2026-11-26"
+    assert stub["location"] == "Mumbai"
+    assert stub["applyLink"] == job
+    assert stub["detail"]()["descriptionText"] == "Analyze datasets"

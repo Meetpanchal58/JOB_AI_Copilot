@@ -54,3 +54,47 @@ def test_robots_rejects_redirect_to_home_and_html_policy(monkeypatch):
     monkeypatch.setattr(p, 'build_opener', lambda *_: Html())
     with pytest.raises(OSError, match='returned HTML'):
         p.read_robots('https://example.com')
+
+
+def test_robots_specific_rules_query_anchors_and_advertised_maps():
+    from collector.portal_probe import PathRobotParser, PROBE_AGENT
+
+    rules = PathRobotParser()
+    rules.parse("""
+User-agent: *
+Disallow: /careers/
+Allow: /careers/jobs/public/
+Disallow: /careers/jobs/*?private=1$
+Allow: /careers/jobs/public/detail?private=1$
+Disallow: /career%2Fhidden
+Sitemap: https://example.com/careers/job-sitemap.xml
+""".splitlines())
+    assert not rules.can_fetch(PROBE_AGENT, "https://example.com/careers/search")
+    assert rules.can_fetch(PROBE_AGENT, "https://example.com/careers/jobs/public/opening")
+    assert not rules.can_fetch(PROBE_AGENT, "https://example.com/careers/jobs/public/opening?private=1")
+    assert rules.can_fetch(PROBE_AGENT, "https://example.com/careers/jobs/public/detail?private=1")
+    assert not rules.can_fetch(PROBE_AGENT, "https://example.com/career%2fhidden")
+    assert rules.can_fetch(PROBE_AGENT, "https://example.com/career/hidden")
+    assert rules.site_maps() == ["https://example.com/careers/job-sitemap.xml"]
+
+
+def test_robots_merges_matching_agent_groups_and_prefers_allow_on_tie():
+    from collector.portal_probe import PathRobotParser, PROBE_AGENT
+
+    rules = PathRobotParser()
+    rules.parse("""
+User-agent: *
+Disallow: /
+User-agent: Job-Feed-Collector
+Disallow: /private
+Disallow: /shared
+Crawl-delay: 2
+User-agent: job-feed-collector
+Allow: /shared
+Disallow: /other
+Crawl-delay: 5
+""".splitlines())
+    assert not rules.can_fetch(PROBE_AGENT, "https://example.com/private")
+    assert not rules.can_fetch(PROBE_AGENT, "https://example.com/other")
+    assert rules.can_fetch(PROBE_AGENT, "https://example.com/shared")
+    assert rules.crawl_delay(PROBE_AGENT) == 5
