@@ -50,7 +50,7 @@ and egress settings to the production settings being evaluated.
 STAGING_TAG=$(git rev-parse --short HEAD)
 STAGING_IMAGE="$STAGING_REGION-docker.pkg.dev/$STAGING_PROJECT/$STAGING_REPO/feed-collector-staging:$STAGING_TAG"
 gcloud builds submit . --project "$STAGING_PROJECT" --region "$STAGING_REGION" \
-  --config collector/cloudbuild.yaml \
+  --config collector/cloudbuild.staging.yaml \
   --service-account "projects/$STAGING_PROJECT/serviceAccounts/$STAGING_BUILD_SA" \
   --gcs-source-staging-dir "gs://$STAGING_BUILD_BUCKET/source" \
   --substitutions "_IMAGE=$STAGING_IMAGE"

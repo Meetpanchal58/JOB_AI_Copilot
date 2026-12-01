@@ -1,0 +1,12 @@
+substitutions:
+  _IMAGE: ""
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "--platform", "linux/amd64", "--file", "collector/Dockerfile", "--tag", "${_IMAGE}", "."]
+
+images: ["${_IMAGE}"]
+timeout: 900s
+options:
+  dynamicSubstitutions: true
+  logging: CLOUD_LOGGING_ONLY
