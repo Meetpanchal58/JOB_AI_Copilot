@@ -53,7 +53,7 @@ gcloud builds submit . --project "$STAGING_PROJECT" --region "$STAGING_REGION" \
   --config collector/cloudbuild.yaml \
   --service-account "projects/$STAGING_PROJECT/serviceAccounts/$STAGING_BUILD_SA" \
   --gcs-source-staging-dir "gs://$STAGING_BUILD_BUCKET/source" \
-  --substitutions "_REGION=$STAGING_REGION,_IMAGE=$STAGING_IMAGE"
+  --substitutions "_IMAGE=$STAGING_IMAGE"
 
 gcloud run jobs update "$STAGING_JOB" --project "$STAGING_PROJECT" --region "$STAGING_REGION" \
   --image "$STAGING_IMAGE" --tasks 1 --max-retries 0 --task-timeout 2700s \
