@@ -76,10 +76,12 @@ If a challenge blocks only a posting's detail page, the role is still kept from 
 location, apply link and the listing's "Posted N days ago" date) with `detailPending: true` and no description;
 a later run fills the description in. Each run starts with the sources that were blocked or skipped in the
 previous run (from `meta.json` → `sources`), so the same companies are not always the ones left out.
-Transient errors (5xx, timeouts) are retried with backoff. A rate limit or Cloudflare challenge is waited out at
-most twice (20 s, then 60 s, honouring `Retry-After`), within a shared budget per rate group
-(`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 300); after that the source is reported as blocked and the rest of
-that exact host is skipped. Challenges are never solved or evaded. The collector stops starting new companies
+Transient errors (5xx, timeouts) are retried with backoff. Plain HTTP 429 responses can be retried
+within the per-group wait budget (`COLLECT_CHALLENGE_BUDGET_SECONDS`, default 300). For HTTP 429 and 503,
+`Retry-After` accepts seconds and HTTP dates. Waits longer than two minutes, or beyond the
+remaining company budget, are kept in `rate-state.json` for later executions.
+A challenge or access refusal pauses requests to the responding host for three hours. Plain rate
+limits also increase the request spacing for the affected rate group for three hours. The collector stops starting new companies
 after `COLLECT_DEADLINE_SECONDS` (default 2100) so the run finishes within the 2700-second task timeout; any
 company not started is reported as skipped. With multiple workers, the collector uses the previous run's
 per-source durations to start longer groups ahead of shorter groups within the same retry priority.
@@ -108,12 +110,16 @@ re-enabled by setting `enabled` to `true`.
 `jobs.json` that were read from the official detail page within the last day (`FEED_DETAIL_REUSE_HOURS`, default
 24; each role records `detailCheckedAt`). A role that is still on its official listing reuses that description
 instead of downloading its detail page again, so large boards (Nomura, HSBC, Bajaj Finance) mostly fetch details
-only for new roles. `sources` → `detail_cached` counts reused details. Each detail is still re-read once a day.
+only for new roles. `sources` → `detail_cached` counts reused details. The separate `detail-cache.json` object also stores successfully fetched details for postings
+subsequently filtered out by date or location. Reuse requires a matching source, requisition and link.
+The object keeps up to 16 MiB of recent records. Listed details are reread after 24 hours by default.
 
-**Overlapping runs.** If another execution publishes the feed while a run is collecting (for example a scheduled run
-overlapping one started from the Refresh button), the later run merges its listings into the newer feed and
-publishes once more instead of failing. Paid JD reviews stop starting after `JD_REVIEW_SECONDS` (default 300) so a
-run with many new roles still finishes inside the task timeout; the rest are reviewed on the next run.
+**Overlapping runs.** Full, quick, and manual jobs that share a feed bucket also share the
+generation-checked `refresh-lease.json` lease. A job that finds an active lease exits before
+contacting any career sites. The holder releases it after collection and publication, including on
+handled failures. A terminated execution can leave the lease active for up to two hours.
+Keep every participating job's task timeout below two hours. Generation checks still protect
+feed publication during rollout. Paid JD reviews stop starting after `JD_REVIEW_SECONDS` (default 300).
 
 Each source in `meta.json` → `sources` has a `state`, and `meta.json` → `coverage` counts them:
 `ok` (listings returned, no errors; the only state counted as `successful`), `empty` (answered with zero listings;
@@ -147,7 +153,7 @@ gcloud run jobs update job-ai-feed-refresh --project "$PROJECT_ID" --region "$RE
 The collector has two modes, set by `FEED_MODE` (or `--mode` on `collector.py`):
 
 - **full** (default): checks every source. It takes up to 45 minutes because all Workday tenants share one paced
-  lane. Run it every four hours.
+  lane. Run it every three hours.
 - **quick**: re-checks only sources whose last state was not `ok`, sources not collected for 6 hours
   (`COLLECT_QUICK_STALE_HOURS`), and new sources. Workday tenants that were blocked in each of the last two runs
   (`COLLECT_QUICK_BLOCKED_STREAK`) are left for the full run, because retrying them straight away only spends
@@ -164,7 +170,7 @@ bash scripts/setup_quick_refresh.sh "$PROJECT_ID" "$REGION"
 ```
 
 It creates `job-ai-feed-refresh-quick` (`FEED_MODE=quick`), schedules it at minute 50 of every hour
-(`job-ai-feed-quick`), moves the existing `job-ai-feed-hourly` trigger to every four hours, grants the dashboard
+(`job-ai-feed-quick`), moves the existing `job-ai-feed-hourly` trigger to every three hours, grants the dashboard
 permission to start and watch it, and sets `FEED_QUICK_JOB` on the dashboard. The Refresh button then starts the
 quick job. It is disabled while either job is running, so two runs never publish at once. Later releases update
 the quick job's image in `cloudbuild.yaml`, and a deploy starts a quick run instead of a full one. If

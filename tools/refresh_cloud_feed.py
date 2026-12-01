@@ -18,11 +18,11 @@ from google.api_core.exceptions import PreconditionFailed
 from google.cloud import storage
 
 from tools.build_feed_json import main as build_feed
-from collector.collector import coverage, source_state
+from collector.collector import DETAIL_REUSE_HOURS, coverage, detail_is_fresh, source_state
 
 ROOT = Path(__file__).resolve().parents[1]
-# A stored description is reused while its role stays listed, but read again from the official page this often.
-DETAIL_REUSE_HOURS = float(os.getenv("FEED_DETAIL_REUSE_HOURS", "24"))
+REFRESH_LEASE_SECONDS = 7200  # Must exceed the timeout of every job using this bucket.
+REFRESH_LEASE_BLOB = "refresh-lease.json"
 # Paid JD reviews stop starting after this many seconds, so a run with many new roles still finishes inside the
 # Cloud Run task timeout; the rest are reviewed by the next run (reviews are cached).
 REVIEW_SECONDS = float(os.getenv("JD_REVIEW_SECONDS", "300"))
@@ -225,21 +225,51 @@ def known_details(jobs_path, now=None, hours=None):
             continue
         if not job.get("descriptionText") or not job.get("reqId"):
             continue
-        try:
-            checked = dt.datetime.fromisoformat(job["detailCheckedAt"])
-        except (KeyError, TypeError, ValueError):
-            continue
-        if checked.tzinfo is None or (now - checked).total_seconds() > hours * 3600:
+        if not detail_is_fresh(job, now, hours):
             continue
         known[f"{job.get('company', '')}|{job['reqId']}".lower()] = {
             k: job[k] for k in ("postedDate", "closingDate", "location", "descriptionText", "officialReqId",
-                                "officialApplicationUrl", "detailCheckedAt") if job.get(k)}
+                                "officialApplicationUrl", "detailCheckedAt", "applyLink", "source") if job.get(k)}
     return known
 
 
 def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "full") -> None:
     if mode not in ("full", "quick"):
         raise ValueError("FEED_MODE must be 'full' or 'quick'")
+    # Use one lease across manual, quick and full executions. A generation check
+    # serializes acquisition even when two jobs read an expired lease together.
+    current = bucket.get_blob(REFRESH_LEASE_BLOB)
+    if current is not None:
+        try:
+            lease = json.loads(current.download_as_text(if_generation_match=current.generation))
+        except PreconditionFailed:
+            print("Feed refresh lease changed; skipping this execution", file=sys.stderr)
+            return
+        if lease["expires_at"] > time.time():
+            print("A feed refresh is already running; skipping this execution", file=sys.stderr)
+            return
+    lease_blob = bucket.blob(REFRESH_LEASE_BLOB)
+    try:
+        lease_blob.upload_from_string(
+            json.dumps({"expires_at": time.time() + REFRESH_LEASE_SECONDS}),
+            content_type="application/json", if_generation_match=current.generation if current else 0,
+        )
+    except PreconditionFailed:
+        print("Another feed refresh acquired the lease; skipping this execution", file=sys.stderr)
+        return
+    generation = lease_blob.generation
+    try:
+        _refresh_feed(bucket, days, workers, mode)
+    finally:
+        try:
+            lease_blob.upload_from_string(
+                '{"expires_at": 0}', content_type="application/json", if_generation_match=generation,
+            )
+        except PreconditionFailed:
+            print("Feed refresh lease changed before release", file=sys.stderr)
+
+
+def _refresh_feed(bucket, days, workers, mode):
     with TemporaryDirectory() as directory:
         work = Path(directory)
         status_path = work / "status.json"
@@ -263,12 +293,20 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
         robots_path = work / "robots_cache.json"
         robots_generation = _download_robots_cache(bucket, robots_path)
         command += ["--robots-cache", str(robots_path)]
+        rate_path = work / "rate_state.json"
+        rate_generation = _download_cache(bucket, rate_path, RATE_STATE_BLOB)
+        command += ["--rate-state", str(rate_path)]
+        detail_path = work / "detail_cache.json"
+        detail_generation = _download_cache(bucket, detail_path, DETAIL_CACHE_BLOB)
+        command += ["--detail-cache", str(detail_path)]
         collect_started = time.monotonic()
         try:
             with listings.open("w", encoding="utf-8") as output:
                 subprocess.run(command, stdout=output, check=True)
         finally:
             _upload_robots_cache(bucket, robots_path, robots_generation)
+            _upload_cache(bucket, rate_path, rate_generation, RATE_STATE_BLOB)
+            _upload_cache(bucket, detail_path, detail_generation, DETAIL_CACHE_BLOB)
         collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
         _keep_deferred(sources, published)
@@ -302,30 +340,43 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
 
 
 ROBOTS_CACHE_BLOB = "robots-cache.json"
+RATE_STATE_BLOB = "rate-state.json"
+DETAIL_CACHE_BLOB = "detail-cache.json"
 
 
 def _download_robots_cache(bucket, path):
-    """Fetch the robots.txt policies saved by earlier runs; a missing or unreadable cache just means fresh reads."""
+    return _download_cache(bucket, path, ROBOTS_CACHE_BLOB)
+
+
+def _download_cache(bucket, path, name):
     try:
-        blob = bucket.get_blob(ROBOTS_CACHE_BLOB)
+        blob = bucket.get_blob(name)
         if blob is None:
             return 0
         blob.download_to_filename(path, if_generation_match=blob.generation)
         return blob.generation
-    except Exception as error:  # the cache only saves requests
-        print("robots.txt cache unavailable:", type(error).__name__, file=sys.stderr)
+    except Exception as error:
+        if name == RATE_STATE_BLOB:
+            raise
+        print(f"{name} unavailable:", type(error).__name__, file=sys.stderr)
         return 0
 
 
 def _upload_robots_cache(bucket, path, generation):
+    _upload_cache(bucket, path, generation, ROBOTS_CACHE_BLOB)
+
+
+def _upload_cache(bucket, path, generation, name):
     try:
         if Path(path).exists():
-            bucket.blob(ROBOTS_CACHE_BLOB).upload_from_filename(
+            bucket.blob(name).upload_from_filename(
                 path, content_type="application/json", if_generation_match=generation)
     except PreconditionFailed:
-        print("robots.txt cache changed during collection; keeping the newer copy", file=sys.stderr)
+        print(f"{name} changed during collection; keeping the newer copy", file=sys.stderr)
     except Exception as error:
-        print("robots.txt cache not saved:", type(error).__name__, file=sys.stderr)
+        if name == RATE_STATE_BLOB:
+            raise
+        print(f"{name} not saved:", type(error).__name__, file=sys.stderr)
 
 
 def _download_feed(bucket, jobs_path):

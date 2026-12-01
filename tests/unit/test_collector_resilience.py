@@ -27,6 +27,7 @@ def fast(monkeypatch):
     monkeypatch.setattr(collector, "CHALLENGE_BACKOFF", (0.0, 0.0))
     monkeypatch.setattr(collector, "_challenge_spent", {})
     monkeypatch.setattr(collector, "_rate_next", {})
+    monkeypatch.setattr(collector, "RATE_STATE", {})
 
 
 def test_transient_server_errors_are_retried(monkeypatch):
@@ -56,19 +57,6 @@ def test_network_errors_are_retried_then_raised(monkeypatch):
     assert len(calls) == 3
 
 
-def test_source_specific_retry_status(monkeypatch):
-    responses = iter([http_error("u", 403), Response('{"jobsList": []}')])
-
-    def urlopen(request, **_):
-        item = next(responses)
-        if isinstance(item, Exception):
-            raise item
-        return item
-
-    monkeypatch.setattr(collector.urllib.request, "urlopen", urlopen)
-    assert collector.http("https://example.test/x", retry_statuses={403}) == (200, '{"jobsList": []}')
-
-
 def test_403_is_not_retried_by_default(monkeypatch):
     calls = []
 
@@ -91,31 +79,57 @@ def test_cloudflare_challenge_is_bounded_and_never_solved(monkeypatch):
     monkeypatch.setattr(collector.urllib.request, "urlopen", urlopen)
     with pytest.raises(collector.Blocked, match="challenge"):
         collector.http("https://acme.wd1.myworkdayjobs.com/wday/cxs/acme/site/jobs", body={})
-    assert len(calls) == 3
+    assert len(calls) == 1
+    with pytest.raises(collector.Blocked, match="cooldown"):
+        collector.http(calls[0], body={})
+    assert len(calls) == 1
 
 
-def test_challenge_recovers_after_wait(monkeypatch):
-    responses = iter([http_error("u", 429, {"cf-mitigated": "challenge"}), Response('{"total": 0}')])
+def test_retry_after_date_and_long_cooldown_survive_restart(monkeypatch, tmp_path):
+    import datetime as dt
 
-    def urlopen(request, **_):
-        item = next(responses)
-        if isinstance(item, Exception):
-            raise item
-        return item
+    now = dt.datetime(2026, 12, 1, 5, tzinfo=dt.timezone.utc)
+    monkeypatch.setattr(collector, "_utcnow", lambda: now)
+    monkeypatch.setattr(collector.time, "time", lambda: now.timestamp())
+    url = "https://api.example.test/jobs"
+    calls = []
 
-    monkeypatch.setattr(collector.urllib.request, "urlopen", urlopen)
-    assert collector.get_json("https://acme.wd1.myworkdayjobs.com/x", {}) == {"total": 0}
+    def limited(request, **_):
+        calls.append(request.full_url)
+        raise http_error(url, 429, {"Retry-After": "Tue, 01 Dec 2026 15:00:00 GMT"})
+
+    monkeypatch.setattr(collector.urllib.request, "urlopen", limited)
+    with pytest.raises(collector.Blocked, match="HTTP 429"):
+        collector.http(url)
+    path = tmp_path / "rate.json"
+    collector.save_rate_state(path)
+    collector.RATE_STATE.clear()
+    collector.load_rate_state(path)
+    assert collector.RATE_STATE["api.example.test"]["until"] == now.timestamp() + 36000
+    with pytest.raises(collector.Blocked, match="cooldown"):
+        collector.http(url)
+    assert calls == [url]
+
+
+def test_service_unavailable_honors_retry_after(monkeypatch):
+    monkeypatch.setattr(collector.urllib.request, "urlopen",
+                        lambda request, **_: (_ for _ in ()).throw(http_error(request.full_url, 503, {"Retry-After": "600"})))
+    with pytest.raises(collector.Blocked, match="HTTP 503"):
+        collector.http("https://jobs.example.test/list")
+    assert collector.RATE_STATE["jobs.example.test"]["until"] > collector.time.time() + 595
 
 
 def test_challenge_budget_is_shared_by_rate_group(monkeypatch):
     monkeypatch.setattr(collector, "CHALLENGE_BACKOFF", (5.0, 5.0))
     monkeypatch.setattr(collector, "CHALLENGE_BUDGET", 5.0)
-    monkeypatch.setattr(collector.time, "sleep", lambda seconds: None)
+    clock = [1000.0]
+    monkeypatch.setattr(collector.time, "time", lambda: clock[0])
+    monkeypatch.setattr(collector.time, "sleep", lambda seconds: clock.__setitem__(0, clock[0] + seconds))
     calls = []
 
     def urlopen(request, **_):
         calls.append(request.full_url)
-        raise http_error(request.full_url, 429, {"cf-mitigated": "challenge"})
+        raise http_error(request.full_url, 429)
 
     monkeypatch.setattr(collector.urllib.request, "urlopen", urlopen)
     with pytest.raises(collector.Blocked):
@@ -128,6 +142,7 @@ def test_challenge_budget_is_shared_by_rate_group(monkeypatch):
 
 def test_retry_after_is_honoured_for_plain_rate_limits(monkeypatch):
     waits = []
+    monkeypatch.setattr(collector.time, "time", lambda: 1000 + sum(waits))
     monkeypatch.setattr(collector.time, "sleep", waits.append)
     responses = iter([http_error("u", 429, {"Retry-After": "7"}), Response("{}")])
 
@@ -441,14 +456,14 @@ def test_lever_eu_host(monkeypatch):
     assert urls == ["https://api.eu.lever.co/v0/postings/tomtom?mode=json"]
 
 
-def test_bofa_reads_all_jobs_in_one_request_and_retries_403(monkeypatch):
+def test_bofa_reads_all_jobs_in_one_request(monkeypatch):
     calls = []
     monkeypatch.setattr(collector, "get_json", lambda url, **k: calls.append((url, k)) or {"jobsList": [], "totalMatches": 0})
     list(collector.bofa({"host": "careers.example.com"}))
-    url, kwargs = calls[0]
+    url, _ = calls[0]
     query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
     assert query["start"] == ["0"] and int(query["rows"][0]) >= 3000
-    assert kwargs["retry_statuses"] == {403} and len(calls) == 1
+    assert len(calls) == 1
 
 
 def test_bofa_short_answer_is_reported(monkeypatch):
@@ -1012,10 +1027,10 @@ def test_stale_robots_policy_is_used_only_when_the_live_file_is_unreachable(monk
     fetched = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2)).isoformat()
     robots_cache[origin] = {"body": "User-agent: *\nAllow: /\n", "fetched_at": fetched}
 
-    def rate_limited(*a, **k):
-        raise _robots_error(429)
+    def unreachable(*a, **k):
+        raise _robots_error(503)
 
-    monkeypatch.setattr(collector, "read_robots", rate_limited)
+    monkeypatch.setattr(collector, "read_robots", unreachable)
     request = Request(origin + "/wday/cxs/t/S/jobs")
     assert collector.RobotsPolicy().https_request(request) is request
 
@@ -1027,8 +1042,8 @@ def test_stale_robots_policy_is_used_only_when_the_live_file_is_unreachable(monk
         collector.RobotsPolicy().https_request(request)
 
     robots_cache[origin]["fetched_at"] = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=8)).isoformat()
-    monkeypatch.setattr(collector, "read_robots", rate_limited)
-    with pytest.raises(collector.PortalRestricted, match="429"):
+    monkeypatch.setattr(collector, "read_robots", unreachable)
+    with pytest.raises(collector.PortalRestricted, match="503"):
         collector.RobotsPolicy().https_request(request)
 
 
@@ -1068,3 +1083,82 @@ def test_companies_outside_mumbai_are_not_collected():
     assert outside, "the registry records which employers are outside the Mumbai scope"
     for c in outside:
         assert c.get("enabled") is False and "enabled to true" in c.get("reason", ""), c["name"]
+
+
+def test_detail_cache_does_not_cross_sources_or_changed_links(monkeypatch):
+    link = "https://example.test/jobs/1"
+    record = {"source": "oracle", "applyLink": link, "descriptionText": "Official description"}
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {"acme|1": record})
+
+    assert collector.known_detail("Acme", 1, "oracle", link)["descriptionText"] == record["descriptionText"]
+    assert collector.known_detail("Acme", 1, "lever", link) is None
+    assert collector.known_detail("Acme", 1, "oracle", link + "/new") is None
+
+
+def test_old_listed_detail_is_cached_across_runs(tmp_path, monkeypatch):
+    source = {"name": "Acme", "type": "fixture"}
+    calls = []
+    link = "https://example.test/jobs/1"
+
+    def adapter(company):
+        def detail():
+            calls.append(1)
+            return {"open": True, "postedDate": "2020-01-01", "descriptionText": "Official description"}
+
+        yield {"reqId": "1", "location": "Mumbai", "postedDate": None, "applyLink": link, "detail": detail}
+
+    monkeypatch.setattr(collector, "ADAPTERS", {"fixture": adapter})
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {})
+    status = dict(listed=0, in_cities=0, kept=0)
+    collector.collect_company(source, "2026-11-24", status, [])
+    assert status["kept"] == 0
+    path = tmp_path / "details.json"
+    collector.save_detail_cache(path)
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", collector.load_detail_cache(path))
+
+    status = dict(listed=0, in_cities=0, kept=0)
+    collector.collect_company(source, "2026-11-24", status, [])
+    assert status["detail_cached"] == 1 and status["kept"] == 0
+    assert calls == [1]
+
+
+@pytest.mark.parametrize("only", [None, "Axis Max Life"])
+def test_retired_source_cannot_be_collected(monkeypatch, only):
+    monkeypatch.setattr(collector, "ADAPTERS", {"zwayam": lambda c: (
+        pytest.fail("Axis Max Life should not be queried") if c["name"] == "Axis Max Life" else iter(())
+    )})
+    status = collector.collect(7, only=only)
+    assert status["Axis Max Life"]["state"] == "disabled"
+
+
+def test_bofa_detail_accepts_literal_newlines_in_jobposting(monkeypatch):
+    monkeypatch.setattr(collector, "get_json", lambda *a, **kw: {"jobsList": [
+        {"jcrURL": "/job-detail/123", "jobRequisitionId": "123", "postingTitle": "Analyst"}
+    ]})
+    page = """<script type="application/ld+json">
+    {"@type":"JobPosting","title":"Analyst","datePosted":"12/01/2026","description":"First line
+    Second line"}</script>"""
+    monkeypatch.setattr(collector, "http", lambda *a, **kw: (200, page))
+
+    job = next(collector.bofa({"host": "careers.bankofamerica.com"}))
+    assert job["detail"]()["descriptionText"] == "First line\n Second line"
+
+
+def test_siemens_detail_requires_matching_job_id(monkeypatch):
+    page = """
+    <meta property="og:title" content="Analyst">
+    <div class="article__content__view__field__label">Job ID</div>
+    <div class="article__content__view__field__value">123</div>
+    <div class="article__content__view__field__label">Posted since</div>
+    <div class="article__content__view__field__value">20-Nov-2026</div>
+    <article><div id="section1__content">
+    <div class="article__content__view__field__value"><p>Analyze sales.</p></div>
+    </div></article>
+    """
+    monkeypatch.setattr(collector, "http", lambda *a, **kw: (200, page))
+    url = "https://jobs.siemens.com/en_US/externaljobs/JobDetail/"
+    result = collector.jsonld_detail(url + "123", fallback=collector.siemens_posting)
+    assert result["postedDate"] == "2026-11-20"
+    assert result["descriptionText"] == "Analyze sales."
+    with pytest.raises(ValueError, match="no recognized posting data"):
+        collector.jsonld_detail(url + "456", fallback=collector.siemens_posting)
