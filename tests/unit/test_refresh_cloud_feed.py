@@ -425,3 +425,27 @@ def test_refresh_passes_persisted_rate_state_to_collector(monkeypatch):
     data, generation = bucket.store[refresh.RATE_STATE_BLOB]
     assert json.loads(data) == {"host": {"until": 2000}}
     assert generation == 3
+
+
+def test_execution_audit_uses_fresh_observations_before_feed_merge(monkeypatch):
+    monkeypatch.setenv("FEED_AUDIT", "1")
+    monkeypatch.setenv("CLOUD_RUN_EXECUTION", "staging-abc123")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    older = {"id": "acme_old", "company": "Acme", "reqId": "old", "location": "Mumbai"}
+    bucket.blob("jobs.json").upload_from_string(json.dumps([older]))
+    job = {"company": "Acme", "reqId": "listing-key", "officialReqId": "official-123",
+           "title": "Data Analyst", "location": "Mumbai", "applyLink": "https://example.test/job/123",
+           "officialApplicationUrl": "https://example.test/apply/123", "descriptionText": JD}
+    fake_collector(monkeypatch, {
+        "Acme": {"state": "ok", "type": "workday", "active_source": "phenom", "listed": 1, "kept": 1},
+    }, [job])
+
+    refresh.refresh(bucket, days=7)
+
+    report = json.loads(bucket.store["audit/staging-abc123.json"][0])
+    assert report["sources"]["Acme"]["active_source"] == "phenom"
+    assert report["jobs"] == [{"company": "Acme", "requisition": "official-123", "source": None,
+                               "postedDate": None, "location": "Mumbai",
+                               "applicationUrl": "https://example.test/apply/123", "hasDescription": True}]
+    assert {job["reqId"] for job in json.loads(bucket.store["jobs.json"][0])} == {"old", "listing-key"}

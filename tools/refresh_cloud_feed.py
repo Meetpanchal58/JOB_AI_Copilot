@@ -269,6 +269,35 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             print("Feed refresh lease changed before release", file=sys.stderr)
 
 
+def _write_execution_audit(bucket, execution, days, mode, sources, listings):
+    """Record only this execution's observed requisitions for staging recall checks."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,127}", execution):
+        raise ValueError("FEED_AUDIT requires a valid CLOUD_RUN_EXECUTION")
+    jobs = []
+    with listings.open(encoding="utf-8") as records:
+        for line in records:
+            if not line.strip():
+                continue
+            job = json.loads(line)
+            jobs.append({
+                "company": job["company"],
+                "requisition": str(job.get("officialReqId") or job["reqId"]),
+                "source": job.get("source"),
+                "postedDate": job.get("postedDate"),
+                "location": job.get("location"),
+                "applicationUrl": job.get("officialApplicationUrl") or job.get("applyLink"),
+                "hasDescription": bool(job.get("descriptionText")) and not job.get("detailPending", False),
+            })
+    report = {"execution": execution, "days": days, "mode": mode,
+              "collectedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
+              "sources": sources, "jobs": jobs}
+    destination = f"audit/{execution}.json"
+    bucket.blob(destination).upload_from_string(
+        json.dumps(report, ensure_ascii=False), content_type="application/json", if_generation_match=0,
+    )
+    print(f"Recorded execution audit at gs://{bucket.name}/{destination}")
+
+
 def _refresh_feed(bucket, days, workers, mode):
     with TemporaryDirectory() as directory:
         work = Path(directory)
@@ -309,6 +338,8 @@ def _refresh_feed(bucket, days, workers, mode):
             _upload_cache(bucket, detail_path, detail_generation, DETAIL_CACHE_BLOB)
         collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
+        if os.environ.get("FEED_AUDIT") == "1":
+            _write_execution_audit(bucket, os.environ.get("CLOUD_RUN_EXECUTION", ""), days, mode, sources, listings)
         _keep_deferred(sources, published)
         for source in sources.values():
             source.setdefault("state", source_state(source))
