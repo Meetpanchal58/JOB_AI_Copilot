@@ -7,7 +7,7 @@ the company's own.
 
 Usage
   python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json] [--mode full|quick]
-                       [--robots-cache robots.json]
+                       [--robots-cache robots.json] [--rate-state rate.json] [--detail-cache details.json]
       Prints one JSON line per opportunity in the configured locations, posted within N days
       or explicitly flagged as undated. Profile relevance is evaluated downstream.
   python3 collector.py check FILE
@@ -37,6 +37,7 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import ContextVar
+from email.utils import parsedate_to_datetime
 from functools import cache
 from http.client import IncompleteRead
 from html.parser import HTMLParser
@@ -61,7 +62,9 @@ PAUSE = 1.0  # seconds between requests to the same system
 RETRY_STATUSES = {500, 502, 503, 504}
 RETRY_BACKOFF = (2.0, 6.0)          # waits before retry 1 and 2 of a transient failure
 CHALLENGE_BACKOFF = (20.0, 60.0)    # waits before re-trying after a 429/challenge
-MAX_RETRY_AFTER = 120.0             # longest Retry-After we will honour
+MAX_INLINE_RETRY_WAIT = 120.0       # Longer waits are persisted for a later run.
+RESTRICTION_COOLDOWN = 3 * 3600
+RATE_STATE = {}
 # Workday tenants share one Cloudflare zone, so their requests are paced as one group rather than per tenant.
 RATE_GROUPS = [(re.compile(r"(^|\.)myworkdayjobs\.com$"), "workday", 3.0),
                (re.compile(r"(^|\.)myworkdaysite\.com$"), "workday-site", 1.5)]
@@ -115,16 +118,58 @@ _company_deadline = ContextVar("company_deadline", default=None)
 # A role still on its official listing reuses its stored description instead of downloading the detail page
 # again; the refresh job only passes records checked within the last day, so each detail is re-read daily.
 KNOWN_DETAILS = {}
+DETAIL_REUSE_HOURS = float(os.getenv("FEED_DETAIL_REUSE_HOURS", "24"))
+DETAIL_CACHE_BYTES = 16 * 1024 * 1024
 KNOWN_DETAIL_FIELDS = ("postedDate", "closingDate", "location", "descriptionText", "officialReqId",
                        "officialApplicationUrl")
 
 
-def known_detail(company, req_id):
+def known_detail(company, req_id, source=None, apply_link=None):
     record = KNOWN_DETAILS.get(f"{company}|{req_id}".lower())
     if not record or not record.get("descriptionText"):
         return None
+    if record.get("source") and record["source"] != source:
+        return None
+    if record.get("applyLink") and record["applyLink"] != apply_link:
+        return None
     return {"open": True, **{k: record[k] for k in KNOWN_DETAIL_FIELDS if record.get(k)},
             "detailCheckedAt": record.get("detailCheckedAt")}
+
+
+def detail_is_fresh(record, now, hours=DETAIL_REUSE_HOURS):
+    try:
+        checked = dt.datetime.fromisoformat(record["detailCheckedAt"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return checked.tzinfo is not None and 0 <= (now - checked).total_seconds() <= hours * 3600
+
+
+def load_detail_cache(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    now = _utcnow()
+    return {key: record for key, record in (data.items() if isinstance(data, dict) else ())
+            if isinstance(record, dict) and record.get("applyLink") and record.get("source")
+            and record.get("descriptionText") and detail_is_fresh(record, now)}
+
+
+def save_detail_cache(path):
+    now = _utcnow()
+    records = ((key, record) for key, record in KNOWN_DETAILS.items()
+               if record.get("applyLink") and record.get("source") and detail_is_fresh(record, now))
+    with open(path, "wb") as f:
+        f.write(b"{")
+        for key, record in sorted(records, key=lambda pair: pair[1]["detailCheckedAt"], reverse=True):
+            member = (json.dumps(key) + ":" + json.dumps(record)).encode()
+            if f.tell() + len(member) + 2 > DETAIL_CACHE_BYTES:
+                continue
+            if f.tell() > 1:
+                f.write(b",")
+            f.write(member)
+        f.write(b"}")
 
 
 def remaining():
@@ -221,20 +266,30 @@ class RobotsPolicy(urllib.request.BaseHandler):
                 headers = getattr(error, "headers", None) or {}
                 challenge = code is not None and headers.get("cf-mitigated", "").lower() == "challenge"
                 if code == 429 or challenge:
-                    wait = (None if challenge else _retry_after(headers))
-                    if challenged < len(CHALLENGE_BACKOFF):
-                        wait = wait if wait is not None else CHALLENGE_BACKOFF[challenged]
-                        if _spend_challenge_wait(host, wait):
-                            challenged += 1
-                            log(f"{origin}/robots.txt: HTTP {code}; waiting {wait:.0f}s "
-                                f"(attempt {challenged}/{len(CHALLENGE_BACKOFF)})")
-                            pause(wait)
-                            continue
+                    wait = _register_limit(host, headers, challenged, challenge)
+                    if not challenge and _can_wait(host, wait, challenged):
+                        challenged += 1
+                        log(f"{origin}/robots.txt: HTTP {code}; waiting {wait:.0f}s "
+                            f"(attempt {challenged}/{len(CHALLENGE_BACKOFF)})")
+                        pause(wait)
+                        continue
+                    if not challenge and _retry_after(headers) is None:
+                        _defer_host(host, RESTRICTION_COOLDOWN)
+                elif code in (401, 403, 451):
+                    _defer_host(host, RESTRICTION_COOLDOWN)
+                elif code == 503 and (wait := _retry_after(headers)) is not None:
+                    _defer_host(host, wait)
+                    if _can_wait(host, wait, transient):
+                        pause(wait)
+                        transient += 1
+                        continue
                 elif _robots_unreachable(error) and transient < len(RETRY_BACKOFF):
                     pause(RETRY_BACKOFF[transient])
                     transient += 1
                     continue
-                if _robots_unreachable(error) and age is not None and age <= ROBOTS_STALE_DAYS * 86400:
+                if (_robots_unreachable(error) and code != 429 and not challenge and age is not None
+                        and age <= ROBOTS_STALE_DAYS * 86400
+                        and not (code == 503 and _retry_after(headers) is not None)):
                     log(f"{origin}/robots.txt unreachable ({error}); using the policy fetched "
                         f"{age / 3600:.1f}h ago")
                     return parse_robots(ROBOTS_CACHE[origin]["body"])
@@ -293,14 +348,24 @@ def rate_group(host):
 def throttle(host):
     """Space requests to the same rate group, across worker threads."""
     group, interval = rate_group(host)
-    if interval <= 0:
-        return
     with _rate_lock:
+        now_wall = time.time()
+        until = RATE_STATE.get(host.lower(), {}).get("until", 0)
+        if until > now_wall:
+            raise Blocked(f"cooldown for {host} until {dt.datetime.fromtimestamp(until, dt.timezone.utc).isoformat()}")
+        pacing = RATE_STATE.get(group, {})
+        if pacing.get("pace_until", 0) > now_wall:
+            interval = max(interval, pacing["interval"])
+        if interval <= 0:
+            return
         now = time.monotonic()
         start = max(now, _rate_next.get(group, 0.0))
+        wait = start - now
+        if wait >= remaining():
+            raise CollectionDeadline("request pacing exceeds the collection time budget")
         _rate_next[group] = start + interval
-    if start > now:
-        pause(start - now)
+    if wait:
+        pause(wait)
 
 
 def _spend_challenge_wait(host, wait):
@@ -314,25 +379,89 @@ def _spend_challenge_wait(host, wait):
         return True
 
 
-def _retry_after(headers):
-    value = (headers or {}).get("Retry-After", "")
+def _retry_after(headers, now=None):
+    value = (headers or {}).get("Retry-After", "").strip()
     try:
-        return max(0.0, min(float(value), MAX_RETRY_AFTER)) if value else None
-    except ValueError:
+        if re.fullmatch(r"[0-9]+", value):
+            return float(int(value))
+        date = parsedate_to_datetime(value)
+        if date.tzinfo is None:
+            date = date.replace(tzinfo=dt.timezone.utc)
+        return max(0.0, (date - (now or _utcnow())).total_seconds())
+    except (ValueError, TypeError, OverflowError):
         return None
 
 
-def http(url, body=None, accept="application/json", headers=None, timeout=40, retry_statuses=(), opener=None, max_bytes=None):
+def _defer_host(host, wait):
+    with _rate_lock:
+        state = RATE_STATE.setdefault(host.lower(), {})
+        # A delay beyond datetime's representable range is effectively indefinite.
+        until = min(time.time() + wait, 253402300799)
+        state["until"] = max(state.get("until", 0), until)
+
+
+def _register_limit(host, headers, attempt, challenge):
+    wait = _retry_after(headers)
+    if challenge:
+        wait = max(wait or 0, RESTRICTION_COOLDOWN)
+    elif wait is None:
+        wait = CHALLENGE_BACKOFF[min(attempt, len(CHALLENGE_BACKOFF) - 1)]
+        if attempt >= len(CHALLENGE_BACKOFF):
+            wait = max(wait, RESTRICTION_COOLDOWN)
+    _defer_host(host, wait)
+    if not challenge:
+        group, base = rate_group(host)
+        with _rate_lock:
+            state = RATE_STATE.setdefault(group, {})
+            now = time.time()
+            prior = state.get("interval", 0) if state.get("pace_until", 0) > now else 0
+            state.update(interval=min(30, max(1, base, prior) * 2), pace_until=now + RESTRICTION_COOLDOWN)
+    return wait
+
+
+def _can_wait(host, wait, attempt):
+    return (attempt < len(CHALLENGE_BACKOFF) and wait <= MAX_INLINE_RETRY_WAIT
+            and wait < remaining() and _spend_challenge_wait(host, wait))
+
+
+def load_rate_state(path):
+    RATE_STATE.clear()
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return
+    if not isinstance(data, dict):
+        raise ValueError("Collector rate state must be an object")
+    for key, state in data.items():
+        if not isinstance(state, dict):
+            continue
+        numbers = {field: value for field, value in state.items()
+                   if field in {"until", "pace_until", "interval"}
+                   and type(value) in (float, int) and 0 <= value <= 253402300799}
+        if numbers.get("until", 0) > time.time():
+            RATE_STATE[key] = {"until": numbers["until"]}
+        if numbers.get("pace_until", 0) > time.time() and 0 < numbers.get("interval", 0) <= 30:
+            RATE_STATE.setdefault(key, {}).update(pace_until=numbers["pace_until"], interval=numbers["interval"])
+
+
+def save_rate_state(path):
+    now = time.time()
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({key: state for key, state in RATE_STATE.items()
+                   if max(state.get("until", 0), state.get("pace_until", 0)) > now}, f)
+
+
+def http(url, body=None, accept="application/json", headers=None, timeout=40, opener=None, max_bytes=None):
     """GET (or POST JSON) and return (status, text).
 
     Retries transient failures with backoff and waits out rate limits a bounded number of times.
-    Raises Blocked when a rate limit or challenge persists. `retry_statuses` adds statuses that a
-    particular source is known to return transiently (for example an intermittent 403)."""
+    Raises Blocked when a rate limit or challenge persists."""
     h = {"User-Agent": UA, "Accept": accept}
     if body is not None:
         h["Content-Type"] = "application/json"
     h.update(headers or {})
-    data = json.dumps(body).encode() if body is not None else None
+    data = body if isinstance(body, bytes) or body is None else json.dumps(body).encode()
     host = urllib.parse.urlparse(url).netloc
     open_request = opener.open if opener else urllib.request.urlopen
     transient, challenged = 0, 0
@@ -342,6 +471,7 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40, re
         try:
             with open_request(req, timeout=min(timeout, remaining())) as r:
                 if getattr(r, "headers", {}).get("cf-mitigated", "").lower() == "challenge":
+                    _register_limit(host, r.headers, challenged, challenge=True)
                     raise Blocked(f"HTTP {r.status} (challenge) from {host}")
                 raw = r.read(max_bytes + 1) if max_bytes is not None else r.read()
                 if max_bytes is not None and len(raw) > max_bytes:
@@ -351,18 +481,28 @@ def http(url, body=None, accept="application/json", headers=None, timeout=40, re
             with e:
                 challenge = e.headers.get("cf-mitigated", "").lower() == "challenge"
                 if e.code == 429 or challenge:
-                    wait = _retry_after(e.headers) if not challenge else None
-                    if challenged < len(CHALLENGE_BACKOFF):
-                        wait = wait if wait is not None else CHALLENGE_BACKOFF[challenged]
-                    if challenged < len(CHALLENGE_BACKOFF) and _spend_challenge_wait(host, wait):
+                    wait = _register_limit(host, e.headers, challenged, challenge)
+                    if not challenge and _can_wait(host, wait, challenged):
                         challenged += 1
-                        log(f"{host}: HTTP {e.code}{' challenge' if challenge else ''}; waiting {wait:.0f}s "
+                        log(f"{host}: HTTP {e.code}; waiting {wait:.0f}s "
                             f"(attempt {challenged}/{len(CHALLENGE_BACKOFF)})")
                         pause(wait)
                         continue
+                    if not challenge and _retry_after(e.headers) is None:
+                        _defer_host(host, RESTRICTION_COOLDOWN)
                     kind = "challenge" if challenge else "rate limit"
                     raise Blocked(f"HTTP {e.code} ({kind}) from {host} after {challenged} retries") from e
-                if (e.code in RETRY_STATUSES or e.code in retry_statuses) and transient < len(RETRY_BACKOFF):
+                if e.code in (401, 403, 451):
+                    _defer_host(host, RESTRICTION_COOLDOWN)
+                    return e.code, e.read().decode("utf-8", "ignore")
+                if e.code == 503 and (wait := _retry_after(e.headers)) is not None:
+                    _defer_host(host, wait)
+                    if _can_wait(host, wait, transient):
+                        transient += 1
+                        pause(wait)
+                        continue
+                    raise Blocked(f"HTTP 503 (Retry-After) from {host}") from e
+                if e.code in RETRY_STATUSES and transient < len(RETRY_BACKOFF):
                     pause(RETRY_BACKOFF[transient])
                     transient += 1
                     continue
@@ -1363,12 +1503,39 @@ def avature(c):
                 sub = re.search(r'class="[^"]*article__header__text__subtitle[^"]*"[^>]*>(.*?)</div>', art, re.S)
                 yield {"title": strip_html(m.group(2)), "location": strip_html(sub.group(1)) if sub else "",
                        "reqId": link.rstrip("/").rsplit("/", 1)[-1], "postedDate": None, "applyLink": link,
-                       "detail": lambda link=link: jsonld_detail(link)}
+                       "detail": lambda link=link: jsonld_detail(
+                           link, fallback=siemens_posting if host == "jobs.siemens.com" else None)}
             if not articles or not new:
                 break
             offset += len(articles)
             pause(PAUSE)
         pause(PAUSE)
+
+
+def siemens_posting(url, page):
+    fields = {
+        strip_html(label): strip_html(value)
+        for label, value in re.findall(
+            r'class="article__content__view__field__label"[^>]*>(.*?)</div>'
+            r'\s*<div class="article__content__view__field__value"[^>]*>(.*?)</div>',
+            page, re.S,
+        )
+    }
+    job_id = urllib.parse.urlsplit(url).path.rstrip("/").rsplit("/", 1)[-1]
+    if fields.get("Job ID") != job_id:
+        return None
+    try:
+        posted = dt.datetime.strptime(fields.get("Posted since", ""), "%d-%b-%Y").date().isoformat()
+    except ValueError:
+        return None
+    title = re.search(r'<meta property="og:title" content="([^"]+)"', page)
+    description = re.search(
+        r'id="section1__content"[^>]*>.*?class="article__content__view__field__value"[^>]*>(.*?)</article>',
+        page, re.S,
+    )
+    if title and description and strip_html(description[1]):
+        return {"title": strip_html(title[1]), "datePosted": posted, "description": description[1],
+                "identifier": job_id}
 
 
 def jibe(c):
@@ -1460,14 +1627,14 @@ def bofa(c):
     host = c["host"]
     rows = int(c.get("rows", 3000))
     d = get_json(f"https://{host}/services/jobssearchservlet?start=0&rows={rows}&search=getAllJobs",
-                 accept="application/json, text/html", retry_statuses={403})
+                 accept="application/json, text/html")
     jobs = d.get("jobsList") or []
     for j in jobs:
         loc = f"{j.get('city', '')}, {j.get('country', '')} | {j.get('additionalLocations') or ''}"
         full = f"https://{host}{j['jcrURL']}"
         yield {"title": j.get("postingTitle", ""), "location": loc, "reqId": j.get("jobRequisitionId"),
                "postedDate": to_date(j.get("postedDate")), "applyLink": full,
-               "detail": lambda full=full: jsonld_detail(full)}
+               "detail": lambda full=full: jsonld_detail(full, strict=False)}
     total = d.get("totalMatches") or 0
     if total > len(jobs):
         raise RuntimeError(f"search service returned {len(jobs)} of {total} jobs; raise 'rows'")
@@ -1787,7 +1954,7 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
         raise ValueError(f"Listing count mismatch: {len(seen_jobs)} of {expected_total} advertised jobs")
 
 
-def jsonld_detail(url, *, bnp_application=False, strict=True, workday_host=None):
+def jsonld_detail(url, *, bnp_application=False, strict=True, workday_host=None, fallback=None):
     status, page = http(url, accept="text/html")
     if status in (404, 410):
         return {"open": False, "closedReason": f"official detail HTTP {status}",
@@ -1795,8 +1962,10 @@ def jsonld_detail(url, *, bnp_application=False, strict=True, workday_host=None)
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
     jp = jsonld_posting(page, strict=strict)
+    if jp is None and fallback:
+        jp = fallback(url, page)
     if jp is None:
-        raise ValueError("job detail page has no JobPosting structured data")
+        raise ValueError("job detail page has no recognized posting data")
     expired = to_date(jp.get("validThrough"))
     locations = jp.get("jobLocation") or []
     locations = locations if isinstance(locations, list) else [locations]
@@ -1880,8 +2049,10 @@ def phonepe(c):
             raise ValueError("Public PhonePe listing has an unrecognized application URL")
         yield {"title": row["title"], "location": row["location"], "reqId": match[1],
                "postedDate": None, "applyLink": url, "detail": lambda url=url: detail(url)}
-    if len(rows) != snapshot["totalCount"] or len(rows) == 1000:
-        raise RuntimeError("PhonePe snapshot length is inconsistent or at the observed 1,000-row limit")
+    if len(rows) != snapshot["totalCount"]:
+        raise RuntimeError(f"PhonePe snapshot returned {len(rows)} of {snapshot['totalCount']} advertised rows")
+    if len(rows) == 1000:
+        raise RuntimeError("PhonePe snapshot reached its observed 1,000-row cap; completeness is unverified")
 
 
 
@@ -1923,9 +2094,10 @@ def jio(c):
     data = None
     seen = set()
     for number in range(1, 51):
-        request = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": "text/html"})
-        with opener.open(request, timeout=min(20, remaining())) as response:
-            page = response.read().decode()
+        status, page = http(url, data, accept="text/html", timeout=20, opener=opener,
+                            headers={"Content-Type": "application/x-www-form-urlencoded"} if data else None)
+        if status != 200:
+            raise RuntimeError(f"Jio listing HTTP {status} from {url}")
         marker = re.search(r"Showing (\d+) of (\d+) Pages", page)
         if not marker or int(marker[1]) != number:
             raise ValueError("Jio search returned an unexpected page")
@@ -2161,15 +2333,8 @@ def zwayam_search(c, offset, branches, *, facet="Branch"):
     boundary = uuid.uuid4().hex
     body = "".join(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'
                    for key, value in fields.items()) + f"--{boundary}--\r\n"
-    request = urllib.request.Request(f"https://{c['api_host']}/jobs/search", data=body.encode(),
-                                    headers={"User-Agent": UA, "Content-Type": f"multipart/form-data; boundary={boundary}"})
-    try:
-        with urllib.request.urlopen(request, timeout=min(25, remaining())) as response:
-            payload = json.load(response)
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429 or exc.headers.get("cf-mitigated") == "challenge":
-            raise Blocked(f"HTTP {exc.code} from Zwayam search") from exc
-        raise
+    payload = get_json(f"https://{c['api_host']}/jobs/search", body.encode(), timeout=25,
+                       headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
     if payload.get("code") != 200 or not isinstance(payload.get("data"), dict):
         raise ValueError("Zwayam search has no verified inventory")
     return payload["data"]
@@ -2527,7 +2692,7 @@ def collect_company(c, cutoff, status, roles):
             continue
         if not listing_date_authoritative and stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
-        cached = known_detail(c["name"], stub["reqId"])
+        cached = known_detail(c["name"], stub["reqId"], c["type"], stub["applyLink"])
         try:
             if cached:
                 det = cached
@@ -2536,7 +2701,17 @@ def collect_company(c, cutoff, status, roles):
                 raise detail_blocked
             else:
                 det = stub["detail"]()
-                det.setdefault("detailCheckedAt", dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"))
+                det.setdefault("detailCheckedAt", _utcnow().isoformat(timespec="seconds"))
+                key = f"{c['name']}|{stub['reqId']}".lower()
+                if (det.get("open", True) and det.get("descriptionText") and not det.get("closedReason")
+                        and not det.get("detailPending")):
+                    KNOWN_DETAILS[key] = {
+                        **{field: det[field] for field in KNOWN_DETAIL_FIELDS if det.get(field)},
+                        "detailCheckedAt": det["detailCheckedAt"],
+                        "source": c["type"], "applyLink": stub["applyLink"],
+                    }
+                else:
+                    KNOWN_DETAILS.pop(key, None)
         except Blocked as e:
             detail_blocked = e
             status["detail_blocked"] = status.get("detail_blocked", 0) + 1
@@ -2579,6 +2754,7 @@ def collect_company(c, cutoff, status, roles):
                       **({"detailPending": True} if det.get("detailPending") or not det.get("descriptionText") else {})})
         if not details_are_paced and not cached and not stub.get("detailInline"):
             pause(PAUSE / 2)
+    status["listing_complete"] = True
 
 
 def source_host(c):
@@ -2702,7 +2878,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         career_url = c.get("supplied_career_url") or c.get("career_url")
         if career_url:
             status[name]["career_url"] = career_url
-        if c.get("enabled", True) is False and not only:
+        if c.get("retired") or (c.get("enabled", True) is False and not only):
             status[name]["disabled"] = True
             status[name]["error"] = c.get("reason") or "configured but not enabled"
         elif kind in ADAPTERS and not only and defer_full_read(c, (previous or {}).get(name)):
@@ -2884,11 +3060,21 @@ def main(argv):
     robots_cache = argv[argv.index("--robots-cache") + 1] if "--robots-cache" in argv else None
     if robots_cache:
         load_robots_cache(robots_cache)
+    rate_state = argv[argv.index("--rate-state") + 1] if "--rate-state" in argv else None
+    if rate_state:
+        load_rate_state(rate_state)
+    detail_cache = argv[argv.index("--detail-cache") + 1] if "--detail-cache" in argv else None
+    if detail_cache:
+        known = {**load_detail_cache(detail_cache), **(known or {})}
     try:
         collect(days, only, status_path, workers, previous=previous, mode=mode, known=known)
     finally:
         if robots_cache:
             save_robots_cache(robots_cache)
+        if rate_state:
+            save_rate_state(rate_state)
+        if detail_cache:
+            save_detail_cache(detail_cache)
     if "--discovery-cache" in argv and status_path and not only:
         from contextlib import redirect_stdout
         from collector.portal_discovery import main as discover_portals

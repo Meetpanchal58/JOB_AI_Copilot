@@ -389,3 +389,39 @@ def test_deferred_source_keeps_its_last_published_record():
     assert sources["Axis"]["deferred"] and "state" not in sources["New"]
     hints = refresh._previous_sources(None, {"Axis": {**published["Axis"], "listing_dated": False}})
     assert hints["Axis"]["listing_dated"] is False
+
+
+def test_refresh_lease_blocks_other_modes_and_releases_on_failure(monkeypatch):
+    bucket = Bucket()
+    attempts = []
+
+    def execute(bucket, days, workers, mode):
+        attempts.append(mode)
+        refresh.refresh(bucket, days, workers, "quick")
+        raise RuntimeError("collection failure")
+
+    monkeypatch.setattr(refresh, "_refresh_feed", execute)
+    with pytest.raises(RuntimeError, match="collection failure"):
+        refresh.refresh(bucket, 7)
+    assert attempts == ["full"]
+    assert json.loads(bucket.store[refresh.REFRESH_LEASE_BLOB][0]) == {"expires_at": 0}
+
+
+def test_refresh_passes_persisted_rate_state_to_collector(monkeypatch):
+    bucket = Bucket()
+    bucket.store[refresh.RATE_STATE_BLOB] = ('{"host":{"until":1000}}', 2)
+
+    def run(cmd, stdout, check):
+        with open(cmd[cmd.index("--rate-state") + 1], "r+", encoding="utf-8") as f:
+            assert json.load(f) == {"host": {"until": 1000}}
+            f.seek(0)
+            f.truncate()
+            json.dump({"host": {"until": 2000}}, f)
+        raise RuntimeError("collector stopped")
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    with pytest.raises(RuntimeError, match="collector stopped"):
+        refresh.refresh(bucket, 7)
+    data, generation = bucket.store[refresh.RATE_STATE_BLOB]
+    assert json.loads(data) == {"host": {"until": 2000}}
+    assert generation == 3

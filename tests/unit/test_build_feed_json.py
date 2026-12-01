@@ -54,3 +54,19 @@ def test_merge_removes_old_out_of_scope_jobs(tmp_path):
     assert json.loads(feed.read_text()) == [
         {"id": "acme_1", "location": "Navi Mumbai", "city": "Mumbai", "firstSeen": "2026-11-10"}
     ]
+
+
+def test_merge_excludes_retired_source_from_saved_and_incoming_jobs(tmp_path):
+    listings = tmp_path / "listings.jsonl"
+    feed = tmp_path / "jobs.json"
+    feed.write_text(json.dumps([
+        {"id": "axis-max-life_1", "company": "Axis Max Life", "location": "Mumbai"},
+        {"id": "acme_1", "company": "Acme", "location": "Mumbai"},
+    ]))
+    listings.write_text(json.dumps([
+        {"company": "AXIS MAX LIFE", "reqId": "2", "location": "Mumbai"},
+    ]))
+
+    main(listings, out=tmp_path)
+
+    assert [job["id"] for job in json.loads(feed.read_text())] == ["acme_1"]
