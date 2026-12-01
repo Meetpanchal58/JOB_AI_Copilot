@@ -1162,3 +1162,52 @@ def test_siemens_detail_requires_matching_job_id(monkeypatch):
     assert result["descriptionText"] == "Analyze sales."
     with pytest.raises(ValueError, match="no recognized posting data"):
         collector.jsonld_detail(url + "456", fallback=collector.siemens_posting)
+
+
+def test_eightfold_verified_inventory_rejects_truncated_page(monkeypatch):
+    monkeypatch.setattr(collector, "get_json", lambda *a, **k: {"data": {"count": 2, "positions": [
+        {"id": 1, "name": "Analyst", "locations": ["Mumbai"]},
+    ]}})
+    with pytest.raises(ValueError, match="count mismatch"):
+        list(collector.eightfold({
+            "host": "example.test", "domain": "example.test", "verify_inventory": True, "search_terms": [""],
+        }))
+
+
+def test_paginated_structured_board_checks_page_and_requisition(monkeypatch):
+    def http(url, **kwargs):
+        number = 2 if "/page/2?" in url else 1
+        rid = f"R{number}"
+        job = {
+            "requisitionID": rid, "title": "Analyst", "locations": [{"locationText": "Mumbai"}],
+            "originalURL": f"analyst/job/{number:032x}",
+            "applyURL": f"https://example.wd1.myworkdayjobs.com/Search/job/Mumbai/Analyst_{rid}-1",
+        }
+        return 200, "window.__PRELOAD_STATE__ = " + json.dumps({"jobSearch": {
+            "params": {"page_number": number, "filter": {"country": ["India"]}},
+            "totalJob": 2, "jobs": [job],
+        }})
+
+    monkeypatch.setattr(collector, "http", http)
+    config = {"career_url": "https://example.test/jobs?filter%5Bcountry%5D%5B0%5D=India",
+              "workday_host": "example.wd1.myworkdayjobs.com"}
+    assert [job["reqId"] for job in collector.paginated_structured_board(config)] == ["R1", "R2"]
+
+
+def test_diageo_cumulative_pagination_and_secondary_locations(monkeypatch):
+    def get_json(url):
+        number = 2 if "page=2" in url else 1
+        return {"meta": {"totalItems": 2, "currentPage": number, "currentItemsNumber": number,
+                         "nextPage": 2 if number == 1 else None},
+                "data": [{"referenceID": f"R{number}", "Job_Posting_Title": "Analyst",
+                          "External_Posting_URL": f"https://example.wd3.myworkdayjobs.com/External/job/Analyst_R{number}-1",
+                          "External_Posting": "1", "Job_Requisition_Status": "Open",
+                          "Primary_Job_Posting_Location": ["Bangalore", "India"],
+                          "Job_Requisition_Additional_Job_Posting_Locations_group": "[{'Location': 'Mumbai, India'}]",
+                          "Job_Posting_Start_Date": "2026-12-01", "Job_Description": "<p>Analyze data.</p>"}]}
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    jobs = list(collector.diageo_jobs({"host": "example.test", "workday_host": "example.wd3.myworkdayjobs.com"}))
+    assert [job["reqId"] for job in jobs] == ["R1", "R2"]
+    assert all(collector.location_ok(job["location"]) for job in jobs)
+    assert jobs[1]["detail"]()["descriptionText"] == "Analyze data."

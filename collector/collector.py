@@ -22,6 +22,7 @@ Notes
   - Output fields: company, target, title, location, city, postedDate, reqId,
     applyLink, descriptionText, source.
 """
+import ast
 import base64
 import datetime as dt
 import html
@@ -839,10 +840,24 @@ def eightfold(c):
     for city, term in [(ci, t) for ci in CITY_TERMS
                        for t in c.get("search_terms", SEARCH_TERMS)]:
         start = 0
+        expected = None
+        query_ids = set()
         while start < 100:
             d = get_json(f"https://{host}/api/pcsx/search?domain={domain}&query={urllib.parse.quote(term)}"
                          f"&location={urllib.parse.quote(city)}&start={start}&sort_by=timestamp")
-            positions = d.get("data", {}).get("positions", [])
+            data = d.get("data", {})
+            positions = data.get("positions", [])
+            if c.get("verify_inventory"):
+                total = data.get("count")
+                if type(total) is not int or total < 0 or (expected is not None and total != expected):
+                    raise ValueError("Eightfold inventory count changed during pagination")
+                expected = total
+                ids = {p["id"] for p in positions}
+                if len(ids) != len(positions) or query_ids & ids:
+                    raise ValueError("Eightfold pagination repeated positions")
+                query_ids.update(ids)
+                if len(query_ids) > total or (len(positions) < 10 and len(query_ids) != total):
+                    raise ValueError(f"Eightfold count mismatch: {len(query_ids)} of {total}")
             for p in positions:
                 pid = p["id"]
                 if pid in seen:
@@ -851,23 +866,35 @@ def eightfold(c):
                 yield {"title": p.get("name", ""), "location": " | ".join(p.get("locations", [])),
                        "reqId": p.get("displayJobId") or pid, "postedDate": to_date(p.get("postedTs")),
                        "applyLink": f"https://{host}/careers/job/{pid}",
-                       "detail": lambda pid=pid: eightfold_detail(host, domain, pid)}
+                       "detail": lambda pid=pid: eightfold_detail(host, domain, pid, c.get("workday_host"))}
             start += 10
-            if len(positions) < 10:
+            if len(positions) < 10 or (expected is not None and len(query_ids) == expected):
                 break
             pause(PAUSE)
+        if expected is not None and len(query_ids) != expected:
+            raise ValueError(f"Eightfold pagination capped at {len(query_ids)} of {expected}")
         pause(PAUSE)
 
 
-def eightfold_detail(host, domain, pid):
+def eightfold_detail(host, domain, pid, workday_host=None):
     status, text = http(f"https://{host}/api/pcsx/position_details?position_id={pid}&domain={domain}&hl=en")
     if status not in (200, 404, 410):
         raise RuntimeError(f"HTTP {status}")
     d = json.loads(text).get("data") if status == 200 else None
     if not d:
         return {"open": False, "descriptionText": "", "postedDate": None}
-    return {"postedDate": to_date(d.get("postedTs")), "descriptionText": strip_html(d.get("jobDescription")),
-            "open": True}
+    result = {"postedDate": to_date(d.get("postedTs")), "descriptionText": strip_html(d.get("jobDescription")),
+              "open": True}
+    if workday_host:
+        action = d.get("positionUserActions", {}).get("applyAction") or {}
+        parts = urllib.parse.urlsplit(action.get("applyUrl") or "")
+        application = parts._replace(query="", fragment="").geturl()
+        req = d.get("displayJobId")
+        if (str(d.get("id")) != str(pid) or not req or not workday_apply_url(application, workday_host)
+                or not re.search(r"_" + re.escape(req) + r"(?:-\d+)?/apply$", parts.path)):
+            raise ValueError("Eightfold job has no matching official application URL")
+        result.update(officialReqId=req, officialApplicationUrl=application)
+    return result
 
 
 def smartrecruiters_public_detail(url):
@@ -1436,7 +1463,7 @@ def phenom(c):
             url_id = str(j[c["job_url_field"]]) if c.get("job_url_field") else jid
             full = f"https://{host}/{locale}/job/{urllib.parse.quote(url_id)}"
             yield {"title": j.get("title", ""), "location": loc, "reqId": jid, "postedDate": to_date(j.get("postedDate")),
-                   "applyLink": full, "detail": lambda full=full: phenom_detail(full)}
+                   "applyLink": full, "detail": lambda full=full: phenom_detail(full, workday_host=c.get("workday_host"))}
         offset += len(jobs)
         if len(seen) == before and offset < total:
             raise ValueError(f"Phenom pagination stalled at {offset} of {total}")
@@ -1450,7 +1477,7 @@ def phenom(c):
         raise ValueError("Phenom pagination reached the 10000-row limit")
 
 
-def phenom_detail(url):
+def phenom_detail(url, *, workday_host=None):
     status, page = http(url, accept="text/html")
     if status in (404, 410):
         return {"open": False, "closedReason": f"official detail HTTP {status}",
@@ -1465,7 +1492,7 @@ def phenom_detail(url):
         except ValueError:
             job = {}
     if not job:
-        if "ld+json" in page:
+        if "ld+json" in page and not workday_host:
             return jsonld_detail(url)
         raise ValueError("Phenom job detail contains no supported structure")
     text = strip_html(job.get("description") or "")
@@ -1474,8 +1501,16 @@ def phenom_detail(url):
             text += "\n" + strip_html(job[key])
     loc = " | ".join(filter(None, [job.get("location"), job.get("cityStateCountry"),
                                    *[str(x) for x in (job.get("multi_location") or [])]]))
-    return {"postedDate": to_date(job.get("postedDate")), "descriptionText": text, "location": loc,
-            "open": str(job.get("status") or "open").lower() not in {"closed", "inactive", "expired"}}
+    result = {"postedDate": to_date(job.get("postedDate")), "descriptionText": text, "location": loc,
+              "open": str(job.get("status") or "open").lower() not in {"closed", "inactive", "expired"}}
+    if workday_host and result["open"]:
+        application = job.get("applyUrl") or ""
+        rid = urllib.parse.urlsplit(url).path.rsplit("/", 1)[-1]
+        if (not workday_apply_url(application, workday_host)
+                or not re.search(r"_" + re.escape(rid) + r"(?:-\d+)?/apply$", urllib.parse.urlsplit(application).path)):
+            raise ValueError("Phenom job has no matching official application URL")
+        result.update(officialReqId=rid, officialApplicationUrl=application)
+    return result
 
 
 def avature(c):
@@ -2515,6 +2550,117 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def paginated_structured_board(c):
+    """Read a country-filtered inventory from the employer's own Paradox careers site."""
+    start = urllib.parse.urlsplit(c["career_url"])
+    seen = set()
+    expected = None
+    for number in range(1, 101):
+        path = start.path if number == 1 else f"{start.path}/page/{number}"
+        url = start._replace(path=path).geturl()
+        status, page = http(url, accept="text/html")
+        if status != 200:
+            raise RuntimeError(f"Job board HTTP {status} from {url}")
+        marker = re.search(r"window\.__PRELOAD_STATE__\s*=\s*", page)
+        if marker is None:
+            raise ValueError("Missing structured job inventory")
+        state, _ = json.JSONDecoder().raw_decode(page, marker.end())
+        search = state["jobSearch"]
+        if (search["params"].get("page_number", 1) != number
+                or search["params"].get("filter", {}).get("country") != ["India"]):
+            raise ValueError("Job board returned an unexpected page or country")
+        total = search["totalJob"]
+        if type(total) is not int or total < 0 or (expected is not None and total != expected):
+            raise ValueError("Job board inventory count changed during pagination")
+        expected = total
+        jobs = search["jobs"]
+        if not isinstance(jobs, list) or (not jobs and len(seen) < expected):
+            raise ValueError("Job board inventory ended early")
+        for row in jobs:
+            rid = row["requisitionID"]
+            detail_url = urllib.parse.urljoin(c["career_url"], row["originalURL"])
+            detail_path = urllib.parse.urlsplit(detail_url)
+            application = row["applyURL"]
+            parts = urllib.parse.urlsplit(application)
+            if (not re.fullmatch(r"[a-z0-9_-]+", rid, re.I) or rid in seen or not row["title"]
+                    or (detail_path.scheme, detail_path.netloc) != (start.scheme, start.netloc)
+                    or not re.fullmatch(r"/[^/]+/job/[a-f0-9]{32}", detail_path.path, re.I)
+                    or not workday_apply_url(application + "/apply", c["workday_host"])
+                    or not re.search(r"_" + re.escape(rid) + r"(?:-\d+)?$", parts.path)):
+                raise ValueError("Job board inventory contains an invalid or repeated requisition")
+            seen.add(rid)
+            location = " | ".join(loc["locationText"] for loc in row["locations"] if loc.get("locationText"))
+
+            def detail(detail_url=detail_url, application=application, rid=rid):
+                result = jsonld_detail(detail_url)
+                if result["open"]:
+                    if result.get("officialReqId") != rid or not result["postedDate"] or not result["descriptionText"]:
+                        raise ValueError("Job detail has no matching requisition, date or description")
+                    result["officialApplicationUrl"] = application
+                return result
+
+            yield {"title": row["title"], "location": location, "reqId": rid, "postedDate": None,
+                   "applyLink": application, "detail": detail}
+        if len(seen) == expected:
+            return
+        if len(seen) > expected:
+            raise ValueError("Job board returned more listings than advertised")
+        pause(PAUSE)
+    raise ValueError("Job board exceeded its page limit")
+
+
+def diageo_jobs(c):
+    """Read the public inventory used by Diageo's job-search widget."""
+    seen = set()
+    expected = None
+    for number in range(1, 101):
+        query = urllib.parse.urlencode({"country": "India", "page": number, "limit": 10})
+        response = get_json(f"https://{c['host']}/api/jobs?{query}")
+        rows, meta = response["data"], response["meta"]
+        total = meta["totalItems"]
+        if (type(total) is not int or total < 0 or (expected is not None and expected != total)
+                or meta["currentPage"] != number or meta["currentItemsNumber"] != len(seen) + len(rows)
+                or (not rows and len(seen) < total)):
+            raise ValueError("Diageo inventory pagination did not reconcile")
+        expected = total
+        for row in rows:
+            rid, title, link = row["referenceID"], row["Job_Posting_Title"], row["External_Posting_URL"]
+            parts = urllib.parse.urlsplit(link)
+            if (not rid or rid in seen or not title
+                    or not workday_apply_url(link + "/apply", c["workday_host"])
+                    or not re.search(r"_" + re.escape(rid) + r"(?:-\d+)?$", parts.path)):
+                raise ValueError("Diageo inventory contains an invalid or repeated posting")
+            seen.add(rid)
+            if row["External_Posting"] != "1" or row["Job_Requisition_Status"] != "Open":
+                continue
+            primary = row["Primary_Job_Posting_Location"]
+            additional = row["Job_Requisition_Additional_Job_Posting_Locations_group"]
+            if isinstance(primary, str):
+                primary = ast.literal_eval(primary)
+            if isinstance(additional, str):
+                additional = ast.literal_eval(additional)
+            if (not isinstance(primary, list) or any(not isinstance(value, str) for value in primary)
+                    or not isinstance(additional, list)
+                    or any(not isinstance(value, dict) or not isinstance(value.get("Location"), str)
+                           for value in additional)):
+                raise ValueError("Unexpected Diageo posting location format")
+            locations = [", ".join(primary), *(value["Location"] for value in additional)]
+            date = to_date(row["Job_Posting_Start_Date"])
+            description = strip_html(row["Job_Description"])
+            if not locations or not date or not description:
+                raise ValueError("Diageo posting is missing location, date or description")
+            detail = {"descriptionText": description, "postedDate": date,
+                      "officialReqId": rid, "officialApplicationUrl": link}
+            yield {"title": title, "location": " | ".join(locations), "postedDate": date, "reqId": rid,
+                   "applyLink": link, "detailInline": True, "detail": lambda detail=detail: detail}
+        if len(seen) == expected:
+            return
+        if len(seen) > expected or meta["nextPage"] != number + 1:
+            raise ValueError("Diageo inventory continuation is inconsistent")
+        pause(PAUSE)
+    raise ValueError("Diageo inventory exceeded its page limit")
+
+
 def sitemap_jsonld(c):
     """Read a reviewed job sitemap with bounded traversal and independently checked detail URLs."""
     host = c["host"]
@@ -2578,7 +2724,7 @@ ADAPTERS = {"uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eig
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
-            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
+            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "paginated_structured": paginated_structured_board, "diageo_jobs": diageo_jobs, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
 
 # These adapters use a shared URL regardless of the company slug.

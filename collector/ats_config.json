@@ -83,7 +83,21 @@
       "decision": "Keep",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 23 retained, window complete)",
-      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External"
+      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External",
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "eightfold",
+          "host": "morganstanley.eightfold.ai",
+          "domain": "morganstanley.com",
+          "search_terms": [
+            ""
+          ],
+          "verify_inventory": true,
+          "workday_host": "ms.wd5.myworkdayjobs.com",
+          "career_url": "https://morganstanley.eightfold.ai/careers/search"
+        }
+      ]
     },
     {
       "name": "Mastercard",
@@ -674,7 +688,16 @@
       "score": 9,
       "decision": "Keep",
       "cities": "Mumbai metro",
-      "last_live_check": "2026-11-26: blocked"
+      "last_live_check": "2026-11-26: blocked",
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "diageo_jobs",
+          "host": "diageo-prod-api.connectid.cloud",
+          "career_url": "https://www.diageo.com/en/careers/search-and-apply",
+          "workday_host": "diageo.wd3.myworkdayjobs.com"
+        }
+      ]
     },
     {
       "name": "L'Oréal India",
@@ -1941,7 +1964,16 @@
       "cities": "Mumbai metro",
       "host": "mmc.wd1.myworkdayjobs.com",
       "tenant": "mmc",
-      "site": "mmc"
+      "site": "mmc",
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "phenom",
+          "host": "careers.marsh.com",
+          "workday_host": "mmc.wd1.myworkdayjobs.com",
+          "career_url": "https://careers.marsh.com/global/en/search-results/"
+        }
+      ]
     },
     {
       "name": "McKinsey & Company (QuantumBlack)",
@@ -2095,7 +2127,16 @@
       "cities": "Mumbai metro",
       "host": "tiaa.wd1.myworkdayjobs.com",
       "tenant": "tiaa",
-      "site": "Search"
+      "site": "Search",
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "paginated_structured",
+          "host": "careers.tiaa.org",
+          "career_url": "https://careers.tiaa.org/jobs?filter%5Bcountry%5D%5B0%5D=India",
+          "workday_host": "tiaa.wd1.myworkdayjobs.com"
+        }
+      ]
     },
     {
       "name": "Trafigura",
