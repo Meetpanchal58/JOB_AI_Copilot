@@ -1932,7 +1932,8 @@
       "fallbacks": [
         {
           "type": "next_flight_jobs",
-          "verified": true,
+          "verified": false,
+          "reason": "2026-12-02: jobs.iqvia.com/en/jobs answers the collector with a Cloudflare challenge (HTTP 403) from Cloud Run staging and cloud sandboxes; not used until it answers.",
           "host": "jobs.iqvia.com",
           "career_url": "https://jobs.iqvia.com/en/jobs",
           "job_path": "/en/jobs/{id}",
