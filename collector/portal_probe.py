@@ -170,7 +170,7 @@ def read_robots(origin, timeout=15, validate_url=None, on_policy=None):
                 return robots
         except HTTPError as error:
             with error:
-                if error.code in (404, 410):
+                if error.code in (404, 410) and initial.netloc != "rr.jobsyn.org":
                     robots.parse([])
                     if on_policy:
                         on_policy("")
@@ -179,9 +179,18 @@ def read_robots(origin, timeout=15, validate_url=None, on_policy=None):
                     raise
                 target = urljoin(url, error.headers["Location"])
                 parts = urlsplit(target)
+                if initial.netloc == "rr.jobsyn.org":
+                    # DirectEmployers' redirect service delegates its policy to DE Jobs.
+                    # Its slash-suffixed delegation returns 404, but the canonical policy is published.
+                    if url == f"{origin}/robots.txt" and target == f"{origin}/robots.txt/":
+                        url = target
+                        continue
+                    if url == f"{origin}/robots.txt/" and target == "https://dejobs.org/robots.txt/":
+                        url = "https://dejobs.org/robots.txt"
+                        continue
                 # Allow the employer's canonical www spelling, never unrelated hosts,
                 # login/home redirects, credentials, or a downgrade to plain HTTP.
-                if (parts.scheme != "https" or parts.username or parts.password
+                if (parts.scheme != "https" or parts.username or parts.password or parts.query or parts.fragment
                         or parts.port != initial.port or parts.path != "/robots.txt"
                         or (parts.hostname or "").removeprefix("www.") != (initial.hostname or "").removeprefix("www.")):
                     raise OSError("robots.txt redirected outside its canonical policy URL") from error

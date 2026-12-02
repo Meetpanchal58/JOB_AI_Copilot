@@ -115,3 +115,26 @@ def test_robots_request_accepts_plain_text_and_reports_policy(monkeypatch):
     assert seen == ['text/plain, */*;q=0.8']
     assert policies == ['User-agent: *\nDisallow: /x\n']
     assert not rules.can_fetch(p.PROBE_AGENT, 'https://example.com/x')
+
+
+def test_jobsyn_robots_applies_the_delegated_policy(monkeypatch):
+    import io
+    from urllib.error import HTTPError
+    from collector import portal_probe as p
+
+    calls = []
+
+    class Opener:
+        def open(self, req, **kwargs):
+            calls.append(req.full_url)
+            if len(calls) < 3:
+                location = ("/robots.txt/", "https://dejobs.org/robots.txt/")[len(calls) - 1]
+                raise HTTPError(req.full_url, 301, "Moved", {"Location": location}, io.BytesIO())
+            return io.BytesIO(b"User-agent: *\nDisallow: /private\nAllow: /\n")
+
+    monkeypatch.setattr(p, "build_opener", lambda *_: Opener())
+    rules = p.read_robots("https://rr.jobsyn.org")
+    assert calls == ["https://rr.jobsyn.org/robots.txt", "https://rr.jobsyn.org/robots.txt/",
+                     "https://dejobs.org/robots.txt"]
+    assert rules.can_fetch(p.PROBE_AGENT, "https://rr.jobsyn.org/abc")
+    assert not rules.can_fetch(p.PROBE_AGENT, "https://rr.jobsyn.org/private")
