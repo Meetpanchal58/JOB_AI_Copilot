@@ -387,3 +387,43 @@ def test_sitemap_connector_uses_jsonld_fields_and_skips_unrelated_urls(monkeypat
     assert stub["location"] == "Mumbai"
     assert stub["applyLink"] == job
     assert stub["detail"]()["descriptionText"] == "Analyze datasets"
+
+
+def test_headcount_fallback_preserves_official_priority_and_canonical_ids(monkeypatch):
+    monkeypatch.setenv("HEADCOUNT_LABS_STAGING", "1")
+    monkeypatch.setenv("HEADCOUNT_LABS_API_KEY", "test-key")
+    company = {"name": "Baker Hughes", "type": "workday", "host": "example.test"}
+    cutoff = "2026-11-25"
+    calls = []
+
+    def blocked(_):
+        raise collector.Blocked("primary blocked")
+
+    def page(url, **kwargs):
+        calls.append(url)
+        assert kwargs["headers"]["Authorization"] == "Bearer test-key"
+        if "city=Thane" in url:
+            return 200, json.dumps({"data": []})
+        posting = {
+            "source": "directemployers", "source_posted_at": "2026-11-27T00:00:00Z",
+            "posting_url": "https://bakerhughes.dejobs.org/navi-mumbai-ind/job",
+            "application_url": "https://careers.bakerhughes.com/global/en/job/R171750",
+        }
+        job = {"title": {"value": "Manufacturing Specialist"}, "description": {"value": "Job description"},
+               "locations": [{"value": {"city": "Navi Mumbai", "country": "IN"}}], "postings": [posting]}
+        return 200, json.dumps({"data": [job, job]})
+
+    monkeypatch.setitem(collector.ADAPTERS, "workday", lambda _: iter(()))
+    monkeypatch.setattr(collector, "http", page)
+    status, roles = {"listed": 0, "in_cities": 0, "kept": 0}, []
+    collector.collect_with_fallback(company, cutoff, status, roles)
+    assert not calls
+
+    monkeypatch.setitem(collector.ADAPTERS, "workday", blocked)
+    collector.collect_with_fallback(company, cutoff, status, roles)
+    assert len(calls) == 2
+    assert status["active_source"] == "headcount"
+    assert [role["officialReqId"] for role in roles] == ["R171750"]
+    assert roles[0]["descriptionText"] == "Job description"
+    assert collector.headcount_application("https://wd3.myworkdaysite.com/recruiting/other/External/job/Mumbai/job_R-123",
+                                           "Mondelez") is None

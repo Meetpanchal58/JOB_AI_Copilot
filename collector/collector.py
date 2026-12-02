@@ -68,7 +68,9 @@ RESTRICTION_COOLDOWN = 3 * 3600
 RATE_STATE = {}
 # Workday tenants share one Cloudflare zone, so their requests are paced as one group rather than per tenant.
 RATE_GROUPS = [(re.compile(r"(^|\.)myworkdayjobs\.com$"), "workday", 3.0),
-               (re.compile(r"(^|\.)myworkdaysite\.com$"), "workday-site", 1.5)]
+               (re.compile(r"(^|\.)myworkdaysite\.com$"), "workday-site", 1.5),
+               (re.compile(r"^api\.headcountlabs\.com$"), "headcount", 1.2),
+               (re.compile(r"^rr\.jobsyn\.org$"), "jobsyn", 1.2)]
 DEFAULT_INTERVAL = 0.0
 # Total seconds a run may spend waiting out challenges per rate group. Once spent, further challenges in
 # that group are reported as blocked immediately instead of stalling the whole run.
@@ -2720,7 +2722,119 @@ def sitemap_jsonld(c):
         raise ValueError(f"{len(errors)} sitemap detail pages unavailable; first: {errors[0]}")
 
 
-ADAPTERS = {"uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
+HEADCOUNT_HOST = "api.headcountlabs.com"
+HEADCOUNT_COMPANIES = {"Baker Hughes", "Mondelez"}
+HEADCOUNT_API_OPENER = urllib.request.build_opener(NoRedirect())
+HEADCOUNT_REDIRECT_OPENER = urllib.request.build_opener(RobotsPolicy(), NoRedirect())
+
+
+def headcount_value(field):
+    return field.get("value") if isinstance(field, dict) else field
+
+
+def headcount_application(url, company):
+    if not isinstance(url, str):
+        return None
+    parts = urllib.parse.urlsplit(url)
+    if (parts.scheme, parts.netloc) == ("https", "rr.jobsyn.org"):
+        if not re.fullmatch(r"/[A-Fa-f0-9]{34}", parts.path):
+            return None
+        throttle(parts.netloc)
+        request = urllib.request.Request(f"https://rr.jobsyn.org{parts.path}", headers={"User-Agent": UA})
+        try:
+            with HEADCOUNT_REDIRECT_OPENER.open(request, timeout=min(15, remaining())):
+                return None
+        except urllib.error.HTTPError as error:
+            with error:
+                if error.code == 429:
+                    _register_limit(parts.netloc, error.headers, 0, challenge=False)
+                    raise Blocked("HTTP 429 from rr.jobsyn.org") from error
+                if error.code not in (301, 302, 303, 307, 308):
+                    return None
+                parts = urllib.parse.urlsplit(error.headers.get("Location", ""))
+    if parts.scheme != "https":
+        return None
+    if company == "Baker Hughes" and parts.netloc == "careers.bakerhughes.com":
+        match = re.fullmatch(r"/global/en/job/(R\d+)(?:/[^/]+)?/?", parts.path)
+    elif company == "Mondelez" and parts.netloc == "mdlz.wd3.myworkdayjobs.com":
+        match = re.fullmatch(r"/(?:en-US/)?External/job/(?:[^/]+/)*[^/]+_(R-\d+)(?:-\d+)?(?:/apply)?/?", parts.path, re.I)
+    elif company == "Mondelez" and parts.netloc == "wd3.myworkdaysite.com":
+        match = re.fullmatch(r"/recruiting/mdlz/External/job/(?:[^/]+/)*[^/]+_(R-\d+)(?:-\d+)?(?:/apply)?/?", parts.path, re.I)
+    else:
+        return None
+    if match:
+        return match[1].upper(), parts._replace(query="", fragment="").geturl()
+    return None
+
+
+def headcount_jobs(c):
+    """Read a bounded recent catalog and publish only canonical employer requisitions."""
+    key = os.environ["HEADCOUNT_LABS_API_KEY"].strip()
+    cutoff = c["_cutoff"]
+    seen_reqs, seen_cursors, applications = set(), set(), {}
+    budget = 25
+    for city in ("Mumbai", "Thane"):
+        params = {"company": c["name"], "country": "IN", "city": city,
+                  "active": "true", "posted_since": cutoff}
+        while budget > 0:
+            params["limit"] = min(10, budget)
+            url = f"https://{HEADCOUNT_HOST}/v1/jobs?{urllib.parse.urlencode(params)}"
+            status, body = http(url, headers={"Authorization": f"Bearer {key}"},
+                                opener=HEADCOUNT_API_OPENER, max_bytes=2_000_000)
+            if status != 200:
+                raise RuntimeError(f"Headcount Labs HTTP {status}")
+            page = json.loads(body)
+            records = page["data"]
+            if not isinstance(records, list) or len(records) > params["limit"]:
+                raise ValueError("Headcount Labs page exceeds its requested size")
+            budget -= len(records)
+            for row in records:
+                title = headcount_value(row.get("title"))
+                description = strip_html(headcount_value(row.get("description")))
+                locations = [location["city"] for field in row.get("locations", [])
+                             if isinstance(location := headcount_value(field), dict)
+                             and location.get("country") == "IN" and location_ok(location.get("city"))]
+                if not title or not description or not locations:
+                    continue
+                for posting in row.get("postings", []):
+                    posted = to_date(headcount_value(posting.get("source_posted_at")))
+                    if not posted or posted < cutoff or posting.get("posting_status", "listed") != "listed":
+                        continue
+                    # Only resolve affiliate postings whose location is in scope.
+                    link = headcount_value(posting.get("application_url"))
+                    source_url = headcount_value(posting.get("posting_url")) or ""
+                    if posting.get("source") == "directemployers":
+                        location_slug = urllib.parse.urlsplit(source_url).path.split("/")[1:2]
+                        if not location_slug or not location_ok(location_slug[0].replace("-", " ")):
+                            continue
+                    if not isinstance(link, str):
+                        continue
+                    if link not in applications:
+                        applications[link] = headcount_application(link, c["name"])
+                    match = applications[link]
+                    if not match:
+                        continue
+                    requisition, application = match
+                    if requisition in seen_reqs:
+                        continue
+                    seen_reqs.add(requisition)
+                    detail = {"descriptionText": description, "postedDate": posted,
+                              "officialReqId": requisition, "officialApplicationUrl": application}
+                    yield {"title": title, "location": " | ".join(locations), "reqId": requisition,
+                           "postedDate": posted, "applyLink": application, "detailInline": True,
+                           "detail": lambda detail=detail: detail}
+            cursor = page.get("next_cursor")
+            if not cursor:
+                break
+            if not records or cursor in seen_cursors:
+                raise ValueError("Headcount Labs pagination stalled")
+            seen_cursors.add(cursor)
+            params["cursor"] = cursor
+        if budget <= 0 and (cursor or city != "Thane"):
+            raise ValueError("Headcount Labs per-company refresh record budget reached")
+
+
+ADAPTERS = {"headcount": headcount_jobs, "uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
@@ -2921,7 +3035,11 @@ def collect_with_fallback(c, cutoff, status, roles):
         if status["listed"] or not is_source_restriction(primary):
             raise
         attempts = []
-        for alternative in c.get("fallbacks", []):
+        alternatives = list(c.get("fallbacks", []))
+        if (c["name"] in HEADCOUNT_COMPANIES and os.getenv("HEADCOUNT_LABS_STAGING") == "1"
+                and os.getenv("HEADCOUNT_LABS_API_KEY", "").strip()):
+            alternatives.append({"type": "headcount", "host": HEADCOUNT_HOST, "verified": True})
+        for alternative in alternatives:
             if alternative.get("verified") is not True or alternative.get("type") not in ADAPTERS:
                 continue
             if source_host(alternative) == source_host(c) and not isinstance(primary, RobotsPathExcluded):
