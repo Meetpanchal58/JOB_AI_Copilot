@@ -1715,11 +1715,15 @@
     {
       "name": "Aon",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "jibe",
+      "verified": true,
       "career_url": "https://jobs.aon.com/",
       "cities": "Mumbai metro",
-      "reason": "The supplied portal robots.txt returned HTTP 403."
+      "host": "jobs.aon.com",
+      "location": "India",
+      "note": "2026-12-02: robots.txt now returns 200 (Allow: /, crawl-delay 5). The official Jibe /api/jobs search service answers with India listings.",
+      "coverage_status": "verified_zero",
+      "last_live_check": "2026-12-02: Jibe India listing read in full (28 roles: Bengaluru, Gurugram, Noida); no Mumbai openings"
     },
     {
       "name": "Apollo Global Management",
@@ -2036,11 +2040,14 @@
     {
       "name": "Schneider Electric",
       "target": true,
-      "type": "none",
-      "verified": false,
+      "type": "jibe",
+      "verified": true,
       "career_url": "https://careers.se.com/",
       "cities": "Mumbai metro",
-      "reason": "The supplied portal robots.txt returned HTTP 403."
+      "host": "careers.se.com",
+      "location": "India",
+      "note": "2026-12-02: robots.txt now returns 200 (Allow: /, crawl-delay 5). The official Jibe /api/jobs search service answers with India listings.",
+      "last_live_check": "2026-12-02: Jibe India listing, newest first: 200 read to the 7-day window, 15 Mumbai, 10 retained; apply link checked live"
     },
     {
       "name": "ServiceNow",
