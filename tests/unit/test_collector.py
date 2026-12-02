@@ -501,3 +501,17 @@ def test_scoped_official_fallback_reports_partial_coverage(monkeypatch):
     assert status["coverage_scope"] == "Acceleration Centers"
     assert not status["listing_complete"]
     assert collector.source_state(status) == "partial"
+
+
+def test_workday_liveness_check_passes_html_fallback_context(monkeypatch):
+    def detail(base, path, public, req_id):
+        assert base == "https://example.wd1.myworkdayjobs.com/wday/cxs/example/External"
+        assert path == "/job/Mumbai/Analyst_R123"
+        assert public == "https://example.wd1.myworkdayjobs.com/en-US/External"
+        assert req_id == "R123"
+        return {"open": True}
+
+    monkeypatch.setattr(collector, "workday_detail", detail)
+    assert collector.check_one(
+        "https://example.wd1.myworkdayjobs.com/en-US/External/job/Mumbai/Analyst_R123"
+    ) == (True, "")

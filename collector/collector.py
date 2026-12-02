@@ -3151,7 +3151,7 @@ def order_collection_lanes(lanes, previous):
     return sorted(lanes, key=priority)
 
 
-def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None, mode="full", known=None):
+def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None, mode="full", known=None, *, company_names=None):
     KNOWN_DETAILS.clear()
     KNOWN_DETAILS.update(known or {})
     if workers < 1:
@@ -3160,7 +3160,13 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         raise ValueError("mode must be 'full' or 'quick'")
     with open(CONFIG, encoding="utf-8") as f:
         companies = prioritise(json.load(f)["companies"], previous)
-    if mode == "quick" and previous and not only:
+    if company_names is not None:
+        requested = {name.casefold() for name in company_names}
+        unknown = requested - {c["name"].casefold() for c in companies}
+        if unknown:
+            raise ValueError(f"Unknown configured companies: {', '.join(sorted(unknown))}")
+        companies = [c for c in companies if c["name"].casefold() in requested]
+    if mode == "quick" and previous and not only and company_names is None:
         companies, left = select_quick(companies, previous)
         log(f"Quick refresh: checking {len(companies)} sources, leaving {len(left)} for the full run")
     cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
@@ -3268,12 +3274,14 @@ def check_one(link):
         if "myworkdayjobs.com" in host:
             m = re.match(r"/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)(/job/.+)", path)
             site, jpath = m.groups()
-            det = workday_detail(f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}", jpath)
+            det = workday_detail(f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}", jpath, f"https://{host}/en-US/{site}",
+                                 jpath.rsplit("_", 1)[-1])
             return det["open"], "" if det["open"] else "closed on Workday"
         if "myworkdaysite.com" in host:
             m = re.match(r"/(?:[a-z]{2}-[A-Z]{2}/)?recruiting/([^/]+)/([^/]+)(/job/.+)", path)
             tenant, site, jpath = m.groups()
-            det = workday_detail(f"https://{host}/wday/cxs/{tenant}/{site}", jpath)
+            det = workday_detail(f"https://{host}/wday/cxs/{tenant}/{site}", jpath,
+                                 f"https://{host}/en-US/recruiting/{tenant}/{site}", jpath.rsplit("_", 1)[-1])
             return det["open"], "" if det["open"] else "closed on Workday"
         if "oraclecloud.com" in host:
             m = re.search(r"/sites/([^/]+)/job/(\d+)", path)
@@ -3333,6 +3341,7 @@ def main(argv):
         return check(argv[1])
     days = int(argv[argv.index("--days") + 1]) if "--days" in argv else 2
     only = argv[argv.index("--company") + 1] if "--company" in argv else None
+    company_names = [argv[i + 1] for i, option in enumerate(argv) if option == "--select-company"] or None
     status_path = argv[argv.index("--status") + 1] if "--status" in argv else None
     workers = int(argv[argv.index("--workers") + 1]) if "--workers" in argv else 1
     previous = None
@@ -3362,7 +3371,7 @@ def main(argv):
     if detail_cache:
         known = {**load_detail_cache(detail_cache), **(known or {})}
     try:
-        collect(days, only, status_path, workers, previous=previous, mode=mode, known=known)
+        collect(days, only, status_path, workers, previous=previous, mode=mode, known=known, company_names=company_names)
     finally:
         if robots_cache:
             save_robots_cache(robots_cache)

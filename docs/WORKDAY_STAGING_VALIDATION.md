@@ -99,3 +99,28 @@ application URL. Match canonical requisition IDs. A verified zero has no denomin
 An unavailable or incomplete reference leaves recall unmeasured. Measure company
 coverage separately across all 21 companies. The 95% target requires an independent
 reference, even when the alternative reconciles its own advertised count.
+
+## Local Workday refresh
+
+From a Linux checkout, run `bash scripts/refresh_workday_local.sh` to check the
+16 candidates from the staging audit. Pass company names to narrow the run:
+
+```bash
+bash scripts/refresh_workday_local.sh 'General Mills' 'Morningstar'
+```
+
+The script requires Python 3 and `flock`. It can run as a cron or systemd user
+task on a machine that is normally online. Use the absolute checkout path in
+the scheduled command. The script reuses robots, cooldown and detail state from
+`private/workday-local/` and locks that directory during refreshes. It writes the
+latest candidate records to `jobs.jsonl` and the per-source audit to `status.json`.
+These are collector outputs before recommendation ranking. They are local files
+and the script does not upload or publish them to the feed. A blocked or partial
+source remains visible in the audit even if its local results file is empty.
+
+To validate an employer-alert discovery source, first obtain a real alert from
+the employer's public subscription. Check the sender and whether the message
+contains a new matching vacancy, a canonical employer URL or requisition ID,
+and a usable posting date. Include those checks in a staging audit before
+claiming coverage. Alerts cover the jobs the employer sends after subscription,
+so their delivery cannot establish completeness for the existing inventory.
