@@ -68,7 +68,19 @@
       "workday_tenant": "spgi.wd5.myworkdayjobs.com/spgi/SPGI_Careers",
       "tenant": "spgi",
       "site": "SPGI_Careers",
-      "supplied_career_url": "https://spgi.wd5.myworkdayjobs.com/SPGI_Careers"
+      "supplied_career_url": "https://spgi.wd5.myworkdayjobs.com/SPGI_Careers",
+      "fallbacks": [
+        {
+          "type": "jibe",
+          "verified": true,
+          "host": "careers.spglobal.com",
+          "location": "India",
+          "career_url": "https://careers.spglobal.com/jobs",
+          "workday_host": "spgi.wd5.myworkdayjobs.com",
+          "coverage_scope": "careers.spglobal.com Jibe board (357 postings worldwide, 60 in India on 2026-12-02); smaller than the Workday inventory",
+          "last_live_check": "2026-12-02: official Jibe board linked from spglobal.com; robots.txt allows / with a 5s crawl delay. Board is a subset of the Workday inventory."
+        }
+      ]
     },
     {
       "name": "Morgan Stanley",
@@ -438,7 +450,20 @@
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-28: listings verified",
-      "supplied_career_url": "https://db.wd3.myworkdayjobs.com/DBWebsite"
+      "supplied_career_url": "https://db.wd3.myworkdayjobs.com/DBWebsite",
+      "fallbacks": [
+        {
+          "type": "beesite",
+          "verified": true,
+          "host": "api-deutschebank.beesite.de",
+          "country_id": 81,
+          "country_name": "India",
+          "career_url": "https://careers.db.com/professionals/search-roles/#/professional/results/?country=81",
+          "job_url": "https://careers.db.com/professionals/search-roles/#/professional/job/{id}",
+          "workday_host": "db.wd3.myworkdayjobs.com",
+          "last_live_check": "2026-12-02: search service used by careers.db.com; details carry the Workday requisition and application link."
+        }
+      ]
     },
     {
       "name": "UBS",
@@ -1903,7 +1928,17 @@
       "last_live_check": "2026-11-29: Workday India inventory yielded a Mumbai role in the seven-day run.",
       "host": "iqvia.wd1.myworkdayjobs.com",
       "tenant": "iqvia",
-      "site": "IQVIA"
+      "site": "IQVIA",
+      "fallbacks": [
+        {
+          "type": "next_flight_jobs",
+          "verified": true,
+          "host": "jobs.iqvia.com",
+          "career_url": "https://jobs.iqvia.com/en/jobs",
+          "job_path": "/en/jobs/{id}",
+          "last_live_check": "2026-12-02: server-rendered /en/jobs inventory reconciled with the official sitemap (3533 postings)."
+        }
+      ]
     },
     {
       "name": "ISS STOXX",

@@ -1211,3 +1211,50 @@ def test_diageo_cumulative_pagination_and_secondary_locations(monkeypatch):
     assert [job["reqId"] for job in jobs] == ["R1", "R2"]
     assert all(collector.location_ok(job["location"]) for job in jobs)
     assert jobs[1]["detail"]()["descriptionText"] == "Analyze data."
+
+
+def test_beesite_jobs_stop_at_window_and_check_workday_requisition(monkeypatch):
+    config = {"host": "api.example.test", "country_id": 81, "workday_host": "db.wd3.myworkdayjobs.com",
+              "job_url": "https://careers.example.test/job/{id}", "_cutoff": "2026-11-25"}
+    pages = []
+
+    def get_json(url):
+        query = json.loads(urllib.parse.unquote(url.split("data=", 1)[1]))
+        pages.append(query["SearchParameters"]["FirstItem"])
+        rows = [{"PositionID": 7, "PositionTitle": "Data Analyst", "PublicationStartDate": "2026-12-01",
+                 "PositionLocation": [{"CityName": "Mumbai", "CountryName": "Indien"}]},
+                {"PositionID": 8, "PositionTitle": "Old role", "PublicationStartDate": "2026-11-01",
+                 "PositionLocation": [{"CityName": "Pune", "CountryName": "Indien"}]}]
+        return {"SearchResult": {"SearchResultCountAll": 300,
+                                 "SearchResultItems": [{"MatchedObjectDescriptor": row} for row in rows]}}
+
+    detail = {"html": "<strong>Job ID:</strong>R0443326</td><strong>Listed: </strong>2026-12-01<p>Analyse data.</p>",
+              "apply_uri": "https://db.wd3.myworkdayjobs.com/DBWebsite/job/Mumbai/Data-Analyst_R0443326-1/apply"}
+    monkeypatch.setattr(collector, "get_json", get_json)
+    monkeypatch.setattr(collector, "http", lambda url, **kw: (200, json.dumps(detail)))
+    jobs = list(collector.beesite_jobs(config))
+    assert pages == [1]
+    assert [job["reqId"] for job in jobs] == ["7", "8"]
+    assert jobs[0]["location"] == "Mumbai, India" and jobs[0]["applyLink"] == "https://careers.example.test/job/7"
+    result = jobs[0]["detail"]()
+    assert result["officialReqId"] == "R0443326" and result["postedDate"] == "2026-12-01"
+    assert "Analyse data." in result["descriptionText"]
+    detail["apply_uri"] = "https://elsewhere.test/apply"
+    with pytest.raises(ValueError):
+        jobs[0]["detail"]()
+
+
+def test_next_flight_jobs_reads_embedded_inventory(monkeypatch):
+    rows = [{"instance_id": "R1-0", "job_req_id": "R1", "job_title": "Analyst", "date_posted": "2026-12-01",
+             "job_location": {"address": {"city": "Mumbai", "region": "Maharashtra", "country": "India"}}},
+            {"instance_id": "R1-1", "job_req_id": "R1", "job_title": "Analyst", "date_posted": "2026-12-01",
+             "job_location": {"address": {"city": "Thane", "region": "Maharashtra", "country": "India"}}}]
+    flight = '18:["$","$L19",null,{"children":["$","$L1a",null,{"jobs":' + json.dumps(rows, separators=(",", ":")) + "}]}]\n"
+    half = len(flight) // 2
+    page = "".join(f"<script>self.__next_f.push([1,{json.dumps(part)}])</script>" for part in (flight[:half], flight[half:]))
+    monkeypatch.setattr(collector, "http", lambda url, **kw: (200, page))
+    jobs = list(collector.next_flight_jobs({"host": "jobs.example.test", "career_url": "https://jobs.example.test/en/jobs",
+                                            "job_path": "/en/jobs/{id}"}))
+    assert [job["reqId"] for job in jobs] == ["R1-0", "R1-1"]
+    assert jobs[0]["location"] == "Mumbai, Maharashtra, India" and jobs[0]["postedDate"] == "2026-12-01"
+    assert jobs[1]["applyLink"] == "https://jobs.example.test/en/jobs/R1-1"

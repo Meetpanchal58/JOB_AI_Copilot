@@ -1621,6 +1621,9 @@ def jibe(c):
                              if j.get(k))
             det = {"postedDate": to_date(j.get("posted_date")), "descriptionText": text, "location": loc,
                    "open": str(j.get("searchable", "True")).lower() != "false"}
+            application = j.get("apply_url") or ""
+            if c.get("workday_host") and workday_apply_url(application, c["workday_host"]):
+                det.update(officialReqId=j.get("req_id"), officialApplicationUrl=application)
             yield {"title": j.get("title", ""), "location": loc, "reqId": j.get("req_id") or slug,
                    "postedDate": det["postedDate"], "applyLink": f"https://{host}/jobs/{urllib.parse.quote(slug)}",
                    "detail": lambda det=det: det}
@@ -2689,6 +2692,108 @@ def diageo_jobs(c):
     raise ValueError("Diageo inventory exceeded its page limit")
 
 
+BEESITE_FIELDS = ["PositionID", "PositionTitle", "PositionLocation.CountryName", "PositionLocation.CityName",
+                  "PublicationStartDate"]
+
+
+def beesite_jobs(c):
+    """Read the public search service behind an employer's own careers search (Deutsche Bank: careers.db.com).
+
+    The listing is sorted newest first, so pagination stops at the collection window. Each detail comes from
+    the same service and must carry the Workday requisition and application link the employer publishes."""
+    host, cutoff = c["host"], c.get("_cutoff")
+    seen, expected = set(), None
+    for number in range(50):
+        query = {"LanguageCode": "en",
+                 "SearchParameters": {"FirstItem": number * 100 + 1, "CountItem": 100,
+                                      "MatchedObjectDescriptor": BEESITE_FIELDS,
+                                      "Sort": [{"Criterion": "PublicationStartDate", "Direction": "DESC"}]},
+                 "SearchCriteria": [{"CriterionName": "PositionLocation.Country", "CriterionValue": c["country_id"]}]}
+        result = get_json(f"https://{host}/search/?data="
+                          + urllib.parse.quote(json.dumps(query, separators=(",", ":"))))["SearchResult"]
+        total, rows = result["SearchResultCountAll"], result["SearchResultItems"]
+        if type(total) is not int or total < 0 or (expected is not None and total != expected):
+            raise ValueError("Search inventory count changed during pagination")
+        expected = total
+        if not rows and len(seen) < expected:
+            raise ValueError("Search inventory ended early")
+        dates = []
+        for item in rows:
+            row = item["MatchedObjectDescriptor"]
+            pid = str(row["PositionID"])
+            if not re.fullmatch(r"\d+", pid) or pid in seen or not row.get("PositionTitle"):
+                raise ValueError("Search inventory contains an invalid or repeated position")
+            seen.add(pid)
+            posted = to_date(row.get("PublicationStartDate"))
+            dates.append(posted)
+            cities = [loc.get("CityName") for loc in row.get("PositionLocation") or [] if loc.get("CityName")]
+            location = " | ".join(f"{city}, {c.get('country_name', 'India')}" for city in cities)
+            yield {"title": row["PositionTitle"], "location": location, "reqId": pid, "postedDate": posted,
+                   "applyLink": c["job_url"].format(id=pid),
+                   "detail": lambda pid=pid: beesite_detail(c, pid)}
+        if len(seen) >= expected or (cutoff and dates and dates[-1] and dates[-1] < cutoff):
+            return
+        pause(max(PAUSE, 2.0))
+    raise ValueError("Search inventory exceeded its page limit")
+
+
+def beesite_detail(c, pid):
+    status, text = http(f"https://{c['host']}/jobhtml/{pid}.json")
+    if status in (404, 410):
+        return {"open": False, "closedReason": f"official detail HTTP {status}", "descriptionText": "", "postedDate": None}
+    if status != 200:
+        raise RuntimeError(f"HTTP {status}")
+    data = json.loads(text)
+    page, application = data["html"], data.get("apply_uri") or ""
+    rid = re.search(r"Job ID:\s*</strong>\s*([A-Za-z0-9_-]+)", page)
+    listed = re.search(r"Listed:\s*</strong>\s*([0-9-]{10})", page)
+    description = strip_html(page)
+    if (not rid or not description or not workday_apply_url(application, c["workday_host"])
+            or not re.search(r"_" + re.escape(rid.group(1)) + r"(?:-\d+)?/apply$", application)):
+        raise ValueError("Job detail has no matching requisition, application link or description")
+    return {"open": True, "descriptionText": description, "postedDate": to_date(listed and listed.group(1)),
+            "officialReqId": rid.group(1), "officialApplicationUrl": application}
+
+
+def next_flight_jobs(c):
+    """Read the full inventory a Next.js careers site embeds in its server-rendered job list page.
+
+    IQVIA's jobs.iqvia.com/en/jobs publishes every posting (one row per location) with its requisition,
+    location and posting date. Details come from each posting's JobPosting JSON-LD."""
+    url, host = c["career_url"], c["host"]
+    status, page = http(url, accept="text/html", max_bytes=12_000_000)
+    if status != 200:
+        raise RuntimeError(f"Job board HTTP {status} from {url}")
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+    flight = "".join(json.loads(chunk) for chunk in chunks)
+    marker = flight.find('"jobs":[{"instance_id"')
+    if marker < 0:
+        raise ValueError("Missing embedded job inventory")
+    jobs, _ = json.JSONDecoder().raw_decode(flight, marker + len('"jobs":'))
+    seen = set()
+    for row in jobs:
+        instance, rid, title = row.get("instance_id"), row.get("job_req_id"), row.get("job_title")
+        if (not isinstance(instance, str) or not re.fullmatch(r"[A-Za-z0-9]+-\d+", instance) or instance in seen
+                or not rid or not instance.startswith(f"{rid}-") or not title):
+            raise ValueError("Embedded job inventory contains an invalid or repeated posting")
+        seen.add(instance)
+        address = (row.get("job_location") or {}).get("address") or {}
+        location = ", ".join(v for v in (address.get("city"), address.get("region"), address.get("country"))
+                             if isinstance(v, str) and v)
+        detail_url = f"https://{host}{c['job_path'].format(id=instance)}"
+
+        def detail(detail_url=detail_url, rid=rid):
+            result = jsonld_detail(detail_url)
+            if result["open"] and (str(result.get("officialReqId")) != rid or not result["descriptionText"]):
+                raise ValueError("Job detail has no matching requisition or description")
+            return result
+
+        yield {"title": title, "location": location, "reqId": instance, "postedDate": to_date(row.get("date_posted")),
+               "applyLink": detail_url, "detail": detail}
+    if not seen:
+        raise ValueError("Embedded job inventory is empty")
+
+
 def sitemap_jsonld(c):
     """Read a reviewed job sitemap with bounded traversal and independently checked detail URLs."""
     host = c["host"]
@@ -2864,7 +2969,7 @@ ADAPTERS = {"headcount": headcount_jobs, "uber": uber, "jio": jio, "workday": wo
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
-            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "paginated_structured": paginated_structured_board, "diageo_jobs": diageo_jobs, "employer_xml_feed": employer_xml_feed,
+            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "paginated_structured": paginated_structured_board, "diageo_jobs": diageo_jobs, "beesite": beesite_jobs, "next_flight_jobs": next_flight_jobs, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
 
 # These adapters use a shared URL regardless of the company slug.
