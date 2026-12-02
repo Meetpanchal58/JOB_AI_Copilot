@@ -427,3 +427,57 @@ def test_headcount_fallback_preserves_official_priority_and_canonical_ids(monkey
     assert roles[0]["descriptionText"] == "Job description"
     assert collector.headcount_application("https://wd3.myworkdaysite.com/recruiting/other/External/job/Mumbai/job_R-123",
                                            "Mondelez") is None
+
+
+def test_workday_shared_html_detail_requires_matching_requisition(monkeypatch):
+    base = "https://example.test/wday/cxs/example/External"
+    public = "https://example.test/en-US/External"
+    path = "/job/Mumbai/Analyst_R1"
+    calls = []
+    posting = {"@type": "JobPosting", "title": "Analyst", "identifier": {"value": "R1"},
+               "datePosted": "2026-12-01", "description": "Analyze data."}
+
+    def request(url, **kwargs):
+        calls.append(url)
+        if url == base + path:
+            return 200, '{"jobPostingInfo": {}}'
+        return 200, f'<script type="application/ld+json">{json.dumps(posting)}</script>'
+
+    monkeypatch.setattr(collector, "http", request)
+    detail = collector.workday_detail(base, path, public, "R1")
+    assert detail["descriptionText"] == "Analyze data."
+    assert detail["postedDate"] == "2026-12-01"
+    assert calls == [base + path, public + path]
+
+    posting["identifier"]["value"] = "R2"
+    with pytest.raises(ValueError, match="matching requisition"):
+        collector.workday_detail(base, path, public, "R1")
+
+    calls.clear()
+
+    def blocked(url, **kwargs):
+        calls.append(url)
+        raise collector.Blocked("HTTP 429")
+
+    monkeypatch.setattr(collector, "http", blocked)
+    with pytest.raises(collector.Blocked, match="HTTP 429"):
+        collector.workday_detail(base, path, public, "R1")
+    assert calls == [base + path]
+
+
+@pytest.mark.parametrize("info, expected_open", [
+    ({"jobDescription": "Complete API description", "canApply": True}, True),
+    ({"canApply": False}, False),
+    ({"endDate": "2000-01-01"}, False),
+])
+def test_workday_valid_or_closed_detail_does_not_request_html(monkeypatch, info, expected_open):
+    base = "https://example.test/wday/cxs/example/External"
+    path = "/job/Mumbai/Analyst_R1"
+
+    def request(url, **kwargs):
+        assert url == base + path
+        return 200, json.dumps({"jobPostingInfo": info})
+
+    monkeypatch.setattr(collector, "http", request)
+    detail = collector.workday_detail(base, path, "https://example.test/en-US/External", "R1")
+    assert detail["open"] is expected_open

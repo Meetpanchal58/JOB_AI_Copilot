@@ -670,10 +670,10 @@ def workday(c):
                 if not path or path in seen:
                     continue
                 seen.add(path)
+                req_id = (p.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0]
                 yield {"title": p.get("title", ""), "location": p.get("locationsText", ""),
-                       "reqId": (p.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0],
-                       "applyLink": public + path, "postedDate": None, "postedHint": hint,
-                       "detail": lambda path=path: workday_detail(base, path)}
+                       "reqId": req_id, "applyLink": public + path, "postedDate": None, "postedHint": hint,
+                       "detail": lambda path=path, req_id=req_id: workday_detail(base, path, public, req_id)}
             if page * 20 + len(posts) >= total:
                 if len(query_paths) != total:
                     raise ValueError(f"Workday count mismatch: {len(query_paths)} of {total}")
@@ -722,18 +722,38 @@ def workday_posted_hint(text):
     return (dt.date.today() - dt.timedelta(days=days)).isoformat()
 
 
-def workday_detail(base, path):
+def workday_detail(base, path, public, req_id):
     status, text = http(f"{base}{path}")
     if status in (404, 410):
         return {"open": False, "closedReason": f"official detail HTTP {status}",
                 "descriptionText": "", "postedDate": None}
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
-    info = json.loads(text).get("jobPostingInfo", {})
-    loc = " | ".join(str(v) for v in [info.get("location", "")] + (info.get("additionalLocations") or []) if v)
+    payload = json.loads(text)
+    if not isinstance(payload, dict):
+        raise ValueError("Workday detail returned an unexpected JSON response")
+    info = payload.get("jobPostingInfo")
+    if info is None:
+        info = {}
+    if not isinstance(info, dict):
+        raise ValueError("Workday detail returned invalid posting information")
     closing = to_date(info.get("endDate"))
     ended = bool(closing and closing < today())
-    return {"postedDate": to_date(info.get("startDate")), "descriptionText": strip_html(info.get("jobDescription")),
+    description = strip_html(info.get("jobDescription"))
+    if info.get("canApply", True) and not ended and not description:
+        # Only consult public HTML when the API answered successfully but omitted the detail.
+        # Access errors and explicit closures above retain their original handling.
+        detail = jsonld_detail(public + path)
+        if detail.get("closedReason"):
+            return detail
+        if (str(detail.get("officialReqId")) != str(req_id)
+                or not detail.get("descriptionText") or not detail.get("postedDate")):
+            raise ValueError("Workday HTML detail lacks matching requisition, description or date")
+        if closing and not detail.get("closingDate"):
+            detail["closingDate"] = closing
+        return detail
+    loc = " | ".join(str(v) for v in [info.get("location", "")] + (info.get("additionalLocations") or []) if v)
+    return {"postedDate": to_date(info.get("startDate")), "descriptionText": description,
             "open": bool(info) and info.get("canApply", True) and not ended, "location": loc, "closingDate": closing}
 
 
