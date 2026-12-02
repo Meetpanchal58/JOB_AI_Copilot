@@ -1521,8 +1521,14 @@ def phenom_detail(url, *, workday_host=None):
     for key in ("qualifications", "responsibilities"):
         if job.get(key):
             text += "\n" + strip_html(job[key])
-    loc = " | ".join(filter(None, [job.get("location"), job.get("cityStateCountry"),
-                                   *[str(x) for x in (job.get("multi_location") or [])]]))
+    additional = [
+        (item.get("location") or item.get("cityStateCountry") or item.get("city"))
+        if isinstance(item, dict) else item
+        for item in (job.get("multi_location") or [])
+    ]
+    loc = " | ".join(dict.fromkeys(item for item in [
+        job.get("location"), job.get("cityStateCountry"), *additional
+    ] if isinstance(item, str) and item))
     result = {"postedDate": to_date(job.get("postedDate")), "descriptionText": text, "location": loc,
               "open": str(job.get("status") or "open").lower() not in {"closed", "inactive", "expired"}}
     if workday_host and result["open"]:
@@ -3079,6 +3085,11 @@ def collect_with_fallback(c, cutoff, status, roles):
                 if not trial["listed"]:
                     continue
                 trial["error"] = attempts[-1]["error"]
+            if source.get("coverage_scope"):
+                trial["coverage_scope"] = source["coverage_scope"]
+                trial["listing_complete"] = False
+                if not trial["error"]:
+                    trial["error"] = f"Partial company coverage: {source['coverage_scope']}"
             status.update({key: value for key, value in trial.items() if key not in {"type", "closures"}})
             status.update(active_source=source["type"], primary_error=f"{type(primary).__name__}: {primary}")
             if attempts:

@@ -2042,7 +2042,18 @@
       "host": "pwc.wd3.myworkdayjobs.com",
       "tenant": "pwc",
       "site": "Global_Experienced_Careers",
-      "location_facet": "locations"
+      "location_facet": "locations",
+      "fallbacks": [
+        {
+          "type": "phenom",
+          "verified": true,
+          "host": "jobs-ta.pwc.com",
+          "career_url": "https://jobs-ta.pwc.com/global/en/search-results",
+          "workday_host": "pwc.wd3.myworkdayjobs.com",
+          "selected_fields": {"country": ["India"], "city": ["Mumbai"]},
+          "coverage_scope": "PwC Acceleration Centers Mumbai board"
+        }
+      ]
     },
     {
       "name": "RELX / LexisNexis",

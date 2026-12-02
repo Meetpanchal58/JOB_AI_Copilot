@@ -481,3 +481,23 @@ def test_workday_valid_or_closed_detail_does_not_request_html(monkeypatch, info,
     monkeypatch.setattr(collector, "http", request)
     detail = collector.workday_detail(base, path, "https://example.test/en-US/External", "R1")
     assert detail["open"] is expected_open
+
+
+def test_scoped_official_fallback_reports_partial_coverage(monkeypatch):
+    def collect(source, cutoff, status, roles):
+        if source["type"] == "workday":
+            raise collector.Blocked("restricted")
+        status.update(listed=1, kept=1, listing_complete=True)
+        roles.append({"reqId": "776641WD"})
+
+    monkeypatch.setattr(collector, "collect_company", collect)
+    company = {"name": "PwC", "type": "workday", "host": "pwc.example",
+               "fallbacks": [{"type": "phenom", "host": "careers.example", "verified": True,
+                              "coverage_scope": "Acceleration Centers"}]}
+    status = {"type": "workday", "listed": 0, "kept": 0}
+    jobs = []
+    collector.collect_with_fallback(company, "2026-11-25", status, jobs)
+    assert jobs == [{"reqId": "776641WD"}]
+    assert status["coverage_scope"] == "Acceleration Centers"
+    assert not status["listing_complete"]
+    assert collector.source_state(status) == "partial"
