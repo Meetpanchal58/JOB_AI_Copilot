@@ -1808,7 +1808,7 @@ def employer_xml_feed(c):
 def servicenow(c):
     yield from employer_xml_feed({
         "host": c["host"], "publisher": "ServiceNow", "id_tag": "apijobid",
-        "id_pattern": r"[0-9]+", "job_path": r"/jobs/([0-9]+)/[^/]+/?",
+        "id_pattern": r"(?:jbr)?[0-9]+", "job_path": r"/jobs/((?:jbr)?[0-9]+)/[^/]+/?",
         "feed_url": f"https://{c['host']}/jobs/xml/?rss=true",
     })
 

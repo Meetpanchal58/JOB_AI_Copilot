@@ -238,10 +238,11 @@ def test_npci_uses_published_inventory_and_secondary_locations(monkeypatch):
     assert job["detail"]()["descriptionText"] == "Build models."
 
 
-def test_servicenow_xml_feed_checks_employer_links(monkeypatch):
-    feed = """<source><publisher>ServiceNow</publisher><job>
-      <title>Data Analyst</title><apijobid>123</apijobid>
-      <url>https://careers.example.test/jobs/123/data-analyst/</url>
+@pytest.mark.parametrize("req_id", ["123", "jbr0001530"])
+def test_servicenow_xml_feed_checks_employer_links(monkeypatch, req_id):
+    feed = f"""<source><publisher>ServiceNow</publisher><job>
+      <title>Data Analyst</title><apijobid>{req_id}</apijobid>
+      <url>https://careers.example.test/jobs/{req_id}/data-analyst/</url>
       <city>Mumbai</city><state>Maharashtra</state><country>India</country>
       <date>Fri, 27 Nov 2026 10:21:02 GMT</date>
       <description><![CDATA[<p>Build reports.</p>]]></description>
@@ -249,6 +250,7 @@ def test_servicenow_xml_feed_checks_employer_links(monkeypatch):
     company = {"host": "careers.example.test"}
     monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, feed))
     [job] = collector.servicenow(company)
+    assert job["reqId"] == req_id
     assert job["location"] == "Mumbai, Maharashtra, India"
     assert job["postedDate"] == "2026-11-27"
     assert job["detail"]()["descriptionText"] == "Build reports."
