@@ -442,7 +442,8 @@
         "kept": null,
         "error": "The group portal lists roles outside Retail and links a dedicated Retail board whose robots URL did not return a policy. A retailer-specific public inventory remains unverified."
       },
-      "supplied_portal_lead": "https://rcareers.ril.com/"
+      "supplied_portal_lead": "https://rcareers.ril.com/",
+      "connector_followup_blocker": "The group board includes non-Retail roles. The dedicated Retail board has no usable robots policy in the recorded check. A permitted Retail-specific inventory is required."
     },
     {
       "company": "Nykaa",
@@ -488,7 +489,8 @@
         "status_code": 200,
         "title": "Careers@Media.Net | Making contextual ad technology better"
       },
-      "supplied_portal_lead": "https://careers.media.net/"
+      "supplied_portal_lead": "https://careers.media.net/",
+      "connector_followup_blocker": "The employer page is reachable, but the JavaScript-rendered board has no validated listing feed with stable IDs and original posting dates."
     },
     {
       "company": "Netcore Cloud",
@@ -639,7 +641,8 @@
         "kept": null,
         "error": "The employer-linked BrassRing board requires a session-bound search. No public inventory endpoint was verified."
       },
-      "supplied_portal_lead": "https://www.ubs.com/global/en/careers/about-us/locations/india.html"
+      "supplied_portal_lead": "https://www.ubs.com/global/en/careers/about-us/locations/india.html",
+      "connector_followup_blocker": "The official BrassRing search supplies a session-bound first page. Public continuation and original posting dates remain unverified."
     },
     {
       "company": "HSBC",
@@ -743,7 +746,8 @@
         "kept": null,
         "error": "The corporate robots URL returned HTTP 403 and the RippleHire robots route redirects to authorization."
       },
-      "supplied_portal_lead": "https://www.hdfc.bank.in/careers"
+      "supplied_portal_lead": "https://www.hdfc.bank.in/careers",
+      "connector_followup_blocker": "Corporate robots returned HTTP 403. The linked RippleHire robots route redirects to authorization."
     },
     {
       "company": "ICICI Bank",
@@ -763,7 +767,8 @@
         "kept": null,
         "error": "The robots URL redirects outside the canonical policy URL on both the current and previous ICICI careers domains."
       },
-      "supplied_portal_lead": "https://careers.icici.bank.in/"
+      "supplied_portal_lead": "https://careers.icici.bank.in/",
+      "connector_followup_blocker": "Current and prior careers robots URLs redirect outside their canonical policy paths. The alternative e-sourcing portal requires sign-in."
     },
     {
       "company": "Kotak Mahindra Bank (incl. Kotak Securities)",
@@ -809,7 +814,8 @@
         "kept": null,
         "error": "The RippleHire robots route redirects to authorization."
       },
-      "supplied_portal_lead": "https://www.axis.bank.in/careers"
+      "supplied_portal_lead": "https://www.axis.bank.in/careers",
+      "connector_followup_blocker": "RippleHire robots redirects to authorization. The reviewed HirePro ARISE route is cohort-specific and does not establish experienced-hire coverage."
     },
     {
       "company": "Bajaj Finance",
@@ -955,7 +961,8 @@
         "kept": null,
         "error": "The Sense careers host robots URL returned HTML instead of a robots policy."
       },
-      "supplied_portal_lead": "https://marico.com/india/careers/work-with-us"
+      "supplied_portal_lead": "https://marico.com/india/careers/work-with-us",
+      "connector_followup_blocker": "The employer-linked Sense board returns HTML for robots.txt. No permitted listing route has been verified."
     },
     {
       "company": "Diageo India",
@@ -1302,7 +1309,8 @@
         "kept": null,
         "error": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically."
       },
-      "supplied_portal_lead": "https://www.google.com/about/careers/applications/jobs/results/?location=India"
+      "supplied_portal_lead": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+      "connector_followup_blocker": "The robots policy excludes the supplied jobs search path. No permitted Google-published equivalent is verified."
     },
     {
       "company": "GSK",
@@ -1411,7 +1419,8 @@
         "error": "careers page 403"
       },
       "career_portal_note": "Employer-hosted recruitment page for frontline sales. Broader Mumbai job inventory remains unverified.",
-      "supplied_portal_lead": "https://ismarthire.iciciprulife.com/Career/Default.aspx"
+      "supplied_portal_lead": "https://ismarthire.iciciprulife.com/Career/Default.aspx",
+      "connector_followup_blocker": "The employer-hosted lead covers frontline sales. Earlier recruiting policy checks failed, and no broader dated Mumbai inventory is verified."
     },
     {
       "company": "L&T Finance",
@@ -1436,7 +1445,8 @@
         "status_code": 200,
         "title": "Explore Career Opportunities: Join Our Team | L&T Finance"
       },
-      "supplied_portal_lead": "https://www.ltfinance.com/careers"
+      "supplied_portal_lead": "https://www.ltfinance.com/careers",
+      "connector_followup_blocker": "The corporate careers page is verified, but the parent job-opening route is excluded by policy. The AI Labs board covers a different employer scope."
     },
     {
       "company": "Meesho",
@@ -1576,7 +1586,8 @@
         "status_code": 200,
         "title": "Who we are, Tata Digital Leadership Team, Vision and Purpose"
       },
-      "supplied_portal_lead": "https://www.tatadigital.in/work-with-us"
+      "supplied_portal_lead": "https://www.tatadigital.in/work-with-us",
+      "connector_followup_blocker": "The verified employer page establishes Mumbai presence. Its dedicated jobs tenant is inactive in the recorded check, and the group listing request returned HTTP 403."
     },
     {
       "company": "TransUnion CIBIL",
@@ -1622,7 +1633,8 @@
         "kept": null,
         "error": "upstox.com/careers is JS-rendered"
       },
-      "supplied_portal_lead": "https://upstox.com/careers/"
+      "supplied_portal_lead": "https://upstox.com/careers/",
+      "connector_followup_blocker": "The official page is JavaScript-rendered. The supplied Lever lead returned HTTP 404, and the employer UI date does not reliably establish original publication."
     },
     {
       "company": "Abbott",
@@ -1663,7 +1675,8 @@
         "kept": null,
         "error": "The supplied portal robots.txt returned HTTP 403."
       },
-      "supplied_portal_lead": "https://jobs.aon.com/?country=in"
+      "supplied_portal_lead": "https://jobs.aon.com/?country=in",
+      "connector_followup_blocker": "The supplied career host's robots.txt returned HTTP 403. No permitted employer-linked jobs endpoint is verified."
     },
     {
       "company": "Apollo Global Management",
@@ -2111,7 +2124,8 @@
         "kept": null,
         "error": "The careers page loads inventory from gateway.mckinsey.com, whose robots URL returned HTTP 403."
       },
-      "supplied_portal_lead": "https://www.mckinsey.com/in/careers-in-india"
+      "supplied_portal_lead": "https://www.mckinsey.com/in/careers-in-india",
+      "connector_followup_blocker": "The careers page loads inventory from a gateway whose robots.txt returned HTTP 403."
     },
     {
       "company": "Microsoft",
@@ -2131,7 +2145,8 @@
         "kept": null,
         "error": "The original robots URL redirects outside its canonical policy URL. The replacement application site excludes its careers route."
       },
-      "supplied_portal_lead": "https://careers.microsoft.com/v2/global/en/locations/india.html"
+      "supplied_portal_lead": "https://careers.microsoft.com/v2/global/en/locations/india.html",
+      "connector_followup_blocker": "The original careers robots URL redirected outside its canonical policy path. The replacement application host excludes its careers route."
     },
     {
       "company": "Moody's / ICRA",
@@ -2175,7 +2190,8 @@
         "kept": null,
         "error": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
       },
-      "supplied_portal_lead": "https://www.nseindia.in/static/careers-at-nse/jobs"
+      "supplied_portal_lead": "https://www.nseindia.in/static/careers-at-nse/jobs",
+      "connector_followup_blocker": "The official Jobs@NSE page reported no active vacancies, but the collector has no validated listing or explicit-empty parser for this board."
     },
     {
       "company": "Novartis",
@@ -2299,7 +2315,8 @@
         "kept": null,
         "error": "The supplied portal robots.txt returned HTTP 403."
       },
-      "supplied_portal_lead": "https://careers.se.com/india?lang=en-US"
+      "supplied_portal_lead": "https://careers.se.com/india?lang=en-US",
+      "connector_followup_blocker": "The supplied career host's robots.txt returned HTTP 403. A permitted listing and detail route is still needed."
     },
     {
       "company": "ServiceNow",
@@ -2361,7 +2378,8 @@
         "kept": null,
         "error": "The supplied careers page embeds the Sense careers board, whose robots URL did not return a policy."
       },
-      "supplied_portal_lead": "https://www.sonypicturesnetworks.com/current-openings"
+      "supplied_portal_lead": "https://www.sonypicturesnetworks.com/current-openings",
+      "connector_followup_blocker": "The employer page embeds a Sense board which did not provide a usable robots policy."
     },
     {
       "company": "Tata AIG",
@@ -2509,7 +2527,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://airtel.darwinbox.in/ms/candidatev2/main/careers/allJobs"
+      "supplied_portal_lead": "https://airtel.darwinbox.in/ms/candidatev2/main/careers/allJobs",
+      "connector_followup_blocker": "The employer careers page returned HTTP 301. The supplied Darwinbox board's robots route redirected to login. A permitted destination remains unverified."
     },
     {
       "company": "Flipkart",
@@ -2530,7 +2549,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai operations. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://www.flipkartcareers.com/jobslist"
+      "supplied_portal_lead": "https://www.flipkartcareers.com/jobslist",
+      "connector_followup_blocker": "The corporate robots route redirected to the index. The reviewed TurboHire route disallows collection and the HirePro lead is campus-only."
     },
     {
       "company": "Myntra",
@@ -2597,7 +2617,8 @@
         "error": "Official Mumbai operations. Automated inventory coverage pending."
       },
       "supplied_portal_lead": "https://jobs.bajajgeneral.com/bajajgeneral/",
-      "supplied_portal_scope": "Bajaj General Insurance only."
+      "supplied_portal_scope": "Bajaj General Insurance only.",
+      "connector_followup_blocker": "The verified board covers General Insurance only. Target postings need an authoritative Posted On date, and no official external Life inventory is verified."
     },
     {
       "company": "IndiGo",
@@ -2618,7 +2639,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai hiring location. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://www.goindigo.in/careers/job-search.html"
+      "supplied_portal_lead": "https://www.goindigo.in/careers/job-search.html",
+      "connector_followup_blocker": "The corporate and careers origins returned HTTP 403 for robots.txt. No permitted alternate inventory is verified."
     },
     {
       "company": "Info Edge (Naukri)",
@@ -2681,7 +2703,9 @@
         "state": "unconfigured",
         "error": "Official Mumbai-based India joint venture. External jobs inventory pending."
       },
-      "supplied_portal_scope": "Dedicated recruiting portal still pending."
+      "supplied_portal_scope": "Global recruiting lead. The India joint venture inventory remains unverified.",
+      "connector_followup_blocker": "The India joint venture help page establishes Mumbai presence. The employer's global Oracle lead showed no India requisitions in the recorded checks, and the India Darwinbox robots route redirected outside its canonical path. A permitted India joint venture board is still needed.",
+      "supplied_portal_lead": "https://jobs.marksandspencer.com/"
     },
     {
       "company": "Novo Nordisk",
@@ -2703,7 +2727,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://www.novonordisk.co.in/careers/find-a-job.html"
+      "supplied_portal_lead": "https://www.novonordisk.co.in/careers/find-a-job.html",
+      "connector_followup_blocker": "The official India careers page and Mumbai detail establish employer coverage. No permitted employer publication date tied to the career search IDs is verified, and the linked SuccessFactors route is excluded."
     },
     {
       "company": "Ralph Lauren",
@@ -2745,7 +2770,8 @@
         "state": "unconfigured",
         "error": "Official employer office in Mumbai. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://careers.urbancompany.com/jobs"
+      "supplied_portal_lead": "https://careers.urbancompany.com/jobs",
+      "connector_followup_blocker": "Corporate careers robots returned HTML. The previously reviewed HireZ inventory needs employer confirmation for ownership and completeness."
     },
     {
       "company": "Priceline",
@@ -2925,7 +2951,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://www.purplle.com/careers"
+      "supplied_portal_lead": "https://www.purplle.com/careers",
+      "connector_followup_blocker": "The official careers page loaded, but the linked recruiting host redirected robots.txt outside the canonical path."
     },
     {
       "company": "Bloomberg",
@@ -2947,7 +2974,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://bloomberg.com/careers"
+      "supplied_portal_lead": "https://bloomberg.com/careers",
+      "connector_followup_blocker": "The career page returned an HTTP 403 browser challenge. No permitted Mumbai job inventory was verified."
     },
     {
       "company": "BookMyShow",
@@ -2969,7 +2997,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://in.bookmyshow.com/careers/"
+      "supplied_portal_lead": "https://in.bookmyshow.com/careers/",
+      "connector_followup_blocker": "The official careers page loaded but did not expose a verifiable complete job inventory in the recorded response."
     },
     {
       "company": "Bain",
@@ -3033,7 +3062,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://www.bayer.in/en-in/careers"
+      "supplied_portal_lead": "https://www.bayer.in/en-in/careers",
+      "connector_followup_blocker": "The India career origin returned HTTP 403 for robots.txt. No permitted alternate public Mumbai inventory is verified."
     },
     {
       "company": "Sanofi",
@@ -3108,7 +3138,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://jobs.worldline.com/"
+      "supplied_portal_lead": "https://jobs.worldline.com/",
+      "connector_followup_blocker": "The official jobs search loaded but did not expose a verifiable listing inventory in the response. A permitted Mumbai query and original detail dates remain unverified."
     },
     {
       "company": "Netflix",
@@ -3130,7 +3161,8 @@
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
       },
-      "supplied_portal_lead": "https://explore.jobs.netflix.net/careers?location=India"
+      "supplied_portal_lead": "https://explore.jobs.netflix.net/careers?location=India",
+      "connector_followup_blocker": "The official Mumbai-filtered careers page loaded, but the underlying Eightfold inventory endpoint returned HTTP 403."
     }
   ],
   "provisional_outside_shortlist": [
