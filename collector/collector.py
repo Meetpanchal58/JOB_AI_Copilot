@@ -1688,16 +1688,65 @@ def novartis(c):
 
 
 def equifax(c):
-    yield from html_job_board(
-        c, cards=r'<div class="card card-job">(.*?</ul>)',
-        link=r'class="stretched-link js-view-job" href="([^"]+)"',
-        title=r'class="stretched-link js-view-job" [^>]*>(.*?)</a>',
-        location=r'#map-marker"[^>]*></use>\s*</svg>(.*?)</li>',
-        detail_path=r'/en/jobs/[A-Za-z0-9-]+/[^/]+/?',
-        next_page=r'<a [^>]*href="([^"]+)"[^>]*rel="next(?: nofollow)?"',
-        requisition=r'class="[^"]*\bjs-job" data-id="([^"]+)"',
-        detail=jsonld_detail,
-    )
+    """Read the search state from Equifax's server-rendered jobs page."""
+    url = urllib.parse.urlsplit(c["career_url"])
+    if (url.scheme, url.netloc, url.path) != ("https", c["host"], "/en/jobs/"):
+        raise ValueError("Unexpected Equifax search URL")
+    query = dict(urllib.parse.parse_qsl(url.query))
+    decoder = json.JSONDecoder()
+    seen = set()
+    inventory = []
+    expected = None
+    for number in range(1, 101):
+        query["page"] = number
+        search = url._replace(query=urllib.parse.urlencode(query)).geturl()
+        status, page = http(search, accept="text/html", max_bytes=4_000_000)
+        if status != 200:
+            raise RuntimeError(f"Equifax search HTTP {status}")
+        chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+        state = "".join(json.loads(chunk) for chunk in chunks)
+        searches = []
+        for match in re.finditer(r'\{"jobs":\[', state):
+            payload, _ = decoder.raw_decode(state, match.start())
+            if {"totalJobs", "totalPages", "currentPage", "pageSize"} <= payload.keys():
+                searches.append(payload)
+        if len(searches) != 1:
+            raise ValueError("Equifax search has no unique job inventory")
+        result, = searches
+        total, pages, size = (result[key] for key in ("totalJobs", "totalPages", "pageSize"))
+        rows = result["jobs"]
+        if (type(total) is not int or total < 0 or type(size) is not int or size < 1
+                or result["currentPage"] != number
+                or (pages != (total + size - 1) // size and (total, pages) != (0, 1))
+                or (expected is not None and expected != (total, size))
+                or len(rows) != min(size, total - len(seen))):
+            raise ValueError("Equifax search pagination does not match the advertised inventory")
+        expected = total, size
+        for row in rows:
+            rid = row["id"]
+            detail = urllib.parse.urlsplit(urllib.parse.urljoin(search, row["url"]))
+            match = re.fullmatch(r"/en/jobs/(j[0-9]+)/[^/]+/", detail.path, re.I)
+            if ((detail.scheme, detail.netloc) != (url.scheme, url.netloc) or detail.query or detail.fragment
+                    or not match or match[1].casefold() != rid.casefold()
+                    or row["reference"].casefold() != rid.casefold() or rid.casefold() in seen
+                    or not row["title"].strip()):
+                raise ValueError("Equifax search returned an invalid or repeated requisition")
+            seen.add(rid.casefold())
+            inventory.append((rid, detail.geturl(), row["title"]))
+        if len(seen) == total:
+            break
+        pause(PAUSE)
+    else:
+        raise ValueError("Equifax search exceeded the page limit")
+    for rid, detail_url, title in inventory:
+        def detail(rid=rid, detail_url=detail_url):
+            job = jsonld_detail(detail_url)
+            if job["open"] and str(job.get("officialReqId", "")).casefold() != rid.casefold():
+                raise ValueError("Equifax detail did not match the listed requisition")
+            return job
+
+        yield {"title": title, "reqId": rid, "location": "", "postedDate": None,
+               "applyLink": detail_url, "detail": detail}
 
 
 def wtw(c):

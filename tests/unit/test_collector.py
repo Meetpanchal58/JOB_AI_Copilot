@@ -238,6 +238,26 @@ def test_npci_uses_published_inventory_and_secondary_locations(monkeypatch):
     assert job["detail"]()["descriptionText"] == "Build models."
 
 
+def test_equifax_reconciles_server_rendered_search_pages(monkeypatch):
+    config = {"host": "careers.example.test", "career_url": "https://careers.example.test/en/jobs/?location=Mumbai"}
+
+    def search(url, **kwargs):
+        number = int(url.rsplit("page=", 1)[1])
+        rid = f"j{number:04d}"
+        result = {"jobs": [{"id": rid, "reference": rid.upper(), "title": "Analyst",
+                            "url": f"/en/jobs/{rid}/analyst/"}],
+                  "totalJobs": 2, "totalPages": 2, "currentPage": number, "pageSize": 1}
+        return 200, f"<script>self.__next_f.push([1,{json.dumps(json.dumps(result, separators=(',', ':')))}])</script>"
+
+    monkeypatch.setattr(collector, "http", search)
+    monkeypatch.setattr(collector, "pause", lambda *_: None)
+    jobs = list(collector.equifax(config))
+    assert [job["reqId"] for job in jobs] == ["j0001", "j0002"]
+    monkeypatch.setattr(collector, "jsonld_detail", lambda url: {"open": True, "officialReqId": "J9999"})
+    with pytest.raises(ValueError, match="did not match"):
+        jobs[0]["detail"]()
+
+
 @pytest.mark.parametrize("req_id", ["123", "jbr0001530"])
 def test_servicenow_xml_feed_checks_employer_links(monkeypatch, req_id):
     feed = f"""<source><publisher>ServiceNow</publisher><job>

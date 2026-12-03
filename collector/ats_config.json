@@ -1857,8 +1857,9 @@
       "target": true,
       "type": "equifax",
       "verified": false,
-      "career_url": "https://careers.equifax.com/en/locations/mumbai/",
+      "career_url": "https://careers.equifax.com/en/jobs/?orderby=0&pagesize=20&page=1&radius=100&location=Mumbai",
       "cities": "Mumbai metro",
+      "detail_location": true,
       "host": "careers.equifax.com"
     },
     {
