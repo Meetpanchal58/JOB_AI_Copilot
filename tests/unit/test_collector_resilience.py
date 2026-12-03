@@ -281,7 +281,8 @@ def test_radancy_path_prefix(monkeypatch):
 
 
 @pytest.mark.parametrize("total", [3, 4])
-def test_radancy_country_board_reconciles_pagination(monkeypatch, total):
+@pytest.mark.parametrize("unpaged_first", [False, True])
+def test_radancy_country_board_reconciles_pagination(monkeypatch, total, unpaged_first):
     urls = []
 
     def http(url, **kwargs):
@@ -292,9 +293,11 @@ def test_radancy_country_board_reconciles_pagination(monkeypatch, total):
                      f'data-total-pages="2" data-current-page="{number}">{cards}</section>')
 
     monkeypatch.setattr(collector, "http", http)
-    jobs = collector.radancy({"host": "search.jobs.example", "country_board": "/en/india"})
+    jobs = collector.radancy({"host": "search.jobs.example", "country_board": "/en/india",
+                              "board_first_page_unpaged": unpaged_first})
     assert [next(jobs)["reqId"] for _ in range(3)] == ["1", "2", "9"]
-    assert urls == ["https://search.jobs.example/en/india/1", "https://search.jobs.example/en/india/2"]
+    first = "https://search.jobs.example/en/india" + ("" if unpaged_first else "/1")
+    assert urls == [first, "https://search.jobs.example/en/india/2"]
     if total == 3:
         assert list(jobs) == []
     else:

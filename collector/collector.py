@@ -1340,7 +1340,8 @@ def radancy_country_board(c):
     seen = set()
     advertised = None
     for number in range(1, 101):
-        status, page = http(f"{origin}{board}/{number}", accept="text/html")
+        path = board if number == 1 and c.get("board_first_page_unpaged") else f"{board}/{number}"
+        status, page = http(origin + path, accept="text/html")
         if status != 200:
             raise RuntimeError(f"Country listing HTTP {status} on page {number}")
         section = re.search(r'<section\b[^>]*\bid="search-results"[^>]*>(.*?)</section>', page, re.S)

@@ -24,7 +24,7 @@
     "302": 1,
     "403": 1
   },
-  "native_collection_scope": "Live seven-day read-only collector audit against the initial draft registry. Portal ownership, Mumbai operating presence and vacancy coverage require separate evidence.",
+  "native_collection_scope": "Live seven-day read-only collector audit against the initial draft registry. Portal ownership, Mumbai operating presence and vacancy coverage require separate evidence. Follow-up connector checks record their own lookback window.",
   "companies": [
     {
       "company": "JPMorganChase",
@@ -2943,13 +2943,13 @@
     {
       "company": "Cargill",
       "cohort": "linkedin_shortlist",
-      "career_portal": "https://careers.cargill.com/en",
+      "career_portal": "https://careers.cargill.com/en/location/mumbai-jobs/23251/1269750-1264418-1275339/4",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://careers.cargill.com/en/job/mumbai/account-manager/23251/94765309152",
       "evidence_scope": "Official Mumbai vacancy",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "radancy",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -2957,8 +2957,13 @@
         "title": "Search Jobs and Careers at Cargill | Working at Cargill"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 1,
+        "in_cities": 1,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T16:53:05+00:00",
+        "lookback_days": 30
       }
     },
     {
@@ -2984,13 +2989,13 @@
     {
       "company": "Sanofi",
       "cohort": "linkedin_shortlist",
-      "career_portal": "https://jobs.sanofi.com/en/india",
+      "career_portal": "https://jobs.sanofi.com/en/location/mumbai-jobs/20873/1269750-1264418-1275339/4",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://jobs.sanofi.com/en/india",
       "evidence_scope": "India careers page describes Mumbai offices",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "radancy",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -2998,8 +3003,13 @@
         "title": "Careers in India | Sanofi Careers"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 1,
+        "in_cities": 1,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T16:53:06+00:00",
+        "lookback_days": 30
       }
     },
     {
@@ -3147,8 +3157,8 @@
   },
   "candidate_native_states": {
     "blocked": 3,
-    "ok": 84,
-    "unconfigured": 35,
+    "ok": 86,
+    "unconfigured": 33,
     "empty": 7,
     "partial": 4,
     "failed": 2,
