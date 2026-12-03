@@ -2,6 +2,7 @@ import datetime as dt
 import json
 import subprocess
 import sys
+from io import BytesIO
 from pathlib import Path
 
 from collector import apify_workday, collector
@@ -17,6 +18,36 @@ def posting(c, **fields):
     return {"source": "workday", "countries_derived": ["IN"], "locations_derived": ["Mumbai, India"],
             "url": f'https://{c["host"]}/en-US/Careers/job/Mumbai/Analyst_R-123',
             "date_posted": dt.date.today().isoformat(), "title": "Analyst", **fields}
+
+
+def test_mixed_actor_sources_preserve_and_cache_workday_rows(monkeypatch, tmp_path):
+    employer = company(1)
+    name = employer["name"]
+    rows = [posting(employer, source="jsonld_sitemap"), posting(employer)]
+
+    class Opener:
+        def open(self, request, timeout):
+            return BytesIO(json.dumps(rows).encode())
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(apify_workday.urllib.request, "build_opener", lambda _: Opener())
+    cutoff = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+    cache = tmp_path / "apify.json"
+    statuses, roles = {name: {}}, {name: []}
+    apify_workday.supplement([employer], cutoff, statuses, roles, cache, lambda: 30)
+    assert statuses[name]["apify_fallback"]["batch_rows"] == 2
+    assert statuses[name]["apify_fallback"]["accepted"] == 1
+    assert not statuses[name]["apify_fallback"]["cached"]
+    assert [row["source"] for row in roles[name]] == ["workday"]
+
+    def reject_network(*args):
+        raise AssertionError("Warm cache should not call Apify")
+
+    monkeypatch.setattr(apify_workday.urllib.request, "build_opener", reject_network)
+    statuses, roles = {name: {}}, {name: []}
+    apify_workday.supplement([employer], cutoff, statuses, roles, cache, lambda: 30)
+    assert statuses[name]["apify_fallback"]["cached"]
+    assert statuses[name]["apify_fallback"]["accepted"] == 1
 
 
 def test_all_eligible_workday_companies_and_24h_cache(monkeypatch, tmp_path, capsys):

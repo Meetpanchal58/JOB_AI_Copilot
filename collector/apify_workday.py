@@ -44,8 +44,11 @@ def fetch(companies, days, timeout):
     if len(body) > 8_000_000:
         raise ValueError("Oversized Apify response")
     data = json.loads(body)
+    # Keep mixed-source rows in the batch count so that saturation still triggers splitting.
+    # normalize() accepts only Workday rows for the configured board.
     if not isinstance(data, list) or len(data) > ITEM_LIMIT or any(
-        not isinstance(item, dict) or item.get("source") != "workday" for item in data
+        not isinstance(item, dict) or not isinstance(item.get("source"), str) or not item["source"].strip()
+        for item in data
     ):
         raise ValueError("Invalid Apify response")
     return data
