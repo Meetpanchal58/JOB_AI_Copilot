@@ -985,6 +985,50 @@ def test_peoplestrong_reads_every_page_when_listing_is_not_date_ordered(monkeypa
     assert len(urls) == 3 and len(jobs) == 6
 
 
+@pytest.mark.parametrize("retry_stalls", [False, True])
+def test_peoplestrong_restarts_inconsistent_inventory_once(monkeypatch, retry_stalls):
+    host = "careers.peoplestrong.test"
+    # The first scan starts at three openings and sees four on the second page.
+    # The second scan begins with a different result set.
+    pages = iter([(3, ["old", "retained"]), (4, ["shifted"]), (2, ["retained"]), (2, [] if retry_stalls else ["last"])])
+    offsets = []
+
+    def get_json(url, body=None):
+        if "/jobs/" in url:
+            offsets.append(int(urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["offset"][0]))
+        posted = "2026-11-28" if len(offsets) >= 3 else "2026-11-27"
+        if "/jobs/" not in url:
+            code = urllib.parse.urlsplit(url).path.split("/")[-2]
+            return {"response": {"requisitionCode": code, "requisitionStatus": "OPEN",
+                                 "CandidatePortalStartDate": posted, "jobDescription": "Analyst details"}}
+        count, codes = next(pages)
+        return {"totalRecords": count, "response": [
+            {"jobCode": code, "jobTitle": "Analyst", "jobDetailUrl": f"https://{host}/job/detail/{code}",
+             "jobPostedDate": posted, "locationHierarchyComplete": "India>Maharashtra>Mumbai"}
+            for code in codes]}
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {})
+    company = {"name": "Example", "type": "peoplestrong", "host": host}
+    status = {"type": "peoplestrong", "listed": 0, "kept": 0, "in_cities": 0, "error": None}
+    roles = [{"reqId": "prior"}]
+    if retry_stalls:
+        with pytest.raises(collector.PeopleStrongPaginationChanged, match="0 rows at offset 1 of 2"):
+            collector.collect_with_fallback(company, "2026-11-20", status, roles)
+        assert [r["reqId"] for r in roles] == ["prior", "old", "retained"]
+        assert roles[-1]["postedDate"] == "2026-11-27"
+        assert status["listed"] == status["kept"] == 2
+        assert not status.get("listing_complete")
+    else:
+        collector.collect_with_fallback(company, "2026-11-20", status, roles)
+        assert [r["reqId"] for r in roles] == ["prior", "retained", "last"]
+        assert roles[1]["postedDate"] == "2026-11-28"
+        assert status["listed"] == status["kept"] == 2
+        assert status["listing_complete"]
+    assert "total changed from 3 to 4 at offset 2" in status["pagination_retry"]
+    assert offsets == [0, 2, 0, 1]
+
+
 def _robots_error(code, headers=None):
     return HTTPError("https://t.wd1.myworkdayjobs.com/robots.txt", code, "error", headers or {}, io.BytesIO(b""))
 

@@ -2252,6 +2252,10 @@ def peoplestrong_detail(base, slug, job_code, listing_date):
             "descriptionText": strip_html(data.get("jobDescription"))}
 
 
+class PeopleStrongPaginationChanged(ValueError):
+    """The board changed size or stopped serving rows before the advertised end."""
+
+
 def peoplestrong(c):
     host = c["host"]
     base = f"https://{host}{PEOPLESTRONG_API_PATH}"
@@ -2270,8 +2274,10 @@ def peoplestrong(c):
             raise ValueError("PeopleStrong listing has no valid count or results array")
         if total is None:
             total = count
-        if total != count or offset + len(rows) > total or (not rows and offset < total):
-            raise ValueError(f"PeopleStrong pagination count changed or stalled at offset {offset} of {total}")
+        if total != count:
+            raise PeopleStrongPaginationChanged(f"PeopleStrong total changed from {total} to {count} at offset {offset}")
+        if offset + len(rows) > total or (not rows and offset < total):
+            raise PeopleStrongPaginationChanged(f"PeopleStrong returned {len(rows)} rows at offset {offset} of {total}")
         for row in rows:
             code, url = row["jobCode"], row["jobDetailUrl"]
             parts = urllib.parse.urlsplit(url)
@@ -2790,6 +2796,8 @@ def collect_company(c, cutoff, status, roles):
         if not listing_date_authoritative and stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
         cached = known_detail(c["name"], stub["reqId"], c["type"], stub["applyLink"])
+        if cached and c["type"] == "peoplestrong" and cached.get("postedDate") != listing_date:
+            cached = None  # The detail must agree with the official posting date in this snapshot.
         try:
             if cached:
                 det = cached
@@ -2865,8 +2873,23 @@ def is_source_restriction(error):
 
 
 def collect_with_fallback(c, cutoff, status, roles):
+    initial_status = status.copy()
+    first_role_index = len(roles)
     try:
         collect_company(c, cutoff, status, roles)
+        return
+    except PeopleStrongPaginationChanged as first_error:
+        # Restart from page one. Mixing pages from two versions of a live board
+        # can both lose new requisitions and duplicate ones that moved.
+        status["pagination_retry"] = str(first_error)
+        remaining()
+        trial = {**initial_status, "pagination_retry": str(first_error)}
+        retry_roles = []
+        collect_company(c, cutoff, trial, retry_roles)
+        # If the restart fails, the caller keeps the first partial pass and records the error.
+        status.clear()
+        status.update(trial)
+        roles[first_role_index:] = retry_roles
         return
     except (Blocked, RuntimeError) as primary:
         if status["listed"] or not is_source_restriction(primary):
