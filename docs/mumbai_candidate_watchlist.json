@@ -1841,7 +1841,7 @@
         "error": "upstox.com/careers is JS-rendered"
       },
       "supplied_portal_lead": "https://upstox.com/careers/",
-      "connector_followup_blocker": "The official page is JavaScript-rendered. The supplied Lever lead returned HTTP 404, and the employer UI date does not reliably establish original publication."
+      "connector_followup_blocker": "The official jobs API returned HTTP 200 with 58 records. Seven were flagged for the careers page, six listing Mumbai. Creation and update timestamps do not establish original publication dates. The linked Darwinbox detail host redirects robots.txt outside its canonical URL, so detail access and official publication dates remain unverified."
     },
     {
       "company": "Abbott",
