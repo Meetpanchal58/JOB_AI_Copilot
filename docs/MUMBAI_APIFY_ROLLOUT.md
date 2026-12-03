@@ -1,25 +1,28 @@
-# Mumbai registry and Workday fallback — draft rollout
+# Mumbai watchlist and Workday fallback
 
-2026-12-03: 143 was a candidate watchlist, not a validated count. Original registry: 158, 127 enabled, 31 disabled. This draft adds six evidence-backed candidates and disables 14 previously enabled entries with non-Mumbai configured locations pending local hiring evidence. Result: 164 registry records, 119 enabled (including Etraveli, currently unconfigured). Disabled records are retained for audit, not routine collection.
+PR #27 remains a draft. The 143 candidates in [the company-level watchlist](mumbai_candidate_watchlist.json) are 113 previously enabled Mumbai-configured employers, 14 employers selected for reconsideration from `f7f0998`, and 16 original LinkedIn candidates. The file records career portal links, evidence for Mumbai operations, native collection observations when available, and unresolved questions. The three provisional employers appear outside the 143. Macquarie's official site confirms Mumbai employees. Circana and Epsilon still need employer evidence. HighLevel remains excluded. Axis Max Life was removed from the active listing registry and the watchlist. Its retirement marker still filters listings from the feed. Historical applications are stored independently.
 
-## New evidence
-- Priceline: https://priceline.wd1.myworkdayjobs.com/en-US/Priceline/job/Analyst--Mobility-Products_R5892
-- Russell Investments: https://russell.wd5.myworkdayjobs.com/russellinvestments/job/Mumbai/Analyst--Performance---Reporting_R-04298
-- YouGov: https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers/job/Mumbai-India/Senior-Data-Analyst_JR1093
-- Nielsen: https://jobs.smartrecruiters.com/TheNielsenCompany/3743990014453946-senior-data-analyst-i-survey-programming
-- PayU: https://careers.payu.in/PayU/go/_/514880/?location=Mumbai
-- Etraveli: https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i
+Current vacancies do not affect company eligibility. A confirmed Mumbai office or official Mumbai hiring evidence can justify retaining a company whose connector is unavailable or whose recent vacancy count is zero. Existing screening rules still apply, including the consulting criterion for Bain. Mumbai scope includes Navi Mumbai and Thane.
 
-These public employer pages establish relevant hiring evidence; no live collector validation was performed. Existing verified flags retain their prior scope. Remaining proposed additions (Purplle, Circana, Epsilon, Macquarie, Bloomberg, BookMyShow, Bain, Cargill, Bayer, Sanofi, Beiersdorf, Worldline, Netflix) and existing reconsideration candidates require individual official Mumbai office/role evidence and listing validation. HighLevel is excluded pending Mumbai evidence. Atlassian and Axis Max Life require review. A zero current vacancy count is not a reason to exclude an otherwise eligible company.
+## Collection and caching
 
-## Fallback
-Use the independent index documented at https://apify.com/mobiusengine/workday-jobs-api only for blocked or partial Workday primary sources on full refresh. No direct employer restrictions are circumvented by changing request mechanics. Confirm provider terms/data rights before activation. Set APIFY_TOKEN via secret manager and APIFY_WORKDAY_FALLBACK=1; default disabled. APIFY_WORKDAY_MAX_COMPANIES defaults to 5, capped at 25. Each request limits results to 100 and requests a USD 0.02 charge cap. No profile or resume data sent. Index listings are not independently live-verified and have no full descriptions. Never infer closures or successful coverage from this source.
+Native ATS adapters and verified employer fallbacks run first. A configured `APIFY_TOKEN` automatically enables the MobiusEngine Workday index for enabled Workday companies whose collection is blocked or partial, including those skipped after their shared host was blocked. Other ATSs, complete native results and native zero results do not trigger Apify. The index cannot mark a source healthy, establish that a job is still open, or infer a closure.
 
-## Before merge
-- Run collector and feed regression tests; add mocked API/normalization tests, including malicious URLs, off-city results, partial/blocked states and duplicates.
-- Verify canonical requisition identity across sources and that downstream feed preserves provenance and pending detail; do not use incomplete descriptions for tailoring or auto-apply.
-- Test actual actor with an approved token and verify exact company coverage, date freshness, charge cap and result schema.
-- Persist a daily fallback cache/cooldown across Cloud Run executions and batch company requests; current prototype is full-refresh-only, not guaranteed once daily.
-- Audit all candidate employers, including old disabled entries; record portal, employer identity, Mumbai role or operational evidence, ATS, robots policy, listing and detail checks, exact blockers.
-- Validate Mumbai filtering across feed, API and frontend; preserve historical applications.
-- Run CI and live smoke tests before deployment. No paid API run or production changes performed.
+A cold refresh loads every eligible company into batches of up to 25 provider search aliases. Each Actor run requests up to 600 listing rows. A batch that reaches 600 is split to prevent one employer crowding out the rest. A saturated single-company result is marked as potentially truncated. Batches use the remaining collection budget, with up to two additional minutes on a normal full refresh. Company status reports accepted rows, cache use and provider or timing failures.
+
+Successful responses, including empty matches, are cached for 24 hours per company, board and search window. Cloud Run uses `apify-workday-cache.json` in the private feed bucket and the existing refresh lease and generation checks. Local runs use the ignored `.apify-workday-cache.json` or an explicit `--apify-cache PATH`. Requests and caches contain public listing data. The token is sent only as a bearer header to Apify and is excluded from cache and logs.
+
+The fallback accepts rows only from the configured HTTPS Workday board, with a Mumbai-area location, India country code, and a posting date within the collection window. It reconciles requisition IDs and posting paths with native results and closures. Feed merge preserves native detail and existing published IDs, including when a later native read uses a different requisition ID for the same posting. New Apify rows retain their provenance and are marked as pending official detail and live-status verification.
+
+## Provider contract and costs
+
+Apify's [public Actor build API](https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api/builds/default) returned build `0.1.13`. Its published input limits `companies` to 25 and specifies `countries`, `locations`, `postedWithinDays`, `descriptionPreview` and `maxItems`. Its dataset schema declares `source`, `title`, `url`, `apply_url`, `date_posted`, `locations_derived` and `countries_derived`. The authenticated endpoint returned HTTP 401 without a token. The selected task environment has no bound `APIFY_TOKEN`, so actual authenticated responses and billing are still unverified.
+
+The [public Actor pricing metadata](https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api) lists a $0.005 startup event at the default 256 MB, plus $0.000016 per returned posting. A full 600-row request is approximately $0.01460 at those rates. The request specifies a $0.02 cap per Actor run. Split batches create additional Actor starts. Unexpired cache entries generate no Actor request. This session started zero paid Apify runs.
+
+## Validation and merge gates
+
+- 263 local tests passed, including unit, integration, regression and headless Chromium coverage. Tests cover the outgoing Actor contract, absent-token behavior, 28 eligible Workday companies in one refresh, cache reuse and expiry, native ATS precedence, tenant and Mumbai URL filtering, posting dates, requisition deduplication and feed provenance.
+- The collector container imported the refresh and fallback modules with networking disabled. Building it in the task environment required the environment CA during dependency installation. The CA was supplied to a temporary smoke-build recipe.
+- A live native PayU rerun read 144 official listings and found 34 Mumbai candidates. It retained eight unique seven-day postings. All eight passed Mumbai, date and official HTTPS host assertions.
+- Remaining merge gates include authenticated Actor schema and actual billing, a two-run hosted staging cache test, independent operational evidence and portal checks where indicated in the watchlist, and review of native partial or restricted companies.
