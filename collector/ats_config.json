@@ -421,6 +421,7 @@
       "host": "db.wd3.myworkdayjobs.com",
       "tenant": "db",
       "site": "DBWebsite",
+      "apify_site": "dbwebsite",
       "country_facet": "Country",
       "verified": true,
       "note": "2026-11-28: the official listing advertises Country; the default country facet names return HTTP 400.",

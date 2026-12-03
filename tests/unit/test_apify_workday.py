@@ -1,10 +1,39 @@
 import json
+import datetime as dt
 from io import BytesIO
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
 from collector import apify_workday
+
+
+def test_deutsche_bank_fallback_site_matches_index_without_changing_native_site():
+    company = {
+        "name": "Deutsche Bank",
+        "host": "db.wd3.myworkdayjobs.com",
+        "site": "DBWebsite",
+        "apify_site": "dbwebsite",
+        "tenant": "db",
+    }
+    native = {k: v for k, v in company.items() if k != "apify_site"}
+    today = dt.date.today().isoformat()
+    row = {
+        "source": "workday",
+        "countries_derived": ["IN"],
+        "locations_derived": ["Mumbai, India"],
+        "title": "Product Management Senior Analyst",
+        "date_posted": today,
+        "apply_url": "https://db.wd3.myworkdayjobs.com/dbwebsite/job/Mumbai/Analyst_R0458006",
+    }
+    other_site = {**row, "apply_url": row["apply_url"].replace("/dbwebsite/", "/another-site/")}
+
+    assert not apify_workday.normalize(native, [row], today)
+    accepted, = apify_workday.normalize(company, [row, other_site], today)
+    assert accepted["applyLink"] == row["apply_url"]
+    assert accepted["liveStatusUnverified"] is True
+    assert company["site"] == "DBWebsite"
+    assert apify_workday.cache_key(company, 8) != apify_workday.cache_key(native, 8)
 
 
 def test_actor_request_uses_bearer_auth_and_published_batch_schema(monkeypatch):

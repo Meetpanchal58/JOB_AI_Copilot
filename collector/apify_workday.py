@@ -60,7 +60,8 @@ def company_alias(company):
 
 def cache_key(company, days):
     return json.dumps([ACTOR_URL, company["name"], company_alias(company), company.get("host"),
-                       company.get("tenant"), company.get("site"), bool(company.get("target")), days])
+                       company.get("tenant"), company.get("apify_site", company.get("site")),
+                       bool(company.get("target")), days])
 
 
 def read_cache(path, now):
@@ -186,6 +187,8 @@ def normalize(c, rows, cutoff):
     host, site = c.get("host", ""), c.get("site", "")
     if not host or not site:
         return []
+    root = "/recruiting/" + c.get("tenant", "") + "/" if host.endswith(".myworkdaysite.com") else "/"
+    prefixes = tuple(root + board + "/job/" for board in {site, c.get("apify_site", site)})
     result = []
     for item in rows:
         if not isinstance(item, dict) or item.get("source") != "workday":
@@ -197,12 +200,10 @@ def normalize(c, rows, cutoff):
         loc = " | ".join(x for x in locations if isinstance(x, str) and location_ok(x))
         if not loc:
             continue
-        prefix = ("/recruiting/" + c.get("tenant", "") + "/" + site
-                  if host.endswith(".myworkdaysite.com") else "/" + site)
         path = posting_path = None
         for url in (item.get("apply_url"), item.get("url")):
             candidate = workday_path(url)
-            if candidate and candidate[0] == host.lower() and candidate[1].startswith(prefix + "/job/"):
+            if candidate and candidate[0] == host.lower() and candidate[1].startswith(prefixes):
                 path = candidate[1]
                 posting_path = urllib.parse.urlsplit(url).path.rstrip("/").removesuffix("/apply")
                 break
