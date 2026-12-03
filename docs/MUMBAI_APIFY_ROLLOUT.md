@@ -22,7 +22,7 @@ The [public Actor pricing metadata](https://api.apify.com/v2/acts/mobiusengine~w
 
 ## Validation and merge gates
 
-- 263 local tests passed, including unit, integration, regression and headless Chromium coverage. Tests cover the outgoing Actor contract, absent-token behavior, 28 eligible Workday companies in one refresh, cache reuse and expiry, native ATS precedence, tenant and Mumbai URL filtering, posting dates, requisition deduplication and feed provenance.
+- 265 local tests passed, including unit, integration, regression and headless Chromium coverage. Tests cover the outgoing Actor contract, absent-token behavior, 28 eligible Workday companies in one refresh, cache reuse and expiry, native ATS precedence, tenant and Mumbai URL filtering, posting dates, requisition deduplication and feed provenance.
 - The collector container imported the refresh and fallback modules with networking disabled. Building it in the task environment required the environment CA during dependency installation. The CA was supplied to a temporary smoke-build recipe.
 - A live native PayU rerun read 144 official listings and found 34 Mumbai candidates. It retained eight unique seven-day postings. All eight passed Mumbai, date and official HTTPS host assertions.
 - Remaining merge gates include authenticated Actor schema and actual billing, a two-run hosted staging cache test, independent operational evidence and portal checks where indicated in the watchlist, and review of native partial or restricted companies.

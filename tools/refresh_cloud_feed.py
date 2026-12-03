@@ -321,7 +321,10 @@ def _refresh_feed(bucket, days, workers, mode):
             source.setdefault("state", source_state(source))
         # A quick refresh may legitimately re-check only sources that were failing, so only a full run
         # treats "nothing worked" as an error.
-        if mode == "full" and not any(source["state"] in ("ok", "partial") for source in sources.values()):
+        if mode == "full" and not any(
+            source["state"] in ("ok", "partial") or source.get("apify_fallback", {}).get("accepted", 0) > 0
+            for source in sources.values()
+        ):
             raise RuntimeError("Every career source failed. The existing feed was kept.")
         _track_streaks(sources, published)
 

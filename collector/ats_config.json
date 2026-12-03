@@ -879,13 +879,15 @@
     {
       "name": "Flipkart",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "reason": "Official Mumbai operations. Automated inventory coverage pending.",
       "score": 9,
       "decision": "Keep",
-      "enabled": false
+      "enabled": true,
+      "career_url": "https://www.flipkartcareers.com/jobslist",
+      "evidence": "https://seller.flipkart.com/api-docs/reports-api-docs/RMAPIOverview.html"
     },
     {
       "name": "Intuit",
@@ -1155,13 +1157,15 @@
     {
       "name": "Bajaj Allianz (General & Life)",
       "target": false,
-      "cities": "Pune",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "reason": "Official Mumbai operations. Automated inventory coverage pending.",
       "score": 8,
       "decision": "Keep",
-      "enabled": false
+      "enabled": true,
+      "career_url": "https://jobs.bajajgeneral.com/bajajgeneral/",
+      "evidence": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html"
     },
     {
       "name": "Coca-Cola",
@@ -1373,13 +1377,15 @@
     {
       "name": "Marks & Spencer",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
-      "enabled": false
+      "reason": "Official Mumbai-based India joint venture. External jobs inventory pending.",
+      "enabled": true,
+      "career_url": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
+      "evidence": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22"
     },
     {
       "name": "Meesho",
@@ -1755,7 +1761,9 @@
       "career_url": "https://www.atlassian.com/company/careers/all-jobs",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-29: Reconciled all 218 roles in the public careers table. No Mumbai locations were listed.",
-      "host": "www.atlassian.com"
+      "host": "www.atlassian.com",
+      "enabled": false,
+      "reason": "Employer identifies Bengaluru as its India office. Mumbai operations remain unconfirmed."
     },
     {
       "name": "Baker Hughes",
@@ -2234,7 +2242,7 @@
       "type": "none",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://careers.cargill.com/",
+      "career_url": "https://careers.cargill.com/en",
       "evidence": "https://careers.cargill.com/en/job/mumbai/account-manager/23251/94765309152",
       "portal_evidence": "Official Mumbai vacancy",
       "verified": false,
@@ -2278,9 +2286,9 @@
       "type": "none",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://careers.worldline.com/",
-      "evidence": "https://worldline.com/content/dam/worldline/local/en-in/documents/Worldline-Customer-Grievance-Redressal-Policy-2025.pdf#page=7",
-      "portal_evidence": "Mumbai office in Worldline India policy",
+      "career_url": "https://jobs.worldline.com/",
+      "evidence": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
+      "portal_evidence": "Employer office directory gives Mumbai address for Worldline India",
       "verified": false,
       "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
     },

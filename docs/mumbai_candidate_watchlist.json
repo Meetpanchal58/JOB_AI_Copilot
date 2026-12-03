@@ -8,12 +8,22 @@
     "linkedin_shortlist": 16
   },
   "eligibility_counts": {
-    "mumbai_evidenced": 55,
+    "mumbai_evidenced": 70,
     "retained_pending_independent_presence_review": 65,
-    "pending_presence_review": 22,
+    "pending_presence_review": 7,
     "excluded_by_existing_consulting_criterion": 1
   },
   "scope": "Mumbai metro includes Navi Mumbai and Thane. Employer offices and hiring history count independently of current vacancy availability.",
+  "portal_transport_scope": "Robots-checked HTTPS samples record page reachability. Redirect targets, employer ownership and ATS inventory are separate checks.",
+  "portal_transport_counts": {
+    "200": 25,
+    "307": 1,
+    "policy_or_transport_error": 9,
+    "301": 2,
+    "404": 1,
+    "302": 1,
+    "403": 1
+  },
   "native_collection_scope": "Live seven-day read-only collector audit against the initial draft registry. Portal ownership, Mumbai operating presence and vacancy coverage require separate evidence.",
   "companies": [
     {
@@ -499,6 +509,11 @@
       "registry_state": "enabled",
       "adapter": "oracle",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "American Express"
+      },
       "native_collection": {
         "state": "empty",
         "listed": 0,
@@ -697,13 +712,13 @@
       "company": "HDFC Bank",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://www.hdfc.bank.in/careers",
-      "portal_status": "previously_reviewed",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.hdfc.bank.in/contact-us/call-us",
+      "evidence_scope": "Mumbai corporate office in employer contact directory",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
         "error": "The corporate robots URL returned HTTP 403 and the RippleHire robots route redirects to authorization."
@@ -713,13 +728,13 @@
       "company": "ICICI Bank",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://careers.icici.bank.in/",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://nsearchives.nseindia.com/corporate/ICICIBANK1_25042026141546_StockExchangedisclosureonspecialwindow.pdf#page=2",
+      "evidence_scope": "Bank disclosure lists the Bandra-Kurla corporate office",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
         "error": "The robots URL redirects outside the canonical policy URL on both the current and previous ICICI careers domains."
@@ -736,6 +751,11 @@
       "registry_state": "enabled",
       "adapter": "oracle",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Candidate Experience site"
+      },
       "native_collection": {
         "state": "empty",
         "listed": 0,
@@ -750,13 +770,13 @@
       "company": "Axis Bank",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://axisbank.ripplehire.com/candidate/#list",
-      "portal_status": "previously_reviewed",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.axis.bank.in/about-us/corporate-profile",
+      "evidence_scope": "Mumbai corporate office confirmed by Axis Bank",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
         "error": "The RippleHire robots route redirects to authorization."
@@ -829,13 +849,13 @@
       "company": "Mondelez",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://mdlz.wd3.myworkdayjobs.com/External",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.mondelezinternational.com/amea/countries/",
+      "evidence_scope": "Mumbai headquarters and Thane production facility",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 40,
@@ -1103,6 +1123,11 @@
       "registry_state": "enabled",
       "adapter": "uber",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 307,
+        "title": null
+      },
       "native_collection": {
         "state": "ok",
         "listed": 39,
@@ -1144,6 +1169,11 @@
       "registry_state": "enabled",
       "adapter": "radancy",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Working at AstraZeneca"
+      },
       "native_collection": {
         "state": "ok",
         "listed": 5,
@@ -1165,6 +1195,11 @@
       "registry_state": "enabled",
       "adapter": "lever",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "CRED"
+      },
       "native_collection": {
         "state": "ok",
         "listed": 12,
@@ -1327,6 +1362,10 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.iciciprulife.com: robots.txt redirected outside its canonical policy URL"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "careers page 403"
@@ -1359,6 +1398,11 @@
       "registry_state": "enabled",
       "adapter": "lever",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Meesho"
+      },
       "native_collection": {
         "state": "ok",
         "listed": 63,
@@ -1393,7 +1437,7 @@
     {
       "company": "Razorpay",
       "cohort": "baseline_mumbai_configured",
-      "career_portal": "https://boards.greenhouse.io/razorpaysoftwareprivatelimited",
+      "career_portal": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited",
       "portal_status": "configured_ats_host_lead",
       "mumbai_presence": "prior_mumbai_candidates_from_configured_connector",
       "mumbai_evidence_url": null,
@@ -1401,6 +1445,11 @@
       "registry_state": "enabled",
       "adapter": "greenhouse",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Jobs at Razorpay Software Private Limited"
+      },
       "native_collection": {
         "state": "ok",
         "listed": 21,
@@ -1458,12 +1507,12 @@
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://www.tata.com/careers/jobs",
       "portal_status": "previously_reviewed",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.tatadigital.in/work-with-us",
+      "evidence_scope": "Corporate Mumbai address on employer careers site",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
         "error": "tataneu.com/careers is JS-rendered"
@@ -1495,12 +1544,17 @@
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://upstox.com/careers/",
       "portal_status": "portal_link_pending_live_validation",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://upstox.com/contact-us/",
+      "evidence_scope": "Employer lists its Mumbai operating office and branches",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers – Latest Opening at Upstox"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "upstox.com/careers is JS-rendered"
@@ -1553,31 +1607,55 @@
       "evidence_scope": "Employer announcement of Mumbai office",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 12,
+        "in_cities": 12,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:42:18+00:00",
+        "error": null
+      }
     },
     {
       "company": "Ares Management",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://aresmgmt.wd1.myworkdayjobs.com/External",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
       "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "evidence_scope": "Ares describes its Mumbai office as operated by a third party. A direct Ares employer presence remains unverified.",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "pending_presence_review"
+      "eligibility": "retained_pending_independent_presence_review",
+      "additional_mumbai_evidence_urls": [
+        "https://ir.aresmgmt.com/assets/2024/01/Ares-Investor-Day-vF2024.pdf#page=141"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 45,
+        "in_cities": 45,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:44:57+00:00",
+        "error": null
+      }
     },
     {
       "company": "Atlassian",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://www.atlassian.com/company/careers/all-jobs",
-      "portal_status": "configured_collector_returned_inventory",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "pending_employer_evidence",
       "mumbai_evidence_url": null,
-      "evidence_scope": "India careers portal available. Mumbai operations unconfirmed. The latest inventory had no Mumbai candidates.",
-      "registry_state": "enabled",
+      "evidence_scope": "The employer identifies its India office as Bengaluru and offers India remote work. Native inventory returned no Mumbai candidates.",
+      "registry_state": "disabled",
       "adapter": "atlassian",
       "eligibility": "pending_presence_review",
+      "additional_mumbai_evidence_urls": [
+        "https://www.atlassian.com/company/careers/details/26577"
+      ],
       "native_collection": {
         "state": "ok",
         "listed": 220,
@@ -1598,7 +1676,15 @@
       "evidence_scope": "Official career results list Mumbai hiring",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "partial",
+        "listed": 210,
+        "in_cities": 6,
+        "kept": 3,
+        "checked_at": "2026-12-03T13:45:45+00:00",
+        "error": "RuntimeError: Workday pagination reached the 10-page limit"
+      }
     },
     {
       "company": "Boston Consulting Group (BCG X)",
@@ -1674,6 +1760,11 @@
       "registry_state": "enabled",
       "adapter": "sf_rss",
       "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Join Deloitte India, Sri Lanka and Mauritius for Jobs | Life at Deloitte"
+      },
       "native_collection": {
         "state": "partial",
         "listed": 226,
@@ -1818,7 +1909,16 @@
       "evidence_scope": "Mumbai office in the India employer directory",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 4,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:46:06+00:00",
+        "error": null
+      }
     },
     {
       "company": "ISS STOXX",
@@ -1830,7 +1930,16 @@
       "evidence_scope": "Employer posting for Mumbai Market Intelligence",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 4,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:46:24+00:00",
+        "error": null
+      }
     },
     {
       "company": "Kantar",
@@ -1842,7 +1951,16 @@
       "evidence_scope": "Mumbai office in India directory",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:46:36+00:00",
+        "error": null
+      }
     },
     {
       "company": "M&G Global Services",
@@ -1854,7 +1972,16 @@
       "evidence_scope": "Mumbai employer address in the candidate data notice",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 32,
+        "kept": 26,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:49:02+00:00",
+        "error": null
+      }
     },
     {
       "company": "Maersk",
@@ -1866,7 +1993,16 @@
       "evidence_scope": "Company lists its Mumbai shipping office",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 1,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:49:14+00:00",
+        "error": null
+      }
     },
     {
       "company": "Marsh McLennan",
@@ -1878,7 +2014,16 @@
       "evidence_scope": "Global Services legal entity in Powai",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 4,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:49:29+00:00",
+        "error": null
+      }
     },
     {
       "company": "McKinsey & Company (QuantumBlack)",
@@ -1916,13 +2061,16 @@
       "company": "Moody's / ICRA",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://careers.moodys.com/",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://beta.icra.in/ContactUs",
+      "evidence_scope": "ICRA confirms its Mumbai office. Moody's careers also has a Mumbai filter, with zero jobs at the time of review.",
       "registry_state": "enabled",
       "adapter": "radancy",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://careers.moodys.com/en/location/mumbai-jobs/49841/1269750-1264418-1275339/4"
+      ],
       "native_collection": {
         "state": "empty",
         "listed": 0,
@@ -2000,19 +2148,37 @@
       "evidence_scope": "Mumbai office listed in employer publication",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 20,
+        "kept": 12,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:50:17+00:00",
+        "error": null
+      }
     },
     {
       "company": "RELX / LexisNexis",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://relx.wd3.myworkdayjobs.com/risksolutions",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://risk.lexisnexis.com/about-us/careers/jobs/R115142",
+      "evidence_scope": "Official LexisNexis Risk/ICIS role records Mumbai staff",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "pending_presence_review"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 8,
+        "in_cities": 3,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:50:41+00:00",
+        "error": null
+      }
     },
     {
       "company": "Roche",
@@ -2039,13 +2205,13 @@
       "company": "Schneider Electric",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://careers.se.com/",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.proface.com/en-us/company/branch/india/mumbai",
+      "evidence_scope": "Mumbai office for the group's Pro-face business. Wider hiring scope remains separate.",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
         "error": "The supplied portal robots.txt returned HTTP 403."
@@ -2097,13 +2263,13 @@
       "company": "Sony Pictures Networks India",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://www.sonypicturesnetworks.com/current-openings",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.sonypicturesnetworks.com/licensing/page/contact-us/10",
+      "evidence_scope": "Mumbai contact office for licensing operations",
       "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
         "error": "The supplied careers page embeds the Sense careers board, whose robots URL did not return a policy."
@@ -2134,13 +2300,13 @@
       "company": "TIAA",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://careers.tiaa.org/jobs",
-      "portal_status": "registry_url_pending_independent_review",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Independent employer evidence of Mumbai operations remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.tiaa.org/global-capabilities",
+      "evidence_scope": "Employer confirms its Mumbai Global Capabilities team",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "pending_presence_review"
+      "eligibility": "mumbai_evidenced"
     },
     {
       "company": "Trafigura",
@@ -2186,8 +2352,13 @@
       "registry_state": "disabled",
       "adapter": "none",
       "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 301,
+        "title": null
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
@@ -2195,15 +2366,20 @@
       "company": "AB InBev",
       "cohort": "baseline_reconsideration",
       "career_portal": "https://www.ab-inbev.com/careers",
-      "portal_status": "portal_link_pending_live_validation",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "pending_employer_evidence",
       "mumbai_evidence_url": null,
       "evidence_scope": "Mumbai operations need current employer evidence",
       "registry_state": "disabled",
       "adapter": "none",
       "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers | AB InBev"
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
@@ -2218,6 +2394,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 301,
+        "title": null
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
@@ -2228,15 +2409,19 @@
       "cohort": "baseline_reconsideration",
       "career_portal": "https://www.flipkartcareers.com/jobslist",
       "portal_status": "official_employer_page_reviewed",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Verify employer-operated Mumbai site or Mumbai vacancy",
-      "registry_state": "disabled",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://seller.flipkart.com/api-docs/reports-api-docs/RMAPIOverview.html",
+      "evidence_scope": "Flipkart documents its Bhiwandi fulfilment centre in the Mumbai metro",
+      "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.flipkartcareers.com: robots.txt redirected outside its canonical policy URL"
+      },
       "native_collection": {
         "state": "unconfigured",
-        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+        "error": "Official Mumbai operations. Automated inventory coverage pending."
       }
     },
     {
@@ -2250,8 +2435,12 @@
       "registry_state": "disabled",
       "adapter": "none",
       "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://jobs.myntra.com: robots.txt returned HTML or exceeded size limit"
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
@@ -2266,8 +2455,13 @@
       "registry_state": "disabled",
       "adapter": "none",
       "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 404,
+        "title": "30,000+ products delivered to your doorstep | Blinkit"
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
@@ -2276,15 +2470,23 @@
       "cohort": "baseline_reconsideration",
       "career_portal": "https://jobs.bajajgeneral.com/bajajgeneral/",
       "portal_status": "official_employer_page_reviewed",
-      "mumbai_presence": "partial_employer_entity_evidence",
+      "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html",
-      "evidence_scope": "Mumbai branch verified for Bajaj General. The Life entity needs separate validation",
-      "registry_state": "disabled",
+      "evidence_scope": "Bajaj General publishes Mumbai branches. Bajaj Life separately confirms Mumbai branches. Only General's career portal is recorded here.",
+      "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Bajaj General Insurance Limited - Career"
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://branch.bajajlifeinsurance.com/location/maharashtra/mumbai"
+      ],
       "native_collection": {
         "state": "unconfigured",
-        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+        "error": "Official Mumbai operations. Automated inventory coverage pending."
       }
     },
     {
@@ -2298,6 +2500,10 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.goindigo.in: HTTP Error 403: Forbidden"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai hiring location. Automated inventory coverage pending."
@@ -2308,14 +2514,19 @@
       "cohort": "baseline_reconsideration",
       "career_portal": "https://www.infoedge.in/",
       "portal_status": "recruiting_link_pending",
-      "mumbai_presence": "pending_employer_evidence",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Confirm employer-specific career portal and Mumbai operations",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://resume.naukri.com/locate-branch?br=Mumbai-Thane",
+      "evidence_scope": "Info Edge's Naukri services branch in Thane is employer-published. The current recruiting inventory remains unverified.",
       "registry_state": "disabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Info Edge (India) Limited"
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
@@ -2330,25 +2541,34 @@
       "registry_state": "disabled",
       "adapter": "none",
       "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://careers.makemytrip.com: robots.txt returned HTML or exceeded size limit"
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
     {
       "company": "Marks & Spencer",
       "cohort": "baseline_reconsideration",
-      "career_portal": "https://www.marksandspencer.in/help",
+      "career_portal": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
       "portal_status": "recruiting_link_pending",
-      "mumbai_presence": "partial_employer_entity_evidence",
-      "mumbai_evidence_url": "https://www.marksandspencer.in/store",
-      "evidence_scope": "India stores are locally operated. Confirm employer-linked recruitment portal and employing entity",
-      "registry_state": "disabled",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
+      "evidence_scope": "India joint venture lists its Mumbai office. The official external jobs inventory remains unverified.",
+      "registry_state": "enabled",
       "adapter": "none",
-      "eligibility": "pending_presence_review",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Help | Marks and Spencer"
+      },
       "native_collection": {
         "state": "unconfigured",
-        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+        "error": "Official Mumbai-based India joint venture. External jobs inventory pending."
       }
     },
     {
@@ -2362,6 +2582,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Find a job"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
@@ -2378,8 +2603,13 @@
       "registry_state": "disabled",
       "adapter": "none",
       "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 302,
+        "title": null
+      },
       "native_collection": {
-        "state": "unconfigured",
+        "state": "disabled",
         "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
       }
     },
@@ -2394,6 +2624,10 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://careers.urbancompany.com: robots.txt returned HTML or exceeded size limit"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official employer office in Mumbai. Automated inventory coverage pending."
@@ -2409,7 +2643,10 @@
       "evidence_scope": "Official role page indexed and checked 2026-12-03; live collector not tested",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://careers.priceline.com/job/r5892/"
+      ]
     },
     {
       "company": "Russell Investments",
@@ -2421,7 +2658,10 @@
       "evidence_scope": "Official role page indexed and checked 2026-12-03; live collector not tested",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://russellinvestments.com/content/ri/in/en-gb/about-us/contact-us.html"
+      ]
     },
     {
       "company": "YouGov",
@@ -2433,7 +2673,10 @@
       "evidence_scope": "Official role page indexed and checked 2026-12-03; live collector not tested",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://corporate.yougov.com/esg/governance/registered-offices/"
+      ]
     },
     {
       "company": "Nielsen",
@@ -2446,6 +2689,13 @@
       "registry_state": "enabled",
       "adapter": "smartrecruiters",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://careers.smartrecruiters.com: robots.txt redirected outside its canonical policy URL"
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://www.nielsen.com/about-us/locations/india/"
+      ],
       "native_collection": {
         "state": "blocked",
         "listed": 0,
@@ -2466,6 +2716,14 @@
       "registry_state": "enabled",
       "adapter": "sf_rss",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": ""
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://payu.in/payu-payments-privacy-statement/"
+      ],
       "native_collection": {
         "state": "ok",
         "listed": 144,
@@ -2487,6 +2745,14 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Current job openings - Etraveli Group"
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://www.etraveligroup.com/contact/"
+      ],
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai role evidence; Teamtailor adapter pending"
@@ -2503,6 +2769,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Career @ Purplle. Team Purplle | Buy Hair products,Cosmetics,Perfumes and fragrance online|Purplle.com"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2519,6 +2790,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 403,
+        "title": "Bloomberg - Are you a robot?"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2535,6 +2811,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers Opportunities, Current Job Openings & Vacancies at BookMyShow"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2550,12 +2831,17 @@
       "evidence_scope": "Mumbai office in Bandra Kurla Complex",
       "registry_state": "absent",
       "adapter": null,
-      "eligibility": "excluded_by_existing_consulting_criterion"
+      "eligibility": "excluded_by_existing_consulting_criterion",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers at Bain | Bain & Company"
+      }
     },
     {
       "company": "Cargill",
       "cohort": "linkedin_shortlist",
-      "career_portal": "https://careers.cargill.com/",
+      "career_portal": "https://careers.cargill.com/en",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://careers.cargill.com/en/job/mumbai/account-manager/23251/94765309152",
@@ -2563,6 +2849,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Search Jobs and Careers at Cargill | Working at Cargill"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2579,6 +2870,10 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.bayer.in: HTTP Error 403: Forbidden"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2595,6 +2890,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers in India | Sanofi Careers"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2611,6 +2911,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Job Search | Your Application - Beiersdorf"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2619,14 +2924,19 @@
     {
       "company": "Worldline",
       "cohort": "linkedin_shortlist",
-      "career_portal": "https://careers.worldline.com/",
-      "portal_status": "portal_link_pending_live_validation",
+      "career_portal": "https://jobs.worldline.com/",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
-      "mumbai_evidence_url": "https://worldline.com/content/dam/worldline/local/en-in/documents/Worldline-Customer-Grievance-Redressal-Policy-2025.pdf#page=7",
-      "evidence_scope": "Mumbai office in Worldline India policy",
+      "mumbai_evidence_url": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
+      "evidence_scope": "Employer office directory gives Mumbai address for Worldline India",
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Jobs at Worldline"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2643,6 +2953,11 @@
       "registry_state": "enabled",
       "adapter": "none",
       "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Netflix jobs in Mumbai"
+      },
       "native_collection": {
         "state": "unconfigured",
         "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
@@ -2660,7 +2975,12 @@
       "evidence_scope": "Official global office inventory provided no Mumbai match in review",
       "registry_state": "absent",
       "adapter": null,
-      "eligibility": "provisional"
+      "eligibility": "provisional",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers at Circana"
+      }
     },
     {
       "company": "Epsilon",
@@ -2672,7 +2992,12 @@
       "evidence_scope": "Confirm the intended Epsilon entity and its Mumbai operations",
       "registry_state": "absent",
       "adapter": null,
-      "eligibility": "provisional"
+      "eligibility": "provisional",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Join the team at Epsilon, a leader in the industry"
+      }
     },
     {
       "company": "Macquarie Group",
@@ -2684,7 +3009,11 @@
       "evidence_scope": "Official operations page identifies employees in Mumbai. Portal inventory and monitoring eligibility remain provisional",
       "registry_state": "absent",
       "adapter": null,
-      "eligibility": "provisional"
+      "eligibility": "provisional",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.macquarie.com: robots.txt redirected outside its canonical policy URL"
+      }
     }
   ],
   "excluded_outside_shortlist": [
@@ -2692,5 +3021,15 @@
       "company": "HighLevel",
       "reason": "India remote listings do not establish a Mumbai operation"
     }
-  ]
+  ],
+  "candidate_native_states": {
+    "blocked": 3,
+    "ok": 79,
+    "unconfigured": 35,
+    "empty": 7,
+    "partial": 4,
+    "failed": 2,
+    "no_adapter_or_observation": 6,
+    "disabled": 7
+  }
 }

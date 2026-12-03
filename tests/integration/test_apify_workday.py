@@ -111,3 +111,31 @@ def test_index_filters_and_feed_preserves_native_details(tmp_path):
     assert "liveStatusUnverified" not in official
     assert build(indexed) == official
     assert build(native) == official
+    listings.write_text("[]")
+    closure = {k: native[k] for k in ("company", "reqId", "applyLink")}
+    build_feed_json.main(listings, output, closures=[{**closure, "reason": "official closure"}])
+    closed, = json.loads((output / "jobs.json").read_text())
+    assert closed["id"] == first["id"]
+    assert closed["status"] == "closed"
+
+
+def test_saturated_batch_requeries_each_company_without_crowding_out(monkeypatch, tmp_path):
+    companies = [company(1), company(2)]
+    monkeypatch.setenv("APIFY_TOKEN", "mock")
+    calls = []
+
+    def fetch(names, days, timeout):
+        calls.append(names)
+        first, second = companies
+        if len(names) > 1:
+            return [posting(first)] * apify_workday.ITEM_LIMIT
+        return [posting(first if first["name"] in names else second)]
+
+    monkeypatch.setattr(apify_workday, "fetch", fetch)
+    statuses = {c["name"]: {} for c in companies}
+    roles = {c["name"]: [] for c in companies}
+    cutoff = (dt.date.today() - dt.timedelta(days=7)).isoformat()
+    apify_workday.supplement(companies, cutoff, statuses, roles, tmp_path / "cache.json", lambda: 30)
+    assert calls == [["Employer 1", "Employer 2"], ["Employer 1"], ["Employer 2"]]
+    assert [len(rows) for rows in roles.values()] == [1, 1]
+    assert all(not status["apify_fallback"]["possibly_truncated"] for status in statuses.values())

@@ -48,6 +48,7 @@ def main(path, out=OUT, closures=None):
            if location_ok(job.get("location")) and job.get("company", "").casefold() not in retired}
     today = dt.date.today().isoformat()
     new = 0
+
     def workday_identity(job):
         path = workday_path(job.get("applyLink"))
         if path and job.get("source") == "workday":
@@ -71,7 +72,15 @@ def main(path, out=OUT, closures=None):
     for closure in closures or ():
         jid = job_id(closure)
         job = old.get(jid)
-        if job and job.get("applyLink") == closure["applyLink"] and jid not in active and job.get("status") != "closed":
+        url_matches = job and job.get("applyLink") == closure["applyLink"]
+        if job is None:
+            # Closure signals carry the native requisition and application URL.
+            # The tracker may still use the ID first published by the index.
+            jid = published_id({**closure, "source": "workday"})
+            job = old.get(jid)
+            url_matches = (job and job.get("source") == "workday"
+                           and workday_path(job["applyLink"]) == workday_path(closure["applyLink"]))
+        if url_matches and jid not in active and job.get("status") != "closed":
             job["status"] = "closed"
             job["collectorClosure"] = closure["reason"]
     for j in run:
