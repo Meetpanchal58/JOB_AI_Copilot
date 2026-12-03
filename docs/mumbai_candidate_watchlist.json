@@ -146,6 +146,92 @@
       ]
     }
   },
+  "connector_inventory_followup": {
+    "date": "2026-12-04",
+    "validated_pr_head": "d6a39046cc37cf0f86b64fe17306fb523d7656a2",
+    "runtime_allowlist": {
+      "state": "restricted and enforced",
+      "missing_hosts_in_grouped_request": [
+        "rcareers.ril.com",
+        "careers.ril.com",
+        "careers.media.net",
+        "www.ubs.com",
+        "www.hdfc.bank.in",
+        "careers.icici.bank.in",
+        "www.axis.bank.in",
+        "axisbank.ripplehire.com",
+        "marico.com",
+        "marico.sensehq.com",
+        "airtel.darwinbox.in",
+        "www.airtel.in",
+        "www.flipkartcareers.com",
+        "jobs.bajajgeneral.com",
+        "www.google.com",
+        "ismarthire.iciciprulife.com",
+        "www.goindigo.in",
+        "www.ltfinance.com",
+        "www.tatadigital.in",
+        "careers.urbancompany.com",
+        "jobs.aon.com",
+        "www.mckinsey.com",
+        "gateway.mckinsey.com",
+        "careers.microsoft.com",
+        "careers.se.com",
+        "www.sonypicturesnetworks.com",
+        "etraveligroup.teamtailor.com",
+        "www.purplle.com",
+        "www.applicanttrackingsystem.co",
+        "bloomberg.com",
+        "www.bloomberg.com",
+        "in.bookmyshow.com",
+        "www.bayer.in",
+        "www.beiersdorf.com",
+        "explore.jobs.netflix.net",
+        "netflix.eightfold.ai",
+        "careers.novonordisk.com",
+        "jobs.lever.co",
+        "jobs.netflix.com",
+        "www.bajajlifeinsurance.com",
+        "www.iciciprulife.com",
+        "www.novonordisk.com",
+        "performancemanager.successfactors.eu",
+        "career2.successfactors.eu",
+        "api2.successfactors.eu"
+      ],
+      "change_result": "The published configuration does not allow this network access.",
+      "additional_hosts_found_in_upstox_page_script_after_submission": [
+        "service.upstox.com",
+        "upstox.darwinbox.in"
+      ]
+    },
+    "sources": {
+      "Novo Nordisk": {
+        "official_search": "https://www.novonordisk.co.in/bin/nncorp/careersearch",
+        "result": "The employer career page and the search client script returned HTTP 200 via the collector. The search endpoint returned HTTP 500 for India with both blank and Mumbai keywords (category blank, locale en_IN). The global posting detail host and both linked SuccessFactors hosts (performancemanager.successfactors.eu and career2.successfactors.eu) were blocked by Cloud proxy CONNECT HTTP 403 at robots.txt. No complete Mumbai inventory or original publication date was verified."
+      },
+      "Upstox": {
+        "official_page": "https://upstox.com/careers/",
+        "listed": 7,
+        "mumbai_labeled": 6,
+        "listing_api": "https://service.upstox.com/content/open/v1/jobs/",
+        "detail_url_template": "https://upstox.darwinbox.in/ms/candidatev2/main/careers/jobDetails/{id}?from=all",
+        "result": "The official page advertised seven openings and embedded seven active records with IDs and a postedDate field. Six were labeled Mumbai and one Bangalore. The careers script identifies the official listing API and Darwinbox detail route. The Cloud proxy denied HTTPS CONNECT with HTTP 403 at robots.txt for both hosts. Dates in the embedded payload could not be independently verified as original publication dates and the canonical detail/apply route has not been validated through the refresh."
+      },
+      "National Stock Exchange (NSE)": {
+        "official_page": "https://www.nseindia.in/static/careers-at-nse/jobs",
+        "listed": 0,
+        "official_message": "At the moment, we do not have any active vacancies.",
+        "result": "HTTP 200 and the official explicit zero-vacancy message were observed. No current opening is available to verify listing structure, dates, Mumbai filtering, or collector behavior when openings appear."
+      },
+      "Marks & Spencer": {
+        "result": "The India help page returned HTTP 200. The global careers entry returned HTTP 403. A permitted official India listing route remains unverified."
+      },
+      "Worldline": {
+        "official_search": "https://jobs.worldline.com/search/?q=&locationsearch=Mumbai",
+        "result": "The Mumbai query returned HTTP 200 with no verified listing rows, detail links, advertised count, or explicit empty result. The SuccessFactors RSS path is disallowed by robots.txt. The search page references api2.successfactors.eu, which remains outside the effective allowlist."
+      }
+    }
+  },
   "companies": [
     {
       "company": "JPMorganChase",
