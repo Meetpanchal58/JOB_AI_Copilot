@@ -138,6 +138,10 @@ def test_index_filters_and_feed_preserves_native_details(tmp_path):
 
     first = build(indexed)
     assert first["liveStatusUnverified"]
+    pending = build({**native, "descriptionText": "", "detailPending": True})
+    assert pending["id"] == first["id"]
+    assert pending["liveStatusUnverified"]
+    assert pending["detailPending"]
     official = build(native)
     assert official["id"] == first["id"]
     assert official["descriptionText"] == "Official description"

@@ -97,10 +97,10 @@ def main(path, out=OUT, closures=None):
             old[jid].update({k: v for k, v in j.items() if v not in (None, "")})
             if old[jid].get("postedDate"):
                 old[jid].pop("postingDateUnknown", None)
-            if j.get("listingProvenance") != "apify":
-                old[jid].pop("listingProvenance", None)
-                old[jid].pop("liveStatusUnverified", None)
             if not j.get("detailPending"):
+                if j.get("listingProvenance") != "apify":
+                    old[jid].pop("listingProvenance", None)
+                    old[jid].pop("liveStatusUnverified", None)
                 if old[jid].pop("collectorClosure", None):
                     old[jid]["status"] = "open"
                     if not j.get("closingDate") and (old[jid].get("closingDate") or today) < today:

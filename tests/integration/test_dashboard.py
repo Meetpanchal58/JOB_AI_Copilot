@@ -208,6 +208,55 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
 
 
 @pytest.mark.e2e
+@pytest.mark.parametrize("hosted", [True, False])
+def test_feed_filters_unverified_listings_until_official_confirmation(env, hosted):
+    from backend.main import app as local_app
+
+    today = datetime.now(UTC).date().isoformat()
+    open_job = {"id": "official", "title": "Official analyst", "location": "Mumbai", "postedDate": today}
+    pending = {**open_job, "id": "indexed", "title": "Indexed analyst", "status": "open",
+               "listingProvenance": "apify", "liveStatusUnverified": True, "detailPending": True}
+    origin = "https://dashboard.example.run.app" if hosted else "http://localhost:8000"
+    status_selector = "#status" if hosted else "#filter-status"
+
+    with TestClient(app if hosted else local_app, base_url=origin) as client, sync_playwright() as playwright:
+        env.set_jobs([open_job, pending])
+        browser = playwright.chromium.launch(executable_path=_CHROMIUM or None)
+        page = browser.new_page(timezone_id="UTC")
+
+        def serve(route):
+            response = client.get(route.request.url, headers=route.request.headers)
+            route.fulfill(status=response.status_code, headers=dict(response.headers), body=response.content)
+
+        page.route(origin + "/**", serve)
+        page.goto(origin + ("/" if hosted else "/index.html"))
+        if hosted:
+            page.locator("#relevance").select_option("all")
+        cards = page.locator("#feed article")
+        status = page.locator(status_selector)
+        expect(status).to_have_value("open")
+        expect(cards).to_have_count(1)
+        expect(cards.first).to_contain_text("Official analyst")
+        status.select_option("unverified")
+        expect(cards).to_have_count(1)
+        expect(cards.first).to_contain_text("Indexed analyst")
+        expect(cards.first.get_by_text("Unverified", exact=True)).to_be_visible()
+        status.select_option("")
+        expect(cards).to_have_count(2)
+
+        env.set_jobs([open_job, {**open_job, "id": "indexed", "title": "Indexed analyst"}])
+        page.reload()
+        if hosted:
+            page.locator("#relevance").select_option("all")
+        status.select_option("open")
+        expect(cards).to_have_count(2)
+        expect(cards.get_by_text("Unverified", exact=True)).to_have_count(0)
+        status.select_option("unverified")
+        expect(cards).to_have_count(0)
+        browser.close()
+
+
+@pytest.mark.e2e
 def test_local_app_preselects_dashboard_listing(env):
     from backend.main import app as local_app
 
