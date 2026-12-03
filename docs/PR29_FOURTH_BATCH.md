@@ -31,7 +31,7 @@ These observations update the [previous triage](PR29_THIRD_BATCH.md#pending-empl
 | Flipkart | The official jobs origin's robots redirect leaves the canonical policy path. |
 | Reliance Retail | The group search returned 200. The Retail-specific board returned HTML for robots.txt. |
 | ICICI Prudential Life | iSmartHire's robots redirect leaves the canonical policy path. |
-| Media.net | The careers page publishes department counts and links to server-rendered department pages. A dated, eligible Mumbai posting and consistent application record remain unverified. |
+| Media.net | The careers page publishes department counts and links to server-rendered department pages. Seven sampled listings had no explicit Mumbai-area location or posting date in their detail HTML. |
 | ICICI Bank | The careers robots URL redirects outside the policy path. |
 | Bajaj Allianz | The General Insurance board returned 200. A source that covers both General and Life with verified dates remains pending. |
 | Google | The allowed Mumbai entry and two public details returned 200. The linked next page is excluded by robots.txt. The sampled details did not expose a publication date. |
@@ -50,4 +50,10 @@ These observations update the [previous triage](PR29_THIRD_BATCH.md#pending-empl
 
 ## Marsh McLennan
 
-The [official global sitemap](https://careers.marsh.com/global/en/sitemap_index.xml) referenced four files with 1,926 job entries before deduplication. Four distinct URLs explicitly included Mumbai in the slug. The first-party details confirmed open Oliver Wyman roles with requisition IDs and Mumbai among their locations. Three were outside the seven-day window. Requisition R_374601, Recruiter for Actuarial, was dated December 3. The global sitemap exceeds the collector's existing 250-detail limit. Location filtering by URL slug would miss jobs that list Mumbai only on the detail page. These observations keep the lead separate from the Workday-index fallback and do not add it to the feed.
+The [official global sitemap](https://careers.marsh.com/global/en/sitemap_index.xml) referenced four files with 1,926 job entries and 1,400 distinct job URLs. Four distinct URLs explicitly included Mumbai in the slug. The first-party details confirmed open Oliver Wyman roles with requisition IDs and Mumbai among their locations. Three were outside the seven-day window. Requisition R_374601, Recruiter for Actuarial, was dated December 3. The global sitemap exceeds the collector's existing 250-detail limit. Location filtering by URL slug would miss jobs that list Mumbai only on the detail page. The four records are portal evidence and remain outside the Workday-index fallback.
+
+## Fallback and staging results
+
+A fresh run of the existing Apify fallback against all 28 Workday employers blocked in the previous staging snapshot accepted 48 Unverified listings across 14 employers. The previous snapshot had 39 across 12 for that cohort. The fresh results included Baker Hughes and Russell Investments, plus additional listings at General Mills, LSEG and PwC. Marsh produced zero eligible Workday-index rows.
+
+All 285 repository tests passed using system Chromium. The full Cloud Run staging execution `job-ai-feed-refresh-staging-bwr8l` published successfully to the staging feed bucket. Configured coverage rose from 104 to 105 and pending employers decreased from 30 to 29. Staging returned HTTP 429 on Bayer's robots request and its Apify query accepted zero Bayer rows. The number of successful native sources stayed at 60, and staging retained the same 39 Unverified fallback listings across 12 employers. The three Bayer roles were verified in the task environment and did not appear in the staging publication.
