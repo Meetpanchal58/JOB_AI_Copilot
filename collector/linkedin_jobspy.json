@@ -1,0 +1,43 @@
+{
+  "name": "LinkedIn",
+  "type": "linkedin_jobspy",
+  "source_tag": "LinkedIn",
+  "robots_exception": {
+    "approved": true,
+    "approved_by": "Meet",
+    "approved_on": "2026-12-03",
+    "scope": "LinkedIn public guest job search (jobs-guest/jobs/api/seeMoreJobPostings) and public job view pages only. No login, no cookies, no LinkedIn account or session. Paced 3-5 s per request and stops on HTTP 429.",
+    "note": "linkedin.com/robots.txt does not allow these paths for generic crawlers. This source is read only because Meet approved this exception on 3 Dec 2026; remove this file or set enabled to false to withdraw it."
+  },
+  "enabled": true,
+  "location": "Mumbai, India",
+  "hours_old": 168,
+  "pages_per_term": 3,
+  "company_batch_size": 20,
+  "delay_seconds": [3, 5],
+  "backoff_seconds": [60, 180],
+  "max_details": 40,
+  "search_terms": [
+    "data analyst",
+    "business analyst",
+    "data scientist",
+    "analytics",
+    "machine learning"
+  ],
+  "company_ids": [
+    2822, 69088863, 21175, 1038, 1262, 5161, 6378, 4037, 3695, 1116, 3128, 1586,
+    2678, 1662, 1068, 1067, 1096648, 83111, 1818415, 2190, 462974, 347965, 3076895, 1669,
+    1426, 93158430, 1893, 2748, 479080, 2046824, 12629645, 31239958, 4440, 4764, 1612,
+    1214, 1642, 2534, 497017, 2934, 1241, 274087, 164151, 28729631, 7185, 109731, 44453,
+    107931991, 105902913, 1207, 2375, 2496, 3545422, 10173825, 2967, 26653083, 22688,
+    7451, 1714, 3015, 3776, 1511
+  ],
+  "title_include": "analy|data|scien|machine learning|\\bml\\b|\\bai\\b|artificial intelligence|insight|pricing|growth|decision|statistic|forecast|modell?ing|business intelligence|\\bbi\\b|quant|strategy|research|experimentation|personali[sz]ation|recommendation|revenue|marketing|consumer|customer|product",
+  "title_exclude": "\\bintern(ship)?\\b|trainee|fresher|apprentice|graduate program|data engineer|engineering manager|software|developer|devops|\\bsre\\b|site reliability|cloud (engineer|architect|ops)|platform engineer|\\bmis\\b|reporting executive|data entry|sales|relationship manager|collections?|\\bdirector\\b|vice president|\\bvp\\b|\\bsvp\\b|\\bhead\\b|\\bchief\\b|\\bprincipal\\b|senior manager|\\bpartner\\b|architect|\\bphd\\b|postdoc|teacher|faculty|nurse|pharmacist",
+  "level_exclude": ["director", "executive", "internship"],
+  "max_min_years": 4,
+  "exclude_companies": [
+    "Accenture", "Infosys", "Tata Consultancy Services", "TCS", "Wipro", "Cognizant", "Capgemini",
+    "HCLTech", "HCL Technologies", "Tech Mahindra", "LTIMindtree", "Mphasis", "Hexaware", "Genpact"
+  ]
+}

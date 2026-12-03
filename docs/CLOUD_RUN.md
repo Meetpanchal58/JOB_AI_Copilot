@@ -176,6 +176,42 @@ quick job. It is disabled while either job is running, so two runs never publish
 the quick job's image in `cloudbuild.yaml`, and a deploy starts a quick run instead of a full one. If
 `FEED_QUICK_JOB` is not set, or the job does not exist, the button starts the full job as before.
 
+### LinkedIn source (every three hours)
+
+`collector/linkedin_jobspy.py` adds LinkedIn roles through python-jobspy's public guest endpoint. It never logs
+in and never uses a LinkedIn cookie or session. linkedin.com's robots.txt does not cover these paths, so this
+source does not go through `RobotsPolicy`; Meet approved it as a one-off exception on 3 Dec 2026, recorded in
+`collector/linkedin_jobspy.json` (`robots_exception`). Set `"enabled": false` there to switch it off.
+
+What one run does:
+
+- searches `Mumbai, India`, last 7 days, for each search term (5) across Meet's LinkedIn company IDs in batches of
+  20, reading only the first 3 pages per search, 3 to 5 seconds between requests
+- drops titles on the NOT-list (`title_exclude`), IT services firms (`exclude_companies`), roles outside the
+  Mumbai metro unless they are remote in India, and roles that duplicate a job the feed already has from a
+  company's own career site (same company and title)
+- reads at most 40 job pages per run for the description; descriptions already in the feed are reused. Roles
+  whose description asks for more than 4 years at the minimum, or whose level is Director or above, are dropped
+- on HTTP 429 it waits 60 s, then 180 s, then stops. The run still exits 0 and the source is recorded in
+  `meta.json` as `partial` (or `blocked` when nothing was read). Feed rows carry `"source": "LinkedIn"`
+
+Set it up once (after the full job exists):
+
+```bash
+bash scripts/setup_linkedin_refresh.sh "$PROJECT_ID" "$REGION"
+gcloud run jobs execute job-ai-feed-linkedin --project "$PROJECT_ID" --region "$REGION"
+```
+
+It creates the Cloud Run job `job-ai-feed-linkedin` (command `python -m tools.refresh_linkedin_feed`, same image
+and service account as the full job) and the Cloud Scheduler trigger `job-ai-feed-linkedin` at
+`35 1-22/3 * * *` Asia/Kolkata. It shares the feed's refresh lease and waits up to 12 minutes for a running full
+or quick refresh to finish. Releases update its image through `cloudbuild.yaml` once it exists. To try it by hand,
+`bash scripts/run_linkedin_source.sh --dry-run` prints the roles without publishing.
+
+`LINKEDIN_JOBSPY_PROXY` (optional, unset by default) routes LinkedIn requests through a proxy. Cloud Run's
+outbound addresses are shared Google addresses, so LinkedIn may answer with 429 more often than from a home
+connection; check `meta.json` → `sources.LinkedIn` after the first few runs.
+
 ## 4. Roll out code updates
 
 ### Automatic releases from GitHub

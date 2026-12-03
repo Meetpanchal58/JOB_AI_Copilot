@@ -208,6 +208,13 @@ def _carry_forward(sources, published):
         sources.setdefault(name, record)
 
 
+def _keep_separate_sources(sources, published):
+    """Sources collected by their own job (LinkedIn) are not in a full run's status; keep their last record."""
+    for name, record in published.items():
+        if isinstance(record, dict) and record.get("separate_job"):
+            sources.setdefault(name, record)
+
+
 def known_details(jobs_path, now=None, hours=None):
     """Detail records from the published feed that the collector may reuse instead of re-reading the page.
 
@@ -236,18 +243,24 @@ def known_details(jobs_path, now=None, hours=None):
 def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "full") -> None:
     if mode not in ("full", "quick"):
         raise ValueError("FEED_MODE must be 'full' or 'quick'")
-    # Use one lease across manual, quick and full executions. A generation check
-    # serializes acquisition even when two jobs read an expired lease together.
+    with_refresh_lease(bucket, lambda: _refresh_feed(bucket, days, workers, mode))
+
+
+def with_refresh_lease(bucket: storage.Bucket, work) -> bool:
+    """Run ``work()`` while holding the bucket's refresh lease; return False when another run holds it.
+
+    Every job that publishes to this bucket (full, quick, manual and the LinkedIn source) shares the lease. A
+    generation check serializes acquisition even when two jobs read an expired lease together."""
     current = bucket.get_blob(REFRESH_LEASE_BLOB)
     if current is not None:
         try:
             lease = json.loads(current.download_as_text(if_generation_match=current.generation))
         except PreconditionFailed:
             print("Feed refresh lease changed; skipping this execution", file=sys.stderr)
-            return
+            return False
         if lease["expires_at"] > time.time():
             print("A feed refresh is already running; skipping this execution", file=sys.stderr)
-            return
+            return False
     lease_blob = bucket.blob(REFRESH_LEASE_BLOB)
     try:
         lease_blob.upload_from_string(
@@ -256,10 +269,10 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
         )
     except PreconditionFailed:
         print("Another feed refresh acquired the lease; skipping this execution", file=sys.stderr)
-        return
+        return False
     generation = lease_blob.generation
     try:
-        _refresh_feed(bucket, days, workers, mode)
+        work()
     finally:
         try:
             lease_blob.upload_from_string(
@@ -267,6 +280,7 @@ def refresh(bucket: storage.Bucket, days: int, workers: int = 4, mode: str = "fu
             )
         except PreconditionFailed:
             print("Feed refresh lease changed before release", file=sys.stderr)
+    return True
 
 
 def _refresh_feed(bucket, days, workers, mode):
@@ -403,6 +417,8 @@ def _merge_and_publish(bucket, work, listings, closures, sources, published, mod
     # blocked sources are reported separately rather than hidden in either total.
     if mode == "quick":
         _carry_forward(sources, published)
+    else:
+        _keep_separate_sources(sources, published)
     meta["coverage"] = coverage(sources)
     meta["sources"] = sources
     meta["refresh_mode"] = mode

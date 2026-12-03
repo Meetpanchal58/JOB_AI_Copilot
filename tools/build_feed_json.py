@@ -16,7 +16,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from collector.locations import location_ok
+from collector.locations import job_in_scope
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "web", "data")
@@ -43,10 +43,10 @@ def main(path, out=OUT, closures=None):
     jobs_path = os.path.join(out, "jobs.json")
     old = {j["id"]: j for j in json.load(open(jobs_path))} if os.path.exists(jobs_path) else {}
     old = {jid: {**job, "city": "Mumbai"} for jid, job in old.items()
-           if location_ok(job.get("location")) and job.get("company", "").casefold() not in retired}
+           if job_in_scope(job) and job.get("company", "").casefold() not in retired}
     today = dt.date.today().isoformat()
     new = 0
-    active = {job_id(job) for job in run if location_ok(job.get("location")) and not job.get("detailPending")}
+    active = {job_id(job) for job in run if job_in_scope(job) and not job.get("detailPending")}
     for closure in closures or ():
         jid = job_id(closure)
         job = old.get(jid)
@@ -55,7 +55,7 @@ def main(path, out=OUT, closures=None):
             job["collectorClosure"] = closure["reason"]
     for j in run:
         jid = job_id(j)
-        if not location_ok(j.get("location")):
+        if not job_in_scope(j):
             # A newer posting can move outside the feed's location scope.
             if j.get("location"):
                 old.pop(jid, None)

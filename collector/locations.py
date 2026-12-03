@@ -26,3 +26,11 @@ def clean_location(loc):
 
 def location_ok(loc):
     return isinstance(loc, str) and bool(MUMBAI.search(clean_location(loc)))
+
+
+def job_in_scope(job):
+    """A feed row is in scope when it is in the Mumbai metro, or an India-remote role (LinkedIn source) that
+    Meet can do from Mumbai."""
+    if not isinstance(job, dict):
+        return False
+    return location_ok(job.get("location")) or (job.get("remoteIndia") is True and job.get("workMode") == "Remote")

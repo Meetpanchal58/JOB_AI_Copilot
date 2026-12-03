@@ -6,6 +6,7 @@ substitutions:
   _REFRESH_FEED: 'false'
   _FEED_JOB: job-ai-feed-refresh
   _QUICK_FEED_JOB: job-ai-feed-refresh-quick
+  _LINKEDIN_FEED_JOB: job-ai-feed-linkedin
   _IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/dashboard:${BUILD_ID}
   _COLLECTOR_IMAGE: ${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/feed-collector:${BUILD_ID}
 
@@ -30,6 +31,7 @@ steps:
           true:true)
             docker build --platform linux/amd64 --file collector/Dockerfile --tag "$$COLLECTOR_IMAGE" .
             docker run --rm --entrypoint python "$$COLLECTOR_IMAGE" -c 'from tools.refresh_cloud_feed import refresh'
+            docker run --rm --entrypoint python "$$COLLECTOR_IMAGE" -c 'import jobspy; from tools.refresh_linkedin_feed import refresh_linkedin'
             docker push "$$COLLECTOR_IMAGE"
             ;;
           true:false|false:false) ;;
@@ -62,6 +64,7 @@ steps:
       - "COLLECTOR_IMAGE=${_COLLECTOR_IMAGE}"
       - "FEED_JOB=${_FEED_JOB}"
       - "QUICK_FEED_JOB=${_QUICK_FEED_JOB}"
+      - "LINKEDIN_FEED_JOB=${_LINKEDIN_FEED_JOB}"
       - "REFRESH_FEED=${_REFRESH_FEED}"
     args:
       - -eu
@@ -81,6 +84,12 @@ steps:
                 gcloud run jobs update "$$QUICK_FEED_JOB" --project "$$DEPLOY_PROJECT" \
                   --region "$$REGION" --image "$$COLLECTOR_IMAGE" --quiet
                 START_JOB="$$QUICK_FEED_JOB"   # a deploy only needs a fast refresh; the schedule runs the full one
+              fi
+              # The LinkedIn job runs the same image; update it once scripts/setup_linkedin_refresh.sh created it.
+              if gcloud run jobs describe "$$LINKEDIN_FEED_JOB" --project "$$DEPLOY_PROJECT" \
+                  --region "$$REGION" >/dev/null 2>&1; then
+                gcloud run jobs update "$$LINKEDIN_FEED_JOB" --project "$$DEPLOY_PROJECT" \
+                  --region "$$REGION" --image "$$COLLECTOR_IMAGE" --quiet
               fi
               gcloud run services update-traffic "$$SERVICE" --project "$$DEPLOY_PROJECT" \
                 --region "$$REGION" --to-latest --quiet

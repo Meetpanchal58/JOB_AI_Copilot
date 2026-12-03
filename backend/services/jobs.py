@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from collector.locations import location_ok
+from collector.locations import job_in_scope
 
 from backend.config import get_settings
 from backend.security.url_policy import host_of
@@ -32,7 +32,7 @@ def _load_jobs(path: str, _mtime_key: float) -> list[dict[str, Any]]:
     data = json.loads(p.read_text(encoding="utf-8"))
     return [
         {**job, "city": "Mumbai"} for job in data
-        if isinstance(job, dict) and job.get("id") and location_ok(job.get("location"))
+        if isinstance(job, dict) and job.get("id") and job_in_scope(job)
     ] if isinstance(data, list) else []
 
 
