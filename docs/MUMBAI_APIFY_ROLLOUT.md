@@ -20,9 +20,17 @@ Apify's [public Actor build API](https://api.apify.com/v2/acts/mobiusengine~work
 
 The [public Actor pricing metadata](https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api) lists a $0.005 startup event at the default 256 MB, plus $0.000016 per returned posting. A full 600-row request is approximately $0.01460 at those rates. The request specifies a $0.02 cap per Actor run. Split batches create additional Actor starts. Unexpired cache entries generate no Actor request. This session started zero paid Apify runs.
 
+## Native coverage and employer evidence
+
+The seven-day live audit attempted all 100 native sources configured when it began. It recorded 83 successful sources, seven empty, four partial, three blocked and three failed. The audit emitted 1,232 rows with zero duplicate company and requisition pairs. The separate PayU rerun moved one source from failed to successful and confirmed eight unique dated Mumbai roles. The coverage file preserves the original run totals and records the newer PayU result on its company entry.
+
+The 40 robots-checked career portal probes returned 25 HTTP 200 responses, four redirects, a 403 challenge, a 404, and nine policy or transport errors. A reachable career page does not establish a complete inventory. Across the 143 candidates, 76 have direct Mumbai employer evidence. Another 59 have current or prior Mumbai candidates from their configured connector and still need independent presence checks. Seven need employer-specific Mumbai evidence. Bain has official Mumbai evidence and remains outside active collection under the existing consulting criterion.
+
+Baker Hughes was the Workday fallback candidate in this sweep after its native results hit the 10-page pagination limit. No Apify coverage can be measured until an authenticated run succeeds. Native blockers also include robots restrictions for JPMorganChase, Experian and Nielsen, partial inventory for PhonePe, Deloitte and Novartis, and unresolved listing responses for Angel One and Equifax. These non-Workday sources remain outside Apify.
+
 ## Validation and merge gates
 
-- 265 local tests passed, including unit, integration, regression and headless Chromium coverage. Tests cover the outgoing Actor contract, absent-token behavior, 28 eligible Workday companies in one refresh, cache reuse and expiry, native ATS precedence, tenant and Mumbai URL filtering, posting dates, requisition deduplication and feed provenance.
+- 265 local tests passed, including unit, integration, regression and headless Chromium coverage. Tests cover the outgoing Actor contract, absent-token behavior, 28 eligible Workday companies in one refresh, cache reuse and expiry, shared full/quick bucket storage using a fake bucket, publication of fallback-only results with blocked native health, native ATS precedence, tenant and Mumbai URL filtering, posting dates, requisition deduplication and feed provenance.
 - The collector container imported the refresh and fallback modules with networking disabled. Building it in the task environment required the environment CA during dependency installation. The CA was supplied to a temporary smoke-build recipe.
 - A live native PayU rerun read 144 official listings and found 34 Mumbai candidates. It retained eight unique seven-day postings. All eight passed Mumbai, date and official HTTPS host assertions.
 - Remaining merge gates include authenticated Actor schema and actual billing, a two-run hosted staging cache test, independent operational evidence and portal checks where indicated in the watchlist, and review of native partial or restricted companies.

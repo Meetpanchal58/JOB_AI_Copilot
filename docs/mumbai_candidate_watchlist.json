@@ -8,8 +8,8 @@
     "linkedin_shortlist": 16
   },
   "eligibility_counts": {
-    "mumbai_evidenced": 70,
-    "retained_pending_independent_presence_review": 65,
+    "mumbai_evidenced": 76,
+    "retained_pending_independent_presence_review": 59,
     "pending_presence_review": 7,
     "excluded_by_existing_consulting_criterion": 1
   },
@@ -50,13 +50,13 @@
       "company": "BlackRock",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.blackrock.com/location/mumbai-jobs/45831/1269750-1264418-1275339/4",
+      "evidence_scope": "Official Mumbai careers inventory previously verified by the native collector",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 20,
@@ -71,13 +71,13 @@
       "company": "MSCI",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://globalcareers-msci.icims.com/jobs/search",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.msci.com/articles/explore-offices-india",
+      "evidence_scope": "Employer describes Mumbai as its largest office and identifies operating teams",
       "registry_state": "enabled",
       "adapter": "icims",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 7,
@@ -113,13 +113,13 @@
       "company": "Morgan Stanley",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://ms.wd5.myworkdayjobs.com/External",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.morganstanley.com/press-releases/morgan-stanley-inaugurates-office-in-mumbai",
+      "evidence_scope": "Employer announces opening of Mumbai office for staff",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 60,
@@ -134,13 +134,13 @@
       "company": "Mastercard",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://careers.mastercard.com/us/en/mumbai-india",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "prior_mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Historical connector observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.mastercard.com/us/en/mumbai-india",
+      "evidence_scope": "Employer careers page describes the Mumbai office",
       "registry_state": "enabled",
       "adapter": "phenom",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 93,
@@ -155,13 +155,13 @@
       "company": "Morningstar",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://morningstar.wd5.myworkdayjobs.com/morningstar",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.morningstar.com/company/global-contacts",
+      "evidence_scope": "Employer directory lists Navi Mumbai operations",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 20,
@@ -239,13 +239,13 @@
       "company": "Barclays",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://search.jobs.barclays/search-jobs",
-      "portal_status": "configured_collector_returned_inventory",
-      "mumbai_presence": "mumbai_candidates_from_configured_connector",
-      "mumbai_evidence_url": null,
-      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://privatebank.barclays.com/international-banking/important-information/",
+      "evidence_scope": "Barclays identifies its India branch's Mumbai business location",
       "registry_state": "enabled",
       "adapter": "radancy",
-      "eligibility": "retained_pending_independent_presence_review",
+      "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "ok",
         "listed": 25,
@@ -437,6 +437,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The group portal lists roles outside Retail and links a dedicated Retail board whose robots URL did not return a policy. A retailer-specific public inventory remains unverified."
       }
     },
@@ -474,6 +477,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse"
       }
     },
@@ -621,6 +627,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The employer-linked BrassRing board requires a session-bound search. No public inventory endpoint was verified."
       }
     },
@@ -721,6 +730,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The corporate robots URL returned HTTP 403 and the RippleHire robots route redirects to authorization."
       }
     },
@@ -737,6 +749,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The robots URL redirects outside the canonical policy URL on both the current and previous ICICI careers domains."
       }
     },
@@ -779,6 +794,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The RippleHire robots route redirects to authorization."
       }
     },
@@ -921,6 +939,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The Sense careers host robots URL returned HTML instead of a robots policy."
       }
     },
@@ -1264,6 +1285,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically."
       }
     },
@@ -1368,6 +1392,9 @@
       },
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "careers page 403"
       }
     },
@@ -1384,6 +1411,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "no machine-readable listing found"
       }
     },
@@ -1515,6 +1545,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "tataneu.com/careers is JS-rendered"
       }
     },
@@ -1557,6 +1590,9 @@
       },
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "upstox.com/careers is JS-rendered"
       }
     },
@@ -1594,6 +1630,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The supplied portal robots.txt returned HTTP 403."
       }
     },
@@ -2038,6 +2077,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The careers page loads inventory from gateway.mckinsey.com, whose robots URL returned HTTP 403."
       }
     },
@@ -2054,6 +2096,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The original robots URL redirects outside its canonical policy URL. The replacement application site excludes its careers route."
       }
     },
@@ -2094,6 +2139,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
       }
     },
@@ -2214,6 +2262,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The supplied portal robots.txt returned HTTP 403."
       }
     },
@@ -2272,6 +2323,9 @@
       "eligibility": "mumbai_evidenced",
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "The supplied careers page embeds the Sense careers board, whose robots URL did not return a policy."
       }
     },
@@ -2306,7 +2360,16 @@
       "evidence_scope": "Employer confirms its Mumbai Global Capabilities team",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 12,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:51:02+00:00",
+        "error": null
+      }
     },
     {
       "company": "Trafigura",
@@ -2318,7 +2381,16 @@
       "evidence_scope": "Mumbai offices in global directory",
       "registry_state": "enabled",
       "adapter": "workday",
-      "eligibility": "mumbai_evidenced"
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 5,
+        "in_cities": 5,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:51:20+00:00",
+        "error": null
+      }
     },
     {
       "company": "WTW",
@@ -2646,7 +2718,16 @@
       "eligibility": "mumbai_evidenced",
       "additional_mumbai_evidence_urls": [
         "https://careers.priceline.com/job/r5892/"
-      ]
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 10,
+        "in_cities": 10,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:51:41+00:00",
+        "error": null
+      }
     },
     {
       "company": "Russell Investments",
@@ -2661,7 +2742,16 @@
       "eligibility": "mumbai_evidenced",
       "additional_mumbai_evidence_urls": [
         "https://russellinvestments.com/content/ri/in/en-gb/about-us/contact-us.html"
-      ]
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 19,
+        "in_cities": 19,
+        "kept": 5,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:52:08+00:00",
+        "error": null
+      }
     },
     {
       "company": "YouGov",
@@ -2676,7 +2766,16 @@
       "eligibility": "mumbai_evidenced",
       "additional_mumbai_evidence_urls": [
         "https://corporate.yougov.com/esg/governance/registered-offices/"
-      ]
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 4,
+        "in_cities": 4,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:52:29+00:00",
+        "error": null
+      }
     },
     {
       "company": "Nielsen",
@@ -2755,6 +2854,9 @@
       ],
       "native_collection": {
         "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
         "error": "Official Mumbai role evidence; Teamtailor adapter pending"
       }
     },
@@ -3022,14 +3124,35 @@
       "reason": "India remote listings do not establish a Mumbai operation"
     }
   ],
+  "initial_registry_native_run": {
+    "started_at": "2026-12-03T13:29:10.850652+00:00",
+    "finished_at": "2026-12-03T13:52:29.821745+00:00",
+    "days": 7,
+    "collector_coverage": {
+      "ok": 83,
+      "empty": 7,
+      "partial": 4,
+      "blocked": 3,
+      "skipped": 0,
+      "unconfigured": 19,
+      "disabled": 45,
+      "failed_only": 3,
+      "total": 164,
+      "configured": 100,
+      "successful": 83,
+      "failed": 17
+    },
+    "duplicate_company_requisition_rows": 0,
+    "candidate_rows_observed": 1232
+  },
   "candidate_native_states": {
     "blocked": 3,
-    "ok": 79,
+    "ok": 84,
     "unconfigured": 35,
     "empty": 7,
     "partial": 4,
     "failed": 2,
-    "no_adapter_or_observation": 6,
-    "disabled": 7
+    "disabled": 7,
+    "no_adapter_or_observation": 1
   }
 }
