@@ -340,7 +340,8 @@
       "reason": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "career_url": "https://careers.media.net/"
     },
     {
       "name": "Netcore Cloud",
@@ -1327,7 +1328,8 @@
       "verified": false,
       "reason": "careers page 403",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://ismarthire.iciciprulife.com/Career/Default.aspx"
     },
     {
       "name": "IndiGo",
@@ -1361,7 +1363,8 @@
       "verified": false,
       "reason": "no machine-readable listing found",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://www.ltfinance.com/careers"
     },
     {
       "name": "MakeMyTrip",
@@ -1570,7 +1573,8 @@
       "verified": false,
       "reason": "tataneu.com/careers is JS-rendered",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://www.tatadigital.in/work-with-us"
     },
     {
       "name": "TransUnion CIBIL",
@@ -1595,7 +1599,8 @@
       "verified": false,
       "reason": "upstox.com/careers is JS-rendered",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://upstox.com/careers/"
     },
     {
       "name": "Urban Company",
@@ -2197,12 +2202,12 @@
     {
       "name": "Etraveli Group",
       "cities": "Mumbai metro",
-      "type": "none",
-      "career_url": "https://etraveligroup.teamtailor.com/jobs",
+      "type": "teamtailor",
+      "career_url": "https://etraveligroup.teamtailor.com/jobs?location=Mumbai",
       "evidence": "https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i",
-      "verified": false,
+      "verified": true,
       "enabled": true,
-      "reason": "Official Mumbai role evidence; Teamtailor adapter pending"
+      "last_live_check": "2026-12-03: official Mumbai listing and dated job details verified."
     },
     {
       "name": "Purplle",
@@ -2239,14 +2244,18 @@
     },
     {
       "name": "Cargill",
-      "type": "none",
+      "type": "radancy",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://careers.cargill.com/en",
+      "career_url": "https://careers.cargill.com/en/location/mumbai-jobs/23251/1269750-1264418-1275339/4",
       "evidence": "https://careers.cargill.com/en/job/mumbai/account-manager/23251/94765309152",
       "portal_evidence": "Official Mumbai vacancy",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "verified": true,
+      "host": "careers.cargill.com",
+      "country_board": "/en/location/mumbai-jobs/23251/1269750-1264418-1275339/4",
+      "detail_location": false,
+      "last_live_check": "2026-12-03: reconciled the official Mumbai listing and verified posting date and location on its official job detail.",
+      "board_first_page_unpaged": true
     },
     {
       "name": "Bayer",
@@ -2261,25 +2270,29 @@
     },
     {
       "name": "Sanofi",
-      "type": "none",
+      "type": "radancy",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://jobs.sanofi.com/en/india",
+      "career_url": "https://jobs.sanofi.com/en/location/mumbai-jobs/20873/1269750-1264418-1275339/4",
       "evidence": "https://jobs.sanofi.com/en/india",
       "portal_evidence": "India careers page describes Mumbai offices",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "verified": true,
+      "host": "jobs.sanofi.com",
+      "country_board": "/en/location/mumbai-jobs/20873/1269750-1264418-1275339/4",
+      "detail_location": true,
+      "last_live_check": "2026-12-03: reconciled the official Mumbai listing and verified posting date and location on its official job detail.",
+      "board_first_page_unpaged": true
     },
     {
       "name": "Beiersdorf",
-      "type": "none",
+      "type": "beiersdorf",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://www.beiersdorf.com/career/your-application/job-search",
+      "career_url": "https://www.beiersdorf.com/career/your-application/job-search?city=Mumbai",
       "evidence": "https://www.beiersdorf.com/career/locations/india",
       "portal_evidence": "NIVEA India head office is in Mumbai",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "verified": true,
+      "last_live_check": "2026-12-03: reconciled the Mumbai search result and verified official posting date and location."
     },
     {
       "name": "Worldline",

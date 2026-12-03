@@ -1340,7 +1340,8 @@ def radancy_country_board(c):
     seen = set()
     advertised = None
     for number in range(1, 101):
-        status, page = http(f"{origin}{board}/{number}", accept="text/html")
+        path = board if number == 1 and c.get("board_first_page_unpaged") else f"{board}/{number}"
+        status, page = http(origin + path, accept="text/html")
         if status != 200:
             raise RuntimeError(f"Country listing HTTP {status} on page {number}")
         section = re.search(r'<section\b[^>]*\bid="search-results"[^>]*>(.*?)</section>', page, re.S)
@@ -1885,7 +1886,7 @@ def npci(c):
 
 def html_job_board(c, *, cards, link, title, location, detail_path, next_page, detail,
                    remaining_count=None, requisition=None, detail_origin=None, listing_path=None,
-                   total_count=None, posted=None):
+                   total_count=None, posted=None, empty_marker=None):
     start = c["career_url"]
     origin = urllib.parse.urlsplit(start)
     detail_origin = detail_origin or (origin.scheme, origin.netloc)
@@ -1902,13 +1903,16 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
         if status != 200:
             raise RuntimeError(f"Listing HTTP {status}")
         job_cards = re.findall(cards, page, re.S)
-        if not job_cards:
-            raise ValueError("Listing contains no recognized job cards")
         if len(seen_pages) == 1 and total_count:
             count = re.search(total_count, page)
             if not count:
                 raise ValueError("Listing has no advertised job count")
             expected_total = int(count[1].replace(",", ""))
+        if not job_cards:
+            if len(seen_pages) == 1 and (expected_total == 0 or
+                                         (empty_marker and re.search(empty_marker, page, re.S))):
+                return
+            raise ValueError("Listing contains no recognized job cards")
         if len(seen_pages) == 1 and remaining_count:
             count = re.search(remaining_count, page)
             if count:
@@ -1952,6 +1956,38 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
             pause(PAUSE)
     if expected_total is not None and len(seen_jobs) != expected_total:
         raise ValueError(f"Listing count mismatch: {len(seen_jobs)} of {expected_total} advertised jobs")
+
+
+def teamtailor(c):
+    """Collect the employer's public, location-filtered Teamtailor board."""
+    yield from html_job_board(
+        c,
+        cards=r'(<li class="w-full">(?:(?!</li>).)*href="[^"]*/jobs/\d+-[^"]+"(?:(?!</li>).)*</li>)',
+        link=r'href="([^"]*/jobs/\d+-[^"]+)"',
+        title=r'<a[^>]+href="[^"]*/jobs/\d+-[^"]+"[^>]*>(.*?)</a>',
+        location=r'<div class="text-md mt-4">(.*?)</div>',
+        detail_path=r'/jobs/\d+-[^/]+',
+        next_page=r'href="([^"]*/jobs/show_more\?[^"]+)"',
+        listing_path=r'/jobs(?:/show_more)?',
+        empty_marker=r'<turbo-frame id="jobs_list">(?:(?!</turbo-frame>).)*No matching jobs',
+        requisition=r'href="[^"]*/jobs/(\d+)-[^"]+"',
+        detail=jsonld_detail,
+    )
+
+
+def beiersdorf(c):
+    """Read the public Mumbai search and reconcile its advertised result count."""
+    yield from html_job_board(
+        c,
+        cards=r'(<li class="cw-job [^"]+">.*?</li>)',
+        link=r'href="([^"]+)"',
+        title=r'<div class="cw-job-title">(.*?)</div>',
+        location=r'<span>([^<]+)</span>[ \t\r\n]*</a>',
+        detail_path=r'/career/jobs/[a-f0-9]{32}',
+        next_page=lambda _url, _page: None,
+        total_count=r'id="result"[ \t]+data-result-count="([0-9,]+)"',
+        detail=lambda url: jsonld_detail(url, strict=False),
+    )
 
 
 def jsonld_detail(url, *, bnp_application=False, strict=True, workday_host=None, fallback=None):
@@ -2574,7 +2610,7 @@ def sitemap_jsonld(c):
         raise ValueError(f"{len(errors)} sitemap detail pages unavailable; first: {errors[0]}")
 
 
-ADAPTERS = {"uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
+ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,

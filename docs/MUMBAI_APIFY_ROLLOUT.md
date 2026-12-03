@@ -34,3 +34,20 @@ Baker Hughes was the Workday fallback candidate in this sweep after its native r
 - The collector container imported the refresh and fallback modules with networking disabled. Building it in the task environment required the environment CA during dependency installation. The CA was supplied to a temporary smoke-build recipe.
 - A live native PayU rerun read 144 official listings and found 34 Mumbai candidates. It retained eight unique seven-day postings. All eight passed Mumbai, date and official HTTPS host assertions.
 - Remaining merge gates include authenticated Actor schema and actual billing, a two-run hosted staging cache test, independent operational evidence and portal checks where indicated in the watchlist, and review of native partial or restricted companies.
+
+## Career portal evidence for pending connectors
+
+PR #28 configures native collection for Cargill, Sanofi, Etraveli Group and Beiersdorf. The [watchlist](mumbai_candidate_watchlist.json) retains career URLs or portal leads for the 31 employers still awaiting connectors.
+
+| Recorded evidence | Employers | Remaining portal question |
+| --- | --- | --- |
+| Employer career page or jobs board with a recorded HTTP 200 | Media.net, L&T Finance, Tata Digital, Upstox, Novo Nordisk, Purplle, BookMyShow, Worldline, Netflix | Keep the recorded links. Reachability alone leaves machine-readable Mumbai inventory unverified. |
+| Access restriction or challenge | HDFC Bank, Axis Bank, Google, Aon, McKinsey & Company, Microsoft, Schneider Electric, IndiGo, Bloomberg, Bayer | The watchlist records robots exclusions, unavailable robots policies, authorization redirects or a browser challenge. Confirm a permitted employer-provided route before collecting. |
+| Redirect needs review | Bharti Airtel, ICICI Bank, Flipkart | Airtel's career page returned HTTP 301. ICICI Bank and Flipkart had robots-policy redirects. Check the destination and its policy before treating it as the canonical route. |
+| Employer portal or inventory scope needs confirmation | Reliance Retail, UBS, Marico, ICICI Prudential Life, National Stock Exchange, Sony Pictures Networks India, Bajaj Allianz, Marks & Spencer, Urban Company | Reliance needs a Retail-specific board, UBS a public route, and Marico, Sony and Urban Company usable robots policies. ICICI Prudential's employer board is for frontline sales, Bajaj's link covers General Insurance, and the Marks & Spencer link is a help page. NSE's official jobs page reported zero vacancies, so there was no inventory to verify. |
+
+The live seven-day Etraveli check read seven Mumbai listings and retained one dated role. The Beiersdorf check reconciled its one advertised Mumbai opening and retained that dated role. The Beiersdorf adapter reports a partial result if the page returns fewer cards than advertised.
+
+Netflix's public career page was reachable, but its Eightfold inventory endpoint returned HTTP 403. Purplle's linked recruiting host redirected its robots policy outside the canonical path. BookMyShow's public careers page did not expose a verified complete inventory in the response. Worldline's search page loaded, but the returned HTML did not carry a verifiable listing inventory.
+
+The native-source gaps and disabled-employer review remain separate from this portal check.
