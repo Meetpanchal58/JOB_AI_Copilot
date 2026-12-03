@@ -2947,10 +2947,60 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             st["checked_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
+    # Independent third-party index: never retries restricted employer endpoints.
+    # Only use it for Workday sources whose primary collection is blocked or partial.
+    # Full refresh only, opt-in, bounded per run. Preserve original health and closures.
+    def supplement_workday():
+        if mode != "full" or os.getenv("APIFY_WORKDAY_FALLBACK") != "1" or not os.getenv("APIFY_TOKEN"):
+            return
+        try:
+            from .apify_workday import fetch, normalize
+        except ImportError:
+            from collector.apify_workday import fetch, normalize
+        try:
+            cap = min(25, max(0, int(os.getenv("APIFY_WORKDAY_MAX_COMPANIES", "5"))))
+        except ValueError:
+            log("Invalid APIFY_WORKDAY_MAX_COMPANIES; fallback disabled")
+            return
+        attempts = 0
+        for c in companies:
+            name = c["name"]
+            st = status.get(name)
+            if (not st or name not in roles or c.get("enabled", True) is False
+                    or c.get("type") != "workday" or source_state(st) not in {"blocked", "partial"}
+                    or attempts >= cap):
+                continue
+            budget = min(30, (started + limit - time.monotonic()) if limit else 30)
+            if budget < 2:
+                break
+            attempts += 1
+            try:
+                rows = fetch(c, cutoff, timeout=budget)
+                candidates = normalize(c, rows, cutoff)
+                seen = {str(row["reqId"]).casefold() for row in roles[name]}
+                seen.update(str(row.get("reqId", "")).casefold() for row in st.get("closures", []))
+                added = 0
+                for row in candidates:
+                    key = row["reqId"].casefold()
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    roles[name].append(row)
+                    added += 1
+                st["apify_fallback"] = {"returned": len(rows), "accepted": added,
+                                        "possibly_truncated": len(rows) == 100,
+                                        "live_verified": False}
+                st["kept"] += added
+            except Exception as exc:
+                # Do not log provider exceptions containing credentials or response bodies.
+                st["apify_fallback"] = {"error": type(exc).__name__}
+            log(f"{name}: Apify fallback {st['apify_fallback']}")
+
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
     lanes = order_collection_lanes(hosts.values(), previous) if workers > 1 else hosts.values()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(collect_host, lanes))
+    supplement_workday()
     for st in status.values():
         st.setdefault("state", source_state(st))
     for company_roles in roles.values():
