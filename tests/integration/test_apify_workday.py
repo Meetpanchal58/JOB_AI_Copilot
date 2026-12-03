@@ -1,5 +1,8 @@
 import datetime as dt
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 from collector import apify_workday, collector
 from tools import build_feed_json
@@ -139,3 +142,16 @@ def test_saturated_batch_requeries_each_company_without_crowding_out(monkeypatch
     assert calls == [["Employer 1", "Employer 2"], ["Employer 1"], ["Employer 2"]]
     assert [len(rows) for rows in roles.values()] == [1, 1]
     assert all(not status["apify_fallback"]["possibly_truncated"] for status in statuses.values())
+
+
+def test_collector_script_imports_apify_with_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("APIFY_TOKEN", "mock")
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    script = Path(collector.__file__).resolve()
+    subprocess.run(
+        [sys.executable, str(script), "--company", "__no_matching_employer__"],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    )

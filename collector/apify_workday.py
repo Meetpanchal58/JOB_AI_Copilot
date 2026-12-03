@@ -10,7 +10,10 @@ import urllib.request
 
 from pathlib import Path
 
-from .locations import location_ok
+try:
+    from .locations import location_ok
+except ImportError:  # Direct collector script invocation
+    from locations import location_ok
 
 ACTOR_URL = "https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api/run-sync-get-dataset-items"
 

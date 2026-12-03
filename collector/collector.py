@@ -2955,8 +2955,8 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             return
         try:
             from .apify_workday import supplement
-        except ImportError:
-            from collector.apify_workday import supplement
+        except ImportError:  # Direct script invocation
+            from apify_workday import supplement
         eligible = [c for c in companies if c["name"] in roles
                     and c.get("enabled", True) and c.get("type") == "workday"
                     and (status[c["name"]].get("state") in {"blocked", "partial"}
