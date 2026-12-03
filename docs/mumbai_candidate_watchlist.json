@@ -25,6 +25,127 @@
     "403": 1
   },
   "native_collection_scope": "Live seven-day read-only collector audit against the initial draft registry. Portal ownership, Mumbai operating presence and vacancy coverage require separate evidence. Follow-up connector checks record their own lookback window.",
+  "connector_followup_runtime_check": {
+    "date": "2026-12-03",
+    "validated_pr_head": "3e57c7130cd373b749072826510289c3b99d210e",
+    "published_config_version": "cecfgver_6b119f57a6e081a1af88ec717d20f838",
+    "allowlist_observation": "The runtime source version matched the latest published version. Current observations showed an enforced restricted policy that omitted the probed career hosts.",
+    "runtime_change_result": "The published configuration does not allow this network access.",
+    "probe_result": "For every robots.txt URL below, the Cloud proxy rejected HTTPS CONNECT with HTTP 403 (curl exit 56, origin HTTP status 000). No employer robots response, listing inventory, or Mumbai filtering was verified in this pass.",
+    "named_retry_context": {
+      "Marks & Spencer": "Oracle is a reuse candidate only if an official India joint-venture tenant is established. The previously reviewed global tenant returned zero India requisitions.",
+      "Worldline": "The official board needs a complete Mumbai query and original detail dates before connector selection or enablement.",
+      "National Stock Exchange (NSE)": "The prior employer page reported zero active vacancies. A current explicit-empty result alone would still leave real listing structure and Mumbai filtering unverified."
+    },
+    "other_connector_reuse_leads": {
+      "Novo Nordisk": "SuccessFactors adapter candidate. Check for a permitted dated feed tied to the official India job IDs and compare its Mumbai results with the employer search.",
+      "Upstox": "Lever adapter candidate only if Upstox links a current board. The prior Lever slug returned HTTP 404."
+    },
+    "robots_urls_by_company": {
+      "Reliance Retail (JioMart, Ajio)": [
+        "https://rcareers.ril.com/robots.txt",
+        "https://careers.ril.com/robots.txt"
+      ],
+      "Media.net": [
+        "https://careers.media.net/robots.txt"
+      ],
+      "UBS": [
+        "https://www.ubs.com/robots.txt"
+      ],
+      "HDFC Bank": [
+        "https://www.hdfc.bank.in/robots.txt"
+      ],
+      "ICICI Bank": [
+        "https://careers.icici.bank.in/robots.txt"
+      ],
+      "Axis Bank": [
+        "https://www.axis.bank.in/robots.txt",
+        "https://axisbank.ripplehire.com/robots.txt"
+      ],
+      "Marico": [
+        "https://marico.com/robots.txt",
+        "https://marico.sensehq.com/robots.txt"
+      ],
+      "Bharti Airtel": [
+        "https://airtel.darwinbox.in/robots.txt",
+        "https://www.airtel.in/robots.txt"
+      ],
+      "Flipkart": [
+        "https://www.flipkartcareers.com/robots.txt"
+      ],
+      "Bajaj Allianz (General & Life)": [
+        "https://jobs.bajajgeneral.com/robots.txt",
+        "https://www.bajajlifeinsurance.com/robots.txt"
+      ],
+      "Google": [
+        "https://www.google.com/robots.txt"
+      ],
+      "ICICI Prudential Life": [
+        "https://ismarthire.iciciprulife.com/robots.txt"
+      ],
+      "IndiGo": [
+        "https://www.goindigo.in/robots.txt"
+      ],
+      "L&T Finance": [
+        "https://www.ltfinance.com/robots.txt"
+      ],
+      "Marks & Spencer": [
+        "https://jobs.marksandspencer.com/robots.txt",
+        "https://www.marksandspencer.in/robots.txt"
+      ],
+      "Novo Nordisk": [
+        "https://www.novonordisk.co.in/robots.txt",
+        "https://careers.novonordisk.com/robots.txt"
+      ],
+      "Tata Digital (Tata Neu)": [
+        "https://www.tatadigital.in/robots.txt"
+      ],
+      "Upstox": [
+        "https://upstox.com/robots.txt",
+        "https://jobs.lever.co/robots.txt"
+      ],
+      "Urban Company": [
+        "https://careers.urbancompany.com/robots.txt"
+      ],
+      "Aon": [
+        "https://jobs.aon.com/robots.txt"
+      ],
+      "McKinsey & Company (QuantumBlack)": [
+        "https://www.mckinsey.com/robots.txt"
+      ],
+      "Microsoft": [
+        "https://careers.microsoft.com/robots.txt"
+      ],
+      "National Stock Exchange (NSE)": [
+        "https://www.nseindia.in/robots.txt"
+      ],
+      "Schneider Electric": [
+        "https://careers.se.com/robots.txt"
+      ],
+      "Sony Pictures Networks India": [
+        "https://www.sonypicturesnetworks.com/robots.txt"
+      ],
+      "Purplle": [
+        "https://www.purplle.com/robots.txt"
+      ],
+      "Bloomberg": [
+        "https://bloomberg.com/robots.txt",
+        "https://www.bloomberg.com/robots.txt"
+      ],
+      "BookMyShow": [
+        "https://in.bookmyshow.com/robots.txt"
+      ],
+      "Bayer": [
+        "https://www.bayer.in/robots.txt"
+      ],
+      "Worldline": [
+        "https://jobs.worldline.com/robots.txt"
+      ],
+      "Netflix": [
+        "https://explore.jobs.netflix.net/robots.txt"
+      ]
+    }
+  },
   "companies": [
     {
       "company": "JPMorganChase",
