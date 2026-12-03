@@ -1328,7 +1328,8 @@
       "verified": false,
       "reason": "careers page 403",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://ismarthire.iciciprulife.com/Career/Default.aspx"
     },
     {
       "name": "IndiGo",

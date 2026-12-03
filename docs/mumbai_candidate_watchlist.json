@@ -1383,8 +1383,8 @@
     {
       "company": "ICICI Prudential Life",
       "cohort": "baseline_mumbai_configured",
-      "career_portal": "https://www.iciciprulife.com/careers.html",
-      "portal_status": "portal_link_pending_live_validation",
+      "career_portal": "https://ismarthire.iciciprulife.com/Career/Default.aspx",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://www.iciciprulife.com/product-brochure/ICICI-GPP-Flexi-Annexure.html?uparam=planglanelig",
       "evidence_scope": "Mumbai operational office disclosed by employer",
@@ -1401,7 +1401,8 @@
         "in_cities": null,
         "kept": null,
         "error": "careers page 403"
-      }
+      },
+      "career_portal_note": "Employer-hosted recruitment page for frontline sales. Broader Mumbai job inventory remains unverified."
     },
     {
       "company": "L&T Finance",
