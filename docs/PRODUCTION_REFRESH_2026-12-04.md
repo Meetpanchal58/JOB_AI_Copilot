@@ -6,17 +6,17 @@ The 143-candidate watchlist reconciles as follows. The production registry has 1
 
 | Candidate state | Production baseline | Draft configuration |
 | --- | ---: | ---: |
-| Collected | 58 | 58 baseline |
+| Collected | 58 | 58 baseline + Novo Nordisk |
 | Partial | 2 | 2 baseline |
 | Blocked | 34 | 34 baseline |
 | Failed | 3 | 3 baseline |
 | Empty | 6 | 6 baseline |
-| Pending connector | 31 | 31 |
+| Pending connector | 31 | 30 |
 | Disabled within watchlist | 8 | 8 |
 | Excluded from registry | 1 | 1 |
 | Total | 143 | 143 |
 
-The configured total is 103. The after column reflects the unchanged registry and reuses baseline outcomes. It does not represent a new refresh. The 103 logged company identifiers and native states match the published report.
+The production configured total is 103. The draft configures 104. The after column compares the baseline with the verified addition and retains the baseline states for other sources. Deutsche Bank remains native-blocked when the index recovers its listings, so it is counted only once. The 103 logged company identifiers and native states match the published report.
 
 The preceding scheduled execution, `job-ai-feed-refresh-fvhkg`, logged 99 configured company identifiers. Beiersdorf, Cargill, Etraveli Group, and Sanofi are the four added IDs in the baseline. There were no removed IDs. The baseline metadata explicitly records full mode. The prior execution's feed metadata and mode field were not available as a retained object generation. The available scheduled-job coverage logs from December 1 through the baseline report configured counts of 95, 96, 99, and 103. No matching 117-source execution report was found in those logs, so the source-ID and refresh-mode comparison for 117 remains unresolved.
 
@@ -68,7 +68,7 @@ All blocked Workday native errors were host cooldowns. These preserve the collec
 
 ## Pending employer review
 
-The grouped Cloud request was rejected because the published configuration did not allow the requested network access. The running policy was verified after the rejection. HTTPS CONNECT failed with proxy HTTP 403 for 47 of 53 checked hosts, and six robots URLs returned origin HTTP 200. These probe results establish transport only. The portal blockers below also use recorded employer-specific evidence from the watchlist. No new connector met the inventory, Mumbai, official-link, deduplication, and date checks.
+The grouped Cloud request was rejected because the published configuration did not allow the requested network access. The running policy was verified after the rejection. HTTPS CONNECT failed with proxy HTTP 403 for 47 of 53 checked hosts, and six robots URLs returned origin HTTP 200. These probe results establish transport only. The portal blockers below also use recorded employer-specific evidence from the watchlist. The baseline review left all 31 pending. The follow-up below records the Novo Nordisk recovery.
 
 | Company | Official portal or supplied lead | Blocker | Evidence needed to enable |
 | --- | --- | --- | --- |
@@ -162,4 +162,35 @@ The remaining six checked hosts answered their robots requests. Only the listing
 
 ## Validation
 
-All 276 unit, integration, security, and browser regression tests passed using the installed Chromium. An initial attempt failed to launch Playwright's missing bundled browser. The rerun used the repository's `BROWSER_EXECUTABLE` setting. A separate targeted run passed 126 collector, fallback, and refresh tests, including mocked cold and warm persistent-cache paths and native-first integration. The draft changes documentation only. There are no new connectors or fallback changes to exercise in a live staging refresh. No staging Actor runs were started, and no new Actor charges were incurred by this validation. Production access was read-only.
+All 276 unit, integration, security, and browser regression tests passed using the installed Chromium. An initial attempt failed to launch Playwright's missing bundled browser. The rerun used the repository's `BROWSER_EXECUTABLE` setting. A separate targeted run passed 126 collector, fallback, and refresh tests, including mocked cold and warm persistent-cache paths and native-first integration. That initial documentation batch predated the collector and native connector changes below. Production access was read-only.
+
+## Workday recovery batch
+
+The 12:03 AM IST cache fills matched the two baseline batch sizes and the exact 25-company and three-company Actor inputs. Both runs succeeded and their verified usage totals were USD 0.005720 and USD 0.005032, for USD 0.010752. These were earlier cache-fill charges. The baseline execution used the warm cache.
+
+| Zero-acceptance outcome | Companies | Finding |
+| --- | --- | --- |
+| No rows in the returned Actor batches | Morgan Stanley, Morningstar, Mondelez, Diageo India, DBS Bank, Pfizer, TransUnion CIBIL, Apollo Global Management, IQVIA, ISS STOXX, Kantar, M&G Global Services, RELX / LexisNexis, TIAA, Priceline, YouGov | The queried index produced no matching company rows. This establishes neither a zero-vacancy employer board nor a company alias defect. |
+| Older than the feed cutoff | Baker Hughes, Russell Investments | One Baker Hughes row and two Russell Investments rows were dated November 26. The production cutoff was November 27. |
+| Excluded provenance | Marsh McLennan | Four rows were classified as employer sitemap results by the Actor. The fallback continues to accept Workday-indexed rows only. |
+| Valid Workday board alias rejected | Deutsche Bank | All 11 returned rows had the configured host and Mumbai locations but a lowercase `/dbwebsite/` board path. The fallback accepts this verified alias alongside the native `/DBWebsite/` route. The alias changes only Deutsche Bank’s cache key, so an existing empty cache entry cannot mask the recovery. |
+
+An isolated hosted-refresh harness used the real Actor and an in-memory feed bucket. The cold pass returned and accepted 11 Deutsche Bank listings, all Unverified. The warm pass reused the persistent-cache data and retained 11 unique feed rows. The single live Actor call (`Uev6WcG9JYcmEQh1Q`) succeeded and cost USD 0.005. The warm pass made zero Actor calls. The native cooldown was injected from the production failure state to exercise the fallback deterministically.
+
+The eight non-Workday blocked or partial sources still require permitted source access or verified evidence of a complete replacement inventory. The six blocked cases are listed above. Novartis returned 119 of its 123 advertised jobs and PhonePe hit its observed 1,000-row cap. Both remain partial because completeness could not be proved. Retest the official paging against a permitted origin before modifying those adapters.
+
+The complete deduplicated Cloud egress list for remaining source validation is in [PR29_VALIDATION_HOSTS.txt](PR29_VALIDATION_HOSTS.txt). It includes configured official Workday origins, official career pages, and documented employer-linked ATS endpoints. Granting egress does not grant permission to fetch paths excluded by the employer.
+
+## Rollout and rollback
+
+After CI and isolated staging pass, request approval to merge. Record the production collector and dashboard image digests, the scheduler state, and matching feed object generations before rollout. Verify the release workflow deploys the approved commit and that the production job still points at the production feed bucket with the intended secret reference. Observe the first full refresh and match the Cloud Run execution with the dashboard generation, configured count, source states, and Unverified Deutsche Bank listings.
+
+If the release or refresh regresses, pause the affected scheduler, let in-flight work finish or cancel it, and restore the prior image digests. If a published feed also needs recovery, use the saved matching jobs and metadata generations with generation preconditions. Verify dashboard coverage before resuming the scheduler. The [Cloud Run runbook](CLOUD_RUN.md) documents the operator procedure.
+
+## Novo Nordisk connector batch
+
+The official India careers page supplies locale `en` to its search API. Using the page locale returned all 37 advertised India rows. The same official endpoint with the Mumbai keyword independently returned the same three Mumbai requisitions that the collector retained from the country inventory. All three first-party detail pages linked to an official Apply now target with the expected ATS tenant and exact requisition ID. The employer pages did not expose a publication date for these roles, so those dates are explicitly unknown and the roles stay out of date-based views. The integration retains the canonical employer detail as the application entry point. The collector deduplicates identical requisitions and treats inconsistent duplicate rows and count mismatches as incomplete.
+
+NSE still publishes an explicit zero-vacancy notice and stays on the watchlist. Worldline's official sitemap returned 201 job URLs without an explicit Mumbai-area path. Its dynamic search route remains needed to verify full location coverage. The Upstox API and Darwinbox hosts are still outside the task's effective allowlist. Marks & Spencer’s global robots URL returned origin HTTP 403, and the reachable India help page does not provide an inventory.
+
+The combined implementation passed all 282 repository tests using system Chromium. For the two new recovery paths, the before-and-after configuration is 103 → 104 configured and 31 → 30 pending across the same 143 candidates. Deutsche Bank is one existing configured source with recovered fallback listings. Novo Nordisk is the sole newly configured employer.
