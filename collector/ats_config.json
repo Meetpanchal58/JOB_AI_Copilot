@@ -2263,14 +2263,17 @@
     },
     {
       "name": "Bayer",
-      "type": "none",
+      "type": "workday",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://www.bayer.in/en-in/careers",
+      "career_url": "https://bayer.wd103.myworkdayjobs.com/en-US/Bayer_External_Career_Site",
+      "host": "bayer.wd103.myworkdayjobs.com",
+      "tenant": "bayer",
+      "site": "Bayer_External_Career_Site",
+      "country_facet": "country",
+      "detail_location": true,
       "evidence": "https://www.bayer.in/en-in/about-us/contact",
-      "portal_evidence": "Mumbai office in official contact directory",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "portal_evidence": "Official Workday India inventory uses the country facet. Job details supply dates and locations for multi-location listings."
     },
     {
       "name": "Sanofi",
