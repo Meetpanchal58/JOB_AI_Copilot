@@ -340,7 +340,8 @@
       "reason": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Mumbai"
+      "cities": "Mumbai",
+      "career_url": "https://careers.media.net/"
     },
     {
       "name": "Netcore Cloud",
@@ -1361,7 +1362,8 @@
       "verified": false,
       "reason": "no machine-readable listing found",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://www.ltfinance.com/careers"
     },
     {
       "name": "MakeMyTrip",
@@ -1570,7 +1572,8 @@
       "verified": false,
       "reason": "tataneu.com/careers is JS-rendered",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://www.tatadigital.in/work-with-us"
     },
     {
       "name": "TransUnion CIBIL",
@@ -1595,7 +1598,8 @@
       "verified": false,
       "reason": "upstox.com/careers is JS-rendered",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "career_url": "https://upstox.com/careers/"
     },
     {
       "name": "Urban Company",

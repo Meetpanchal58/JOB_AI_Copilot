@@ -468,7 +468,7 @@
       "company": "Media.net",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://careers.media.net/",
-      "portal_status": "previously_reviewed",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://careers.media.net/",
       "evidence_scope": "Employer careers page lists Mumbai as an operating centre",
@@ -481,6 +481,11 @@
         "in_cities": null,
         "kept": null,
         "error": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse"
+      },
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers@Media.Net | Making contextual ad technology better"
       }
     },
     {
@@ -1402,7 +1407,7 @@
       "company": "L&T Finance",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://www.ltfinance.com/careers",
-      "portal_status": "previously_reviewed",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://www.ltfinance.com/locate-us",
       "evidence_scope": "Employer lists its Mumbai corporate office",
@@ -1415,6 +1420,11 @@
         "in_cities": null,
         "kept": null,
         "error": "no machine-readable listing found"
+      },
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Explore Career Opportunities: Join Our Team | L&T Finance"
       }
     },
     {
@@ -1535,8 +1545,8 @@
     {
       "company": "Tata Digital (Tata Neu)",
       "cohort": "baseline_mumbai_configured",
-      "career_portal": "https://www.tata.com/careers/jobs",
-      "portal_status": "previously_reviewed",
+      "career_portal": "https://www.tatadigital.in/work-with-us",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://www.tatadigital.in/work-with-us",
       "evidence_scope": "Corporate Mumbai address on employer careers site",
@@ -1549,6 +1559,11 @@
         "in_cities": null,
         "kept": null,
         "error": "tataneu.com/careers is JS-rendered"
+      },
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Who we are, Tata Digital Leadership Team, Vision and Purpose"
       }
     },
     {
@@ -1576,7 +1591,7 @@
       "company": "Upstox",
       "cohort": "baseline_mumbai_configured",
       "career_portal": "https://upstox.com/careers/",
-      "portal_status": "portal_link_pending_live_validation",
+      "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://upstox.com/contact-us/",
       "evidence_scope": "Employer lists its Mumbai operating office and branches",
