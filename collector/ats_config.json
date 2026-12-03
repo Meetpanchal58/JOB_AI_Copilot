@@ -724,10 +724,11 @@
       "added_by": "Claude, slot fill",
       "type": "none",
       "verified": false,
-      "reason": "same site as Bajaj Finance; system not identified",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Pune"
+      "cities": "Pune",
+      "enabled": false
     },
     {
       "name": "Tata Consumer Products",
@@ -773,7 +774,8 @@
       "verified": false,
       "score": 10,
       "decision": "Keep",
-      "reason": "Greenhouse board 'abinbev' has no India roles; India GCC hiring system not found"
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Lowe's",
@@ -846,9 +848,10 @@
       "cities": "Gurugram",
       "type": "none",
       "verified": false,
-      "reason": "airtel.in/careers did not answer",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Expedia",
@@ -874,9 +877,10 @@
       "cities": "Bengaluru",
       "type": "none",
       "verified": false,
-      "reason": "flipkartcareers.com is JS-rendered",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Intuit",
@@ -924,9 +928,10 @@
       "cities": "Bengaluru",
       "type": "none",
       "verified": false,
-      "reason": "careers.myntra.com is JS-rendered",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Nike",
@@ -1057,7 +1062,8 @@
       "note": "Lever board 'eternal' had 4 postings on 24 Nov 2026; Zomato/Blinkit may also hire off-board",
       "score": 9,
       "decision": "Keep",
-      "reason": "Lever board 'eternal' has no roles in these cities; no other listing found"
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Adobe",
@@ -1168,9 +1174,10 @@
       "cities": "Pune",
       "type": "none",
       "verified": false,
-      "reason": "careers page 404",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Coca-Cola",
@@ -1340,9 +1347,10 @@
       "cities": "Gurugram",
       "type": "none",
       "verified": false,
-      "reason": "careers.goindigo.in answers 403",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Info Edge (Naukri)",
@@ -1350,9 +1358,10 @@
       "cities": "Noida",
       "type": "none",
       "verified": false,
-      "reason": "careers.infoedge.in answers 403",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "L&T Finance",
@@ -1370,9 +1379,10 @@
       "cities": "Gurugram",
       "type": "none",
       "verified": false,
-      "reason": "careers.makemytrip.com is JS-rendered",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Marks & Spencer",
@@ -1382,7 +1392,8 @@
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "reason": "2026-11-26: Oracle site fa-eqid-saasfaprod1 CX_1 answers but holds 0 India requisitions (keyword Bengaluru/India: 0); M&S India hiring site not identified. Previously counted as successful."
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Meesho",
@@ -1416,9 +1427,10 @@
       "cities": "Bengaluru",
       "type": "none",
       "verified": false,
-      "reason": "classic SuccessFactors (career2.successfactors.eu), no RSS",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Optum (UnitedHealth)",
@@ -1491,7 +1503,8 @@
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "reason": "2026-11-26: ralphlauren.wd5 site 'RalphLaurenCareers' answers HTTP 401; careers.ralphlauren.com is a separate app with no confirmed public listing."
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Razorpay",
@@ -1596,9 +1609,10 @@
       "cities": "Gurugram",
       "type": "none",
       "verified": false,
-      "reason": "careers.urbancompany.com is JS-rendered",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Wells Fargo",
@@ -2117,6 +2131,79 @@
       "cities": "Mumbai metro",
       "host": "careers.wtwco.com",
       "supplied_career_url": "https://careers.wtwco.com/"
+    },
+    {
+      "name": "Priceline",
+      "host": "priceline.wd1.myworkdayjobs.com",
+      "tenant": "priceline",
+      "site": "Priceline",
+      "career_url": "https://priceline.wd1.myworkdayjobs.com/Priceline",
+      "evidence": "https://priceline.wd1.myworkdayjobs.com/en-US/Priceline/job/Analyst--Mobility-Products_R5892",
+      "cities": "Mumbai metro",
+      "type": "workday",
+      "target": false,
+      "verified": false,
+      "portal_evidence": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "enabled": true
+    },
+    {
+      "name": "Russell Investments",
+      "host": "russell.wd5.myworkdayjobs.com",
+      "tenant": "russell",
+      "site": "russellinvestments",
+      "career_url": "https://russell.wd5.myworkdayjobs.com/russellinvestments",
+      "evidence": "https://russell.wd5.myworkdayjobs.com/russellinvestments/job/Mumbai/Analyst--Performance---Reporting_R-04298",
+      "cities": "Mumbai metro",
+      "type": "workday",
+      "target": false,
+      "verified": false,
+      "portal_evidence": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "enabled": true
+    },
+    {
+      "name": "YouGov",
+      "host": "yougov.wd103.myworkdayjobs.com",
+      "tenant": "yougov",
+      "site": "YouGov_External_Careers",
+      "career_url": "https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers",
+      "evidence": "https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers/job/Mumbai-India/Senior-Data-Analyst_JR1093",
+      "cities": "Mumbai metro",
+      "type": "workday",
+      "target": false,
+      "verified": false,
+      "portal_evidence": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "enabled": true
+    },
+    {
+      "name": "Nielsen",
+      "cities": "Mumbai metro",
+      "type": "smartrecruiters",
+      "slug": "TheNielsenCompany",
+      "career_url": "https://careers.smartrecruiters.com/TheNielsenCompany",
+      "evidence": "https://jobs.smartrecruiters.com/TheNielsenCompany/3743990014453946-senior-data-analyst-i-survey-programming",
+      "verified": false,
+      "enabled": true
+    },
+    {
+      "name": "PayU",
+      "cities": "Mumbai metro",
+      "type": "sf_rss",
+      "host": "careers.payu.in",
+      "career_url": "https://careers.payu.in/PayU/go/_/514880/?location=Mumbai",
+      "category_path": "/PayU/go/_/514880/",
+      "public_route": "search",
+      "verified": false,
+      "enabled": true
+    },
+    {
+      "name": "Etraveli Group",
+      "cities": "Mumbai metro",
+      "type": "none",
+      "career_url": "https://etraveligroup.teamtailor.com/jobs",
+      "evidence": "https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i",
+      "verified": false,
+      "enabled": true,
+      "reason": "Official Mumbai role evidence; Teamtailor adapter pending"
     }
   ]
 }
