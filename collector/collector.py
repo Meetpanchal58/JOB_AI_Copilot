@@ -2551,6 +2551,66 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def novo_nordisk(c):
+    """Read the official India inventory using the locale set by the employer's results page."""
+    origin = "https://" + c["host"]
+    query = urllib.parse.urlencode({"keyword": "", "country": "India", "category": "", "locale": "en"})
+    status, body = http(f"{origin}/bin/nncorp/careersearch?{query}", max_bytes=2_000_000)
+    if status != 200:
+        raise RuntimeError(f"Novo Nordisk careers API HTTP {status}")
+    payload = json.loads(body)
+    data = payload.get("data")
+    if payload.get("status") != 200 or not isinstance(data, dict) or data.get("countriesParam") != ["India"]:
+        raise ValueError("Invalid Novo Nordisk India inventory response")
+    jobs, count = data.get("jobs"), data.get("totalMatches")
+    if not isinstance(jobs, list) or type(count) is not int or count != len(jobs):
+        raise ValueError("Novo Nordisk inventory does not match its advertised count")
+
+    roles = {}
+    for row in jobs:
+        job_id = row["jobId"]
+        title = row["jobTitle"].strip()
+        location = row["jobLocationLabel"].strip()
+        identity = re.fullmatch(r"([0-9]+)\.[a-z]{2}_[A-Z]{2}", job_id)
+        if (not identity or not title or not location or row["jobCountry"].get("value") != "India"):
+            raise ValueError("Invalid Novo Nordisk requisition")
+        req_id = identity[1]
+        role = job_id, title, location
+        if req_id in roles and roles[req_id] != role:
+            raise ValueError("Conflicting Novo Nordisk requisition")
+        roles[req_id] = role
+
+    for req_id, (job_id, title, location) in roles.items():
+        url = f"{origin}/careers/find-a-job/job-ad.{job_id}.html"
+        yield {"title": title, "location": location, "reqId": req_id, "applyLink": url,
+               "postedDate": None, "detail": lambda url=url, req_id=req_id: novo_nordisk_detail(url, req_id)}
+
+
+def novo_nordisk_detail(url, req_id):
+    status, page = http(url, accept="text/html", max_bytes=2_000_000)
+    if status != 200:
+        raise RuntimeError(f"Novo Nordisk detail HTTP {status}")
+    location = re.search(r"(?is)<p>\s*<b>Location</b>\s*</p>\s*<p>(.*?)</p>", page)
+    description = re.search(r'(?is)<div class="job-display-details [^"]*"[^>]*>(.*?)'
+                            r'<div class="job-display-details-buttons', page)
+    applications = re.findall(r'(?is)<a\b[^>]*href="([^"]+)"[^>]*>\s*'
+                              r'<button\b[^>]*aria-label="Apply now"', page)
+    if not location or not description or not strip_html(description[1]):
+        raise ValueError("Novo Nordisk detail has no location or job description")
+    for href in applications:
+        parts = urllib.parse.urlsplit(html.unescape(href))
+        query = urllib.parse.parse_qs(parts.query)
+        if (parts.scheme, parts.netloc, parts.path) == ("https", "career2.successfactors.eu", "/career") and (
+            query.get("career_ns") == ["job_listing"] and query.get("company") == ["novonordisk"]
+            and query.get("career_job_req_id") == [req_id] and not parts.fragment
+        ):
+            posting = jsonld_posting(page, strict=False) or {}
+            return {"location": strip_html(location[1]), "descriptionText": strip_html(description[1]),
+                    "officialReqId": req_id, "postedDate": to_date(posting.get("datePosted")),
+                    "closingDate": to_date(posting.get("validThrough")), "open": True}
+    raise ValueError("Novo Nordisk detail has no matching official application link")
+
+
 def sitemap_jsonld(c):
     """Read a reviewed job sitemap with bounded traversal and independently checked detail URLs."""
     host = c["host"]
@@ -2615,7 +2675,8 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
-            "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
+            "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
+            "novo_nordisk": novo_nordisk}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",

@@ -1421,14 +1421,14 @@
       "name": "Novo Nordisk",
       "target": false,
       "cities": "Mumbai metro",
-      "type": "none",
-      "verified": false,
-      "reason": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending.",
+      "type": "novo_nordisk",
+      "host": "www.novonordisk.co.in",
+      "verified": true,
       "score": 8,
       "decision": "Keep",
       "enabled": true,
       "career_url": "https://www.novonordisk.co.in/careers/find-a-job.html",
-      "evidence": "https://www.novonordisk.com/content/nncorp/global/en/careers/find-a-job/job-ad.349465.en_GB.html"
+      "evidence": "https://www.novonordisk.co.in/careers/find-a-job/job-ad.349465.en_GB.html"
     },
     {
       "name": "Optum (UnitedHealth)",

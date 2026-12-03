@@ -1208,3 +1208,66 @@ def test_beiersdorf_reconciles_mumbai_inventory(monkeypatch, total):
     else:
         with pytest.raises(ValueError, match="1 of 2 advertised jobs"):
             next(jobs)
+
+
+def novo_row(req_id="349465.en_GB", title="Product Specialist", location="India, Mumbai"):
+    return {"jobId": req_id, "jobTitle": title, "jobLocationLabel": location,
+            "jobCountry": {"value": "India"}}
+
+
+def novo_inventory(jobs, count=None):
+    return json.dumps({"status": 200, "data": {"countriesParam": ["India"], "jobs": jobs,
+                                             "totalMatches": len(jobs) if count is None else count}})
+
+
+@pytest.mark.parametrize(("jobs", "count", "message"), [
+    ([novo_row()], 2, "advertised count"),
+    ([novo_row(), novo_row(title="Different role")], 2, "Conflicting"),
+])
+def test_novo_nordisk_rejects_inconsistent_inventory(monkeypatch, jobs, count, message):
+    monkeypatch.setattr(collector, "http", lambda *_, **__: (200, novo_inventory(jobs, count)))
+    with pytest.raises(ValueError, match=message):
+        list(collector.novo_nordisk({"host": "www.novonordisk.co.in"}))
+
+
+@pytest.mark.parametrize(("posting_date", "valid_through"), [
+    (None, None),
+    ("2026-12-01", None),
+    ("2026-12-01", "2026-12-02"),
+])
+def test_novo_nordisk_collects_unique_mumbai_requisitions(monkeypatch, posting_date, valid_through):
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {})
+    monkeypatch.setattr(collector, "today", lambda: "2026-12-04")
+    jobs = [novo_row(), novo_row(), novo_row("349466.en_GB", location="India, Bangalore")]
+    schema = json.dumps({"@type": "JobPosting", "title": "Product Specialist",
+                         "datePosted": posting_date, "validThrough": valid_through})
+    detail = f'''
+    <p><b>Location</b></p><p>Mumbai, India</p>
+    <a href="https://career2.successfactors.eu/career?career_ns=job_listing&amp;company=novonordisk&amp;career_job_req_id=349465">
+      <button aria-label="Apply now">Apply now</button>
+    </a>
+    <div class="job-display-details right-column"><p>Official job description.</p>
+    <div class="job-display-details-buttons">
+    <script type="application/ld+json">{schema}</script>
+    '''
+
+    def fake_http(url, **kwargs):
+        if "/careersearch?" in url:
+            assert url.endswith("keyword=&country=India&category=&locale=en")
+            return 200, novo_inventory(jobs)
+        assert url == "https://www.novonordisk.co.in/careers/find-a-job/job-ad.349465.en_GB.html"
+        return 200, detail
+
+    monkeypatch.setattr(collector, "http", fake_http)
+    st, roles = {"listed": 0, "in_cities": 0, "kept": 0}, []
+    collector.collect_company({"type": "novo_nordisk", "name": "Novo Nordisk", "host": "www.novonordisk.co.in"},
+                              "2026-11-24", st, roles)
+    assert st["listed"] == 2 and st["in_cities"] == 1 and st["listing_complete"]
+    if valid_through:
+        assert not roles
+        assert [record["reqId"] for record in st["closures"]] == ["349465"]
+        return
+    assert len(roles) == 1
+    assert roles[0]["officialReqId"] == "349465"
+    assert roles[0]["postedDate"] == posting_date
+    assert roles[0].get("postingDateUnknown", False) is (posting_date is None)
