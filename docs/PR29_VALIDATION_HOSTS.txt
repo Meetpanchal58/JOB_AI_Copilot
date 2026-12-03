@@ -42,6 +42,7 @@ jpmc.fa.oraclecloud.com
 kantar.wd3.myworkdayjobs.com
 lseg.wd3.myworkdayjobs.com
 maersk.wd3.myworkdayjobs.com
+mandsmyhr.darwinbox.in
 marico.com
 marico.sensehq.com
 mdlz.wd3.myworkdayjobs.com
