@@ -44,6 +44,12 @@ def _configure(tmp: Path, jobs: list[dict] | None = None) -> None:
     jobs_mod._load_config.cache_clear()
 
 
+@pytest.fixture(autouse=True)
+def isolate_apify_credentials(monkeypatch):
+    """Paid Actor calls must never inherit a developer or CI token in tests."""
+    monkeypatch.delenv("APIFY_TOKEN", raising=False)
+
+
 @pytest.fixture
 def env(tmp_path):
     """Fresh private dir, database and settings. Returns a helper to write the jobs feed."""

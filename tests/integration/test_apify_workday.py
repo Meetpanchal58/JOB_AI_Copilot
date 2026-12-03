@@ -50,6 +50,30 @@ def test_mixed_actor_sources_preserve_and_cache_workday_rows(monkeypatch, tmp_pa
     assert statuses[name]["apify_fallback"]["accepted"] == 1
 
 
+def test_corrected_company_alias_requeries_cached_empty_result(monkeypatch, tmp_path):
+    employer = company(1)
+    name = employer["name"]
+    corrected = {**employer, "apify_company": "Indexed employer name"}
+    calls = []
+
+    def fetch(aliases, days, timeout):
+        calls.append(aliases)
+        return [posting(employer)] if aliases == [corrected["apify_company"]] else []
+
+    monkeypatch.setenv("APIFY_TOKEN", "mock")
+    monkeypatch.setattr(apify_workday, "fetch", fetch)
+    cutoff = dt.date.today().isoformat()
+    for config, cached, accepted in [(employer, False, 0), (corrected, False, 1), (corrected, True, 1)]:
+        statuses, roles = {name: {"state": "blocked"}}, {name: []}
+        apify_workday.supplement([config], cutoff, statuses, roles, tmp_path / "cache.json", lambda: 30)
+        fallback = statuses[name]["apify_fallback"]
+        assert (fallback["cached"], fallback["accepted"]) == (cached, accepted)
+        if accepted:
+            role, = roles[name]
+            assert role["company"] == name and role["liveStatusUnverified"]
+    assert calls == [[name], [corrected["apify_company"]]]
+
+
 def test_all_eligible_workday_companies_and_24h_cache(monkeypatch, tmp_path, capsys):
     companies = [company(i) for i in range(29)]
     companies += [{"name": "Other ATS", "type": "lever"}, {**company(29), "enabled": False}]

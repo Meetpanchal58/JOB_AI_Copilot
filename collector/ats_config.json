@@ -596,6 +596,7 @@
     },
     {
       "name": "Mondelez",
+      "apify_company": "Mondelēz International",
       "target": false,
       "type": "workday",
       "host": "mdlz.wd3.myworkdayjobs.com",
@@ -1199,6 +1200,7 @@
     },
     {
       "name": "DBS Bank",
+      "apify_company": "DBS",
       "target": false,
       "cities": "Mumbai metro",
       "type": "workday",
@@ -1579,6 +1581,7 @@
     },
     {
       "name": "TransUnion CIBIL",
+      "apify_company": "TransUnion",
       "target": false,
       "cities": "Mumbai metro",
       "type": "workday",
