@@ -1,0 +1,3158 @@
+{
+  "baseline_commit": "f7f0998",
+  "audit_date": "2026-12-03",
+  "candidate_count": 143,
+  "cohort_counts": {
+    "baseline_mumbai_configured": 113,
+    "baseline_reconsideration": 14,
+    "linkedin_shortlist": 16
+  },
+  "eligibility_counts": {
+    "mumbai_evidenced": 76,
+    "retained_pending_independent_presence_review": 59,
+    "pending_presence_review": 7,
+    "excluded_by_existing_consulting_criterion": 1
+  },
+  "scope": "Mumbai metro includes Navi Mumbai and Thane. Employer offices and hiring history count independently of current vacancy availability.",
+  "portal_transport_scope": "Robots-checked HTTPS samples record page reachability. Redirect targets, employer ownership and ATS inventory are separate checks.",
+  "portal_transport_counts": {
+    "200": 25,
+    "307": 1,
+    "policy_or_transport_error": 9,
+    "301": 2,
+    "404": 1,
+    "302": 1,
+    "403": 1
+  },
+  "native_collection_scope": "Live seven-day read-only collector audit against the initial draft registry. Portal ownership, Mumbai operating presence and vacancy coverage require separate evidence.",
+  "companies": [
+    {
+      "company": "JPMorganChase",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/job/210810735",
+      "evidence_scope": "Employer Fund Servicing Analyst posting",
+      "registry_state": "enabled",
+      "adapter": "oracle",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "blocked",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:29:11+00:00",
+        "error": "blocked: robots.txt unavailable for https://jpmc.fa.oraclecloud.com: HTTP Error 403: Forbidden"
+      }
+    },
+    {
+      "company": "BlackRock",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://blackrock.wd1.myworkdayjobs.com/BlackRock_Professional",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.blackrock.com/location/mumbai-jobs/45831/1269750-1264418-1275339/4",
+      "evidence_scope": "Official Mumbai careers inventory previously verified by the native collector",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 14,
+        "kept": 4,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:33+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "MSCI",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://globalcareers-msci.icims.com/jobs/search",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.msci.com/articles/explore-offices-india",
+      "evidence_scope": "Employer describes Mumbai as its largest office and identifies operating teams",
+      "registry_state": "enabled",
+      "adapter": "icims",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 7,
+        "in_cities": 5,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:17+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "S&P Global",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://spgi.wd5.myworkdayjobs.com/SPGI_Careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.spglobal.com/en/contact-us/office-locations",
+      "evidence_scope": "Mumbai office in employer directory",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:45+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Morgan Stanley",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://ms.wd5.myworkdayjobs.com/External",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.morganstanley.com/press-releases/morgan-stanley-inaugurates-office-in-mumbai",
+      "evidence_scope": "Employer announces opening of Mumbai office for staff",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 60,
+        "in_cities": 43,
+        "kept": 34,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:31:57+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Mastercard",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.mastercard.com/us/en/mumbai-india",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.mastercard.com/us/en/mumbai-india",
+      "evidence_scope": "Employer careers page describes the Mumbai office",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 93,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:17+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Morningstar",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://morningstar.wd5.myworkdayjobs.com/morningstar",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.morningstar.com/company/global-contacts",
+      "evidence_scope": "Employer directory lists Navi Mumbai operations",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 20,
+        "kept": 4,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:18+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Procter & Gamble",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.pgcareers.com/in/en/search-results",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 33,
+        "in_cities": 18,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:16+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Colgate-Palmolive",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.colgate.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 16,
+        "in_cities": 16,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:46+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "General Mills",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://genmills.wd1.myworkdayjobs.com/GMI_External_Careers",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 37,
+        "kept": 21,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:33:33+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Barclays",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://search.jobs.barclays/search-jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://privatebank.barclays.com/international-banking/important-information/",
+      "evidence_scope": "Barclays identifies its India branch's Mumbai business location",
+      "registry_state": "enabled",
+      "adapter": "radancy",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 25,
+        "in_cities": 25,
+        "kept": 5,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:41+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "NielsenIQ",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://nielseniq.com/global/en/jobs/?job_locations=india",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "smartrecruiters",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 84,
+        "in_cities": 21,
+        "kept": 11,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:40+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "LSEG",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://lseg.wd3.myworkdayjobs.com/Careers",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 60,
+        "in_cities": 4,
+        "kept": 4,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:34:00+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "FedEx",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.fedex.com/jobs",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "paradox",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 16,
+        "in_cities": 16,
+        "kept": 16,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:38+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Johnson & Johnson",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jj.wd5.myworkdayjobs.com/JJ",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 18,
+        "in_cities": 13,
+        "kept": 8,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:34:37+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Amazon",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.amazon.jobs/en/search?country%5B%5D=IND",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "amazon",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 168,
+        "in_cities": 142,
+        "kept": 27,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:53+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Spotify",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.lifeatspotify.com/jobs?l=mumbai",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "lever",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 102,
+        "in_cities": 1,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:11+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Jio Platforms",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.jio.com/frmfuncwisejob.aspx?flag=dfXcQTEqtps%3D&func=2pGaMqAexDY%3D",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "jio",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 16,
+        "in_cities": 6,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:45+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "JioStar",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jiostar.wd102.myworkdayjobs.com/JioStar",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 40,
+        "kept": 15,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:36:10+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Reliance Retail (JioMart, Ajio)",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.ril.com/rilcareers/frmJobSearch.aspx",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://relianceretail.com/rrl.html",
+      "evidence_scope": "Reliance Retail's Mumbai registered office. Subsidiary hiring scope still needs review.",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The group portal lists roles outside Retail and links a dedicated Retail board whose robots URL did not return a policy. A retailer-specific public inventory remains unverified."
+      }
+    },
+    {
+      "company": "Nykaa",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.nykaa.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.nykaa.com/investor-relations/lp",
+      "evidence_scope": "FSN corporate office in Mumbai",
+      "registry_state": "enabled",
+      "adapter": "skima",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:42+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Media.net",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.media.net/",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.media.net/",
+      "evidence_scope": "Employer careers page lists Mumbai as an operating centre",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse"
+      }
+    },
+    {
+      "company": "Netcore Cloud",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://netcore.ai/careers-list/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "my_next_hire",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 28,
+        "in_cities": 14,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:43+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "American Express",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://egug.fa.us2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1/jobs",
+      "portal_status": "registry_url_pending_independent_review",
+      "mumbai_presence": "prior_mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Historical connector observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "oracle",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "American Express"
+      },
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:45+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Visa",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://visa.wd5.myworkdayjobs.com/Visa",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 5,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:36:27+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Goldman Sachs",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://higher.gs.com/results?page=1&sort=RELEVANCE",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "oracle",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 135,
+        "in_cities": 4,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:52+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Bank of America",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.bankofamerica.com/en-us/job-search",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "bofa",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 2083,
+        "in_cities": 73,
+        "kept": 15,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:30:07+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Deutsche Bank",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://db.wd3.myworkdayjobs.com/DBWebsite",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.db.com/explore-the-bank/locations/asia-pacific/mumbai",
+      "evidence_scope": "Official Mumbai office and careers",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 120,
+        "in_cities": 31,
+        "kept": 26,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:38:10+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "UBS",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.ubs.com/global/en/careers/search-jobs.html",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.ubs.com/global/en/careers/about-us/locations/india.html",
+      "evidence_scope": "UBS confirms employees in Mumbai",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The employer-linked BrassRing board requires a session-bound search. No public inventory endpoint was verified."
+      }
+    },
+    {
+      "company": "HSBC",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://portal.careers.hsbc.com/careers?location=India",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 31,
+        "in_cities": 31,
+        "kept": 14,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:30:58+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "BNP Paribas",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://group.bnpparibas/en/careers/all-job-offers/india",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "bnp_paribas",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 387,
+        "in_cities": 315,
+        "kept": 143,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:17+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Standard Chartered",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.standardchartered.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 1,
+        "in_cities": 1,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:57+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Nomura",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.nomura.com/Nomura/go/Career-Opportunities-India/9050900/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.nomura.com/Nomura/job/Mumbai-OPS_Global-Middle-Office_AN/1452495400/",
+      "evidence_scope": "Official Mumbai role",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 286,
+        "in_cities": 280,
+        "kept": 97,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:37:16+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "HDFC Bank",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.hdfc.bank.in/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.hdfc.bank.in/contact-us/call-us",
+      "evidence_scope": "Mumbai corporate office in employer contact directory",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The corporate robots URL returned HTTP 403 and the RippleHire robots route redirects to authorization."
+      }
+    },
+    {
+      "company": "ICICI Bank",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.icici.bank.in/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://nsearchives.nseindia.com/corporate/ICICIBANK1_25042026141546_StockExchangedisclosureonspecialwindow.pdf#page=2",
+      "evidence_scope": "Bank disclosure lists the Bandra-Kurla corporate office",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The robots URL redirects outside the canonical policy URL on both the current and previous ICICI careers domains."
+      }
+    },
+    {
+      "company": "Kotak Mahindra Bank (incl. Kotak Securities)",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://hcbt.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/jobs",
+      "portal_status": "registry_url_pending_independent_review",
+      "mumbai_presence": "prior_mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Historical connector observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "oracle",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Candidate Experience site"
+      },
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:30:02+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Axis Bank",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://axisbank.ripplehire.com/candidate/#list",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.axis.bank.in/about-us/corporate-profile",
+      "evidence_scope": "Mumbai corporate office confirmed by Axis Bank",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The RippleHire robots route redirects to authorization."
+      }
+    },
+    {
+      "company": "Bajaj Finance",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://bflcareers.peoplestrong.com/",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "peoplestrong",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 792,
+        "in_cities": 19,
+        "kept": 16,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:30:32+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "IDFC First Bank",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.idfcfirst.bank.in/in/en/search-results",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 1284,
+        "in_cities": 231,
+        "kept": 20,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:31:17+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Hindustan Unilever",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.unilever.com/en/search-jobs",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "radancy",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 19,
+        "in_cities": 5,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:30:40+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Mondelez",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://mdlz.wd3.myworkdayjobs.com/External",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.mondelezinternational.com/amea/countries/",
+      "evidence_scope": "Mumbai headquarters and Thane production facility",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 21,
+        "kept": 10,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:38:52+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Godrej Consumer Products",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.godrejindustries.com/in/en/search-results",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 58,
+        "in_cities": 50,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:30:48+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Asian Paints",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.asianpaints.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 58,
+        "in_cities": 58,
+        "kept": 29,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:34+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Marico",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://marico.sensehq.com/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://marico.com/contact-us",
+      "evidence_scope": "Mumbai corporate office in employer directory",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The Sense careers host robots URL returned HTML instead of a robots policy."
+      }
+    },
+    {
+      "company": "Diageo India",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://diageo.wd3.myworkdayjobs.com/Diageo_Careers",
+      "portal_status": "configured_ats_host_lead",
+      "mumbai_presence": "prior_mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Historical connector observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:39:06+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "L'Oréal India",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.loreal.com/search-jobs",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "radancy",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 13,
+        "in_cities": 9,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:31:10+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Pidilite",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://pidilitecareers.peoplestrong.com/home",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://annual-reports.pidilite.com/Annual-Report-2025-26/company-information.html",
+      "evidence_scope": "Mumbai corporate office in latest annual report",
+      "registry_state": "enabled",
+      "adapter": "peoplestrong",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:31:12+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Mahindra & Mahindra",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.mahindracareers.com/",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 97,
+        "in_cities": 95,
+        "kept": 35,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:33:50+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Tata Consumer Products",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.tataconsumer.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 62,
+        "in_cities": 62,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:31:52+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Aditya Birla Capital",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.adityabirlacapital.com/careers/jobs",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "peoplestrong",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 3,
+        "in_cities": 1,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:31:57+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Kenvue",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://kenvue.wd5.myworkdayjobs.com/kenvue",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 11,
+        "in_cities": 3,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:39:19+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "PhonePe",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.phonepe.com/careers/job-openings/",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phonepe",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "partial",
+        "listed": 141,
+        "in_cities": 4,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:32:00+00:00",
+        "error": "RuntimeError: PhonePe snapshot reached its observed 1,000-row cap; completeness is unverified"
+      }
+    },
+    {
+      "company": "Titan",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.titan.in/in/en/search-results",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 277,
+        "in_cities": 24,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:19+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Uber",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.uber.com/",
+      "portal_status": "configured_ats_host_lead",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "uber",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 307,
+        "title": null
+      },
+      "native_collection": {
+        "state": "ok",
+        "listed": 39,
+        "in_cities": 6,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:24+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Angel One",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://angelone.mynexthire.com/employer/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.angelone.in/investor-relations/investor-information",
+      "evidence_scope": "Mumbai corporate office in employer disclosures",
+      "registry_state": "enabled",
+      "adapter": "my_next_hire",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "failed",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:32:26+00:00",
+        "error": "ValueError: MyNextHire listing has no requisition array"
+      }
+    },
+    {
+      "company": "AstraZeneca",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.astrazeneca.com/",
+      "portal_status": "configured_ats_host_lead",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "radancy",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Working at AstraZeneca"
+      },
+      "native_collection": {
+        "state": "ok",
+        "listed": 5,
+        "in_cities": 5,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:33+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "CRED",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.lever.co/cred",
+      "portal_status": "configured_ats_host_lead",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "lever",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "CRED"
+      },
+      "native_collection": {
+        "state": "ok",
+        "listed": 12,
+        "in_cities": 1,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:13+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "DBS Bank",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://dbs.wd3.myworkdayjobs.com/dbs_careers",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 120,
+        "in_cities": 21,
+        "kept": 21,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:40:45+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Experian",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.experian.com/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.experian.in/contact-us-consumer",
+      "evidence_scope": "Kurla office and consumer service operations",
+      "registry_state": "enabled",
+      "adapter": "smartrecruiters",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "blocked",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:32:33+00:00",
+        "error": "blocked: robots.txt excludes /jobs on https://jobs.experian.com"
+      }
+    },
+    {
+      "company": "Google",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://about.google/company-info/locations/",
+      "evidence_scope": "Official global office directory includes Mumbai",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically."
+      }
+    },
+    {
+      "company": "GSK",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.gsk.com/in/en/search-results",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 84,
+        "in_cities": 8,
+        "kept": 7,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:49+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "HDFC ERGO",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://hdfcergocareers.peoplestrong.com/",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "peoplestrong",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 99,
+        "in_cities": 20,
+        "kept": 18,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:53+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "HDFC Life",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.hdfclife.com/hdfc-careers/find-your-fit.html",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "hdfc_life",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 1637,
+        "in_cities": 78,
+        "kept": 78,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:34:22+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "ICICI Lombard",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://joinus-icicilombard.peoplestrong.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://corporate.icicilombard.com/Portal/ContactUs",
+      "evidence_scope": "Mumbai corporate office",
+      "registry_state": "enabled",
+      "adapter": "peoplestrong",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:55+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "ICICI Prudential Life",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.iciciprulife.com/careers.html",
+      "portal_status": "portal_link_pending_live_validation",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.iciciprulife.com/product-brochure/ICICI-GPP-Flexi-Annexure.html?uparam=planglanelig",
+      "evidence_scope": "Mumbai operational office disclosed by employer",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.iciciprulife.com: robots.txt redirected outside its canonical policy URL"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "careers page 403"
+      }
+    },
+    {
+      "company": "L&T Finance",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.ltfinance.com/careers",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.ltfinance.com/locate-us",
+      "evidence_scope": "Employer lists its Mumbai corporate office",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "no machine-readable listing found"
+      }
+    },
+    {
+      "company": "Meesho",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.lever.co/meesho",
+      "portal_status": "configured_ats_host_lead",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "lever",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Meesho"
+      },
+      "native_collection": {
+        "state": "ok",
+        "listed": 63,
+        "in_cities": 3,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:16+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Pfizer",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 3,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:41:01+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Razorpay",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://job-boards.greenhouse.io/razorpaysoftwareprivatelimited",
+      "portal_status": "configured_ats_host_lead",
+      "mumbai_presence": "prior_mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Historical connector observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "greenhouse",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Jobs at Razorpay Software Private Limited"
+      },
+      "native_collection": {
+        "state": "ok",
+        "listed": 21,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:32:56+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "SBI Card",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://edox.fa.ap1.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_3001/jobs",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "oracle",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 137,
+        "in_cities": 4,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:33:11+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Tata Capital",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://eofh.fa.em2.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX/jobs",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "oracle",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 271,
+        "in_cities": 271,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:33:25+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Tata Digital (Tata Neu)",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.tata.com/careers/jobs",
+      "portal_status": "previously_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.tatadigital.in/work-with-us",
+      "evidence_scope": "Corporate Mumbai address on employer careers site",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "tataneu.com/careers is JS-rendered"
+      }
+    },
+    {
+      "company": "TransUnion CIBIL",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.transunion.com/about-us/careers/corporate-careers",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 35,
+        "in_cities": 12,
+        "kept": 6,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:41:30+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Upstox",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://upstox.com/careers/",
+      "portal_status": "portal_link_pending_live_validation",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://upstox.com/contact-us/",
+      "evidence_scope": "Employer lists its Mumbai operating office and branches",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers – Latest Opening at Upstox"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "upstox.com/careers is JS-rendered"
+      }
+    },
+    {
+      "company": "Abbott",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.jobs.abbott/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 150,
+        "in_cities": 49,
+        "kept": 11,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:33:58+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Aon",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.aon.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.aon.com/apac/in-the-press/asia-newsroom/2026/aon-opens-new-corporate-office-in-mumbai",
+      "evidence_scope": "Opening of the Mumbai corporate office",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The supplied portal robots.txt returned HTTP 403."
+      }
+    },
+    {
+      "company": "Apollo Global Management",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://athene.wd5.myworkdayjobs.com/apollo_careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.apollo.com/insights-news/pressreleases/2022/10/apollo-strengthens-asia-pacific-footprint-with-new-office-in-mumbai",
+      "evidence_scope": "Employer announcement of Mumbai office",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 12,
+        "in_cities": 12,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:42:18+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Ares Management",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://aresmgmt.wd1.myworkdayjobs.com/External",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Ares describes its Mumbai office as operated by a third party. A direct Ares employer presence remains unverified.",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "retained_pending_independent_presence_review",
+      "additional_mumbai_evidence_urls": [
+        "https://ir.aresmgmt.com/assets/2024/01/Ares-Investor-Day-vF2024.pdf#page=141"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 45,
+        "in_cities": 45,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:44:57+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Atlassian",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.atlassian.com/company/careers/all-jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "The employer identifies its India office as Bengaluru and offers India remote work. Native inventory returned no Mumbai candidates.",
+      "registry_state": "disabled",
+      "adapter": "atlassian",
+      "eligibility": "pending_presence_review",
+      "additional_mumbai_evidence_urls": [
+        "https://www.atlassian.com/company/careers/details/26577"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 220,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:33:51+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Baker Hughes",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.bakerhughes.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.bakerhughes.com/global/en/search-results/bhcareers",
+      "evidence_scope": "Official career results list Mumbai hiring",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "partial",
+        "listed": 210,
+        "in_cities": 6,
+        "kept": 3,
+        "checked_at": "2026-12-03T13:45:45+00:00",
+        "error": "RuntimeError: Workday pagination reached the 10-page limit"
+      }
+    },
+    {
+      "company": "Boston Consulting Group (BCG X)",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.bcg.com/global/en/search-results",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 100,
+        "in_cities": 4,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:34:01+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Citi",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.citi.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "citi_mumbai",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 119,
+        "in_cities": 110,
+        "kept": 36,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:07+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "CRISIL",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.crisil.com/en/home/careers.html",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "crisil",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 294,
+        "in_cities": 294,
+        "kept": 294,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:34:55+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Deloitte",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://southasiacareers.deloitte.com/",
+      "portal_status": "registry_url_pending_independent_review",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Join Deloitte India, Sri Lanka and Mauritius for Jobs | Life at Deloitte"
+      },
+      "native_collection": {
+        "state": "partial",
+        "listed": 226,
+        "in_cities": 226,
+        "kept": 76,
+        "checked_at": "2026-12-03T13:37:21+00:00",
+        "error": "CollectionDeadline: collection time budget would be exceeded by the next wait"
+      }
+    },
+    {
+      "company": "DHL Group",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.dhl.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 305,
+        "in_cities": 59,
+        "kept": 14,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:28+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Dun & Bradstreet",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.lever.co/dnb/?location=Mumbai+-+India",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "lever",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 90,
+        "in_cities": 9,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:29:18+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Equifax",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.equifax.com/en/locations/mumbai/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.equifax.com/en/jobs/j00180132/data-analyst/",
+      "evidence_scope": "Official Mumbai role recorded in the prior screening register",
+      "registry_state": "enabled",
+      "adapter": "equifax",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "failed",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:35:08+00:00",
+        "error": "RuntimeError: Listing HTTP 301"
+      }
+    },
+    {
+      "company": "FIS",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.fisglobal.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 112,
+        "in_cities": 3,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:16+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Fiserv",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.fiserv.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 45,
+        "in_cities": 13,
+        "kept": 7,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:30+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "HERE Technologies",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers-here.icims.com/jobs/search",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "icims",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 3,
+        "in_cities": 3,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:32+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "IQVIA",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.iqvia.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.iqvia.com/locations/india",
+      "evidence_scope": "Mumbai office in the India employer directory",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 4,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:46:06+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "ISS STOXX",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://issgovernance.wd1.myworkdayjobs.com/ISScareers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://issgovernance.wd1.myworkdayjobs.com/en-US/ISScareers/job/Research-Associate_JR_10073",
+      "evidence_scope": "Employer posting for Mumbai Market Intelligence",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 4,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:46:24+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Kantar",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.kantar.com/job-search",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.kantar.com/locations/india",
+      "evidence_scope": "Mumbai office in India directory",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:46:36+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "M&G Global Services",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://mgpru.wd3.myworkdayjobs.com/mandgprudential",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.mandg.com/~/media/Files/M/MandG-Plc/documents/site-services/mg-Global-applicant-data-privacy-notice.pdf#page=2",
+      "evidence_scope": "Mumbai employer address in the candidate data notice",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 40,
+        "in_cities": 32,
+        "kept": 26,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:49:02+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Maersk",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.maersk.com/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.maersk.com/local-information/imea/india",
+      "evidence_scope": "Company lists its Mumbai shipping office",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 1,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:49:14+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Marsh McLennan",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://mmc.wd1.myworkdayjobs.com/mmc",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.marsh.com/en/corp/compliance2/privacy-statement/bcr-entities.html",
+      "evidence_scope": "Global Services legal entity in Powai",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 4,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:49:29+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "McKinsey & Company (QuantumBlack)",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.mckinsey.com/careers/search-jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.mckinsey.com/in/careers-in-india",
+      "evidence_scope": "Parent employer's Mumbai operations and careers. QuantumBlack coverage remains separate.",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The careers page loads inventory from gateway.mckinsey.com, whose robots URL returned HTTP 403."
+      }
+    },
+    {
+      "company": "Microsoft",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.microsoft.com/v2/global/en/locations/mumbai.html",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.microsoft.com/v2/global/en/locations/mumbai.html",
+      "evidence_scope": "Official Mumbai careers geography",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The original robots URL redirects outside its canonical policy URL. The replacement application site excludes its careers route."
+      }
+    },
+    {
+      "company": "Moody's / ICRA",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.moodys.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://beta.icra.in/ContactUs",
+      "evidence_scope": "ICRA confirms its Mumbai office. Moody's careers also has a Mumbai filter, with zero jobs at the time of review.",
+      "registry_state": "enabled",
+      "adapter": "radancy",
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://careers.moodys.com/en/location/mumbai-jobs/49841/1269750-1264418-1275339/4"
+      ],
+      "native_collection": {
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:30+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "National Stock Exchange (NSE)",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.nseindia.in/static/careers-at-nse/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.nseindia.in/static/contact/contact-us",
+      "evidence_scope": "Mumbai corporate office listed by NSE",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
+      }
+    },
+    {
+      "company": "Novartis",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.novartis.com/careers/career-search",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.novartis.com/in-en/about/development",
+      "evidence_scope": "Official account of the Mumbai development centre",
+      "registry_state": "enabled",
+      "adapter": "novartis",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "partial",
+        "listed": 118,
+        "in_cities": 7,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:35:50+00:00",
+        "error": "ValueError: Listing count mismatch: 118 of 120 advertised jobs"
+      }
+    },
+    {
+      "company": "NPCI",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.npci.org.in/jobs/Careers/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.npci.org.in/jobs/Careers/190737000001300344/Agentic-AI-Data-Scientist?source=CareerSite",
+      "evidence_scope": "Official Mumbai role recorded in the prior screening register",
+      "registry_state": "enabled",
+      "adapter": "npci",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 135,
+        "in_cities": 102,
+        "kept": 12,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:37+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "PwC",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.pwc.in/careers/experienced-jobs.html",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.pwc.in/assets/pdfs/budget/2020/pwc-union-budget-analysis.pdf#page=70",
+      "evidence_scope": "Mumbai office listed in employer publication",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 20,
+        "kept": 12,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:50:17+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "RELX / LexisNexis",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://relx.wd3.myworkdayjobs.com/risksolutions",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://risk.lexisnexis.com/about-us/careers/jobs/R115142",
+      "evidence_scope": "Official LexisNexis Risk/ICIS role records Mumbai staff",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 8,
+        "in_cities": 3,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:50:41+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Roche",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.roche.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.rocheindia.com/contact",
+      "evidence_scope": "Mumbai office in employer contact directory",
+      "registry_state": "enabled",
+      "adapter": "phenom",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 66,
+        "in_cities": 5,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:40+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Schneider Electric",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.se.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.proface.com/en-us/company/branch/india/mumbai",
+      "evidence_scope": "Mumbai office for the group's Pro-face business. Wider hiring scope remains separate.",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The supplied portal robots.txt returned HTTP 403."
+      }
+    },
+    {
+      "company": "ServiceNow",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.servicenow.com/jobs/?location=Mumbai",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "servicenow",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 925,
+        "in_cities": 18,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:38+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Siemens",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://jobs.siemens.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.siemens.com/en-us/company/global-locations/india/",
+      "evidence_scope": "Siemens Mumbai locations",
+      "registry_state": "enabled",
+      "adapter": "avature",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 6,
+        "in_cities": 5,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:36:01+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Sony Pictures Networks India",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://www.sonypicturesnetworks.com/current-openings",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.sonypicturesnetworks.com/licensing/page/contact-us/10",
+      "evidence_scope": "Mumbai contact office for licensing operations",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "The supplied careers page embeds the Sense careers board, whose robots URL did not return a policy."
+      }
+    },
+    {
+      "company": "Tata AIG",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.tataaig.com/",
+      "portal_status": "configured_collector_returned_inventory",
+      "mumbai_presence": "mumbai_candidates_from_configured_connector",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Connector location observation. Independent operational evidence remains pending.",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "retained_pending_independent_presence_review",
+      "native_collection": {
+        "state": "ok",
+        "listed": 2,
+        "in_cities": 2,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:35:50+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "TIAA",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.tiaa.org/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.tiaa.org/global-capabilities",
+      "evidence_scope": "Employer confirms its Mumbai Global Capabilities team",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 20,
+        "in_cities": 12,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:51:02+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Trafigura",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://trafigura.wd3.myworkdayjobs.com/TrafiguraCareerSite",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.trafigura.com/who-we-are/locations/",
+      "evidence_scope": "Mumbai offices in global directory",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 5,
+        "in_cities": 5,
+        "kept": 3,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:51:20+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "WTW",
+      "cohort": "baseline_mumbai_configured",
+      "career_portal": "https://careers.wtwco.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.wtwco.com/en-in/about-us/wtw-india-insurance-brokers",
+      "evidence_scope": "Mumbai office for WTW India broker",
+      "registry_state": "enabled",
+      "adapter": "wtw",
+      "eligibility": "mumbai_evidenced",
+      "native_collection": {
+        "state": "ok",
+        "listed": 8,
+        "in_cities": 8,
+        "kept": 2,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:36:32+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Bajaj Finserv",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.bajajfinserv.in/careers",
+      "portal_status": "portal_link_pending_live_validation",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Verify employer-specific Mumbai operations separately from Bajaj Finance and its other subsidiaries",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 301,
+        "title": null
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "AB InBev",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.ab-inbev.com/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Mumbai operations need current employer evidence",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers | AB InBev"
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "Bharti Airtel",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.airtel.in/careers",
+      "portal_status": "portal_link_pending_live_validation",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.airtel.in/mobile-appellate/",
+      "evidence_scope": "Bharti Airtel names its Mumbai circle office",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 301,
+        "title": null
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Flipkart",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.flipkartcareers.com/jobslist",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://seller.flipkart.com/api-docs/reports-api-docs/RMAPIOverview.html",
+      "evidence_scope": "Flipkart documents its Bhiwandi fulfilment centre in the Mumbai metro",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.flipkartcareers.com: robots.txt redirected outside its canonical policy URL"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai operations. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Myntra",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://jobs.myntra.com/home",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Verify employer-operated Mumbai site or Mumbai vacancy",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://jobs.myntra.com: robots.txt returned HTML or exceeded size limit"
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "Zomato & Blinkit (Eternal)",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://blinkit.com/careers/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Blinkit portal reviewed. Verify the hiring entity and an employer-operated Mumbai site or role",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 404,
+        "title": "30,000+ products delivered to your doorstep | Blinkit"
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "Bajaj Allianz (General & Life)",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://jobs.bajajgeneral.com/bajajgeneral/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html",
+      "evidence_scope": "Bajaj General publishes Mumbai branches. Bajaj Life separately confirms Mumbai branches. Only General's career portal is recorded here.",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Bajaj General Insurance Limited - Career"
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://branch.bajajlifeinsurance.com/location/maharashtra/mumbai"
+      ],
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai operations. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "IndiGo",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.goindigo.in/careers/job-search.html",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.goindigo.in/careers/job-search.html?linkNav=Jobs%7C%7CHeader",
+      "evidence_scope": "Official careers portal includes Mumbai as a hiring location",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.goindigo.in: HTTP Error 403: Forbidden"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai hiring location. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Info Edge (Naukri)",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.infoedge.in/",
+      "portal_status": "recruiting_link_pending",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://resume.naukri.com/locate-branch?br=Mumbai-Thane",
+      "evidence_scope": "Info Edge's Naukri services branch in Thane is employer-published. The current recruiting inventory remains unverified.",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Info Edge (India) Limited"
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "MakeMyTrip",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://careers.makemytrip.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Verify MakeMyTrip office or employer-posted Mumbai role",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://careers.makemytrip.com: robots.txt returned HTML or exceeded size limit"
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "Marks & Spencer",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
+      "portal_status": "recruiting_link_pending",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
+      "evidence_scope": "India joint venture lists its Mumbai office. The official external jobs inventory remains unverified.",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Help | Marks and Spencer"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai-based India joint venture. External jobs inventory pending."
+      }
+    },
+    {
+      "company": "Novo Nordisk",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://www.novonordisk.co.in/careers/find-a-job.html",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.novonordisk.com/content/nncorp/global/en/careers/find-a-job/job-ad.349465.en_GB.html",
+      "evidence_scope": "Official Mumbai vacancy for Novo Nordisk India",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Find a job"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Ralph Lauren",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://careers.ralphlauren.com/",
+      "portal_status": "portal_link_pending_live_validation",
+      "mumbai_presence": "partial_employer_entity_evidence",
+      "mumbai_evidence_url": "https://www.ralphlauren.com/locations/IN",
+      "evidence_scope": "Brand's official store directory reviewed. Verify the employing entity for Mumbai",
+      "registry_state": "disabled",
+      "adapter": "none",
+      "eligibility": "pending_presence_review",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 302,
+        "title": null
+      },
+      "native_collection": {
+        "state": "disabled",
+        "error": "Mumbai-only watchlist: local relevant hiring evidence pending"
+      }
+    },
+    {
+      "company": "Urban Company",
+      "cohort": "baseline_reconsideration",
+      "career_portal": "https://careers.urbancompany.com/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.urbancompany.com/addresses",
+      "evidence_scope": "Urban Company lists its own Mumbai office separately from services coverage",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://careers.urbancompany.com: robots.txt returned HTML or exceeded size limit"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official employer office in Mumbai. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Priceline",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://priceline.wd1.myworkdayjobs.com/Priceline",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://priceline.wd1.myworkdayjobs.com/en-US/Priceline/job/Analyst--Mobility-Products_R5892",
+      "evidence_scope": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://careers.priceline.com/job/r5892/"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 10,
+        "in_cities": 10,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:51:41+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Russell Investments",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://russell.wd5.myworkdayjobs.com/russellinvestments",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://russell.wd5.myworkdayjobs.com/russellinvestments/job/Mumbai/Analyst--Performance---Reporting_R-04298",
+      "evidence_scope": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://russellinvestments.com/content/ri/in/en-gb/about-us/contact-us.html"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 19,
+        "in_cities": 19,
+        "kept": 5,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:52:08+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "YouGov",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers/job/Mumbai-India/Senior-Data-Analyst_JR1093",
+      "evidence_scope": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "registry_state": "enabled",
+      "adapter": "workday",
+      "eligibility": "mumbai_evidenced",
+      "additional_mumbai_evidence_urls": [
+        "https://corporate.yougov.com/esg/governance/registered-offices/"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 4,
+        "in_cities": 4,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:52:29+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Nielsen",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://careers.smartrecruiters.com/TheNielsenCompany",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://jobs.smartrecruiters.com/TheNielsenCompany/3743990014453946-senior-data-analyst-i-survey-programming",
+      "evidence_scope": "Official Mumbai role",
+      "registry_state": "enabled",
+      "adapter": "smartrecruiters",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://careers.smartrecruiters.com: robots.txt redirected outside its canonical policy URL"
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://www.nielsen.com/about-us/locations/india/"
+      ],
+      "native_collection": {
+        "state": "blocked",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "checked_at": "2026-12-03T13:35:50+00:00",
+        "error": "blocked: robots.txt excludes /v1/companies/TheNielsenCompany/postings on https://api.smartrecruiters.com"
+      }
+    },
+    {
+      "company": "PayU",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://careers.payu.in/PayU/go/_/514880/?location=Mumbai",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.payu.in/PayU/go/_/514880/?location=Mumbai",
+      "evidence_scope": "Employer careers category scoped to Mumbai",
+      "registry_state": "enabled",
+      "adapter": "sf_rss",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": ""
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://payu.in/payu-payments-privacy-statement/"
+      ],
+      "native_collection": {
+        "state": "ok",
+        "listed": 144,
+        "in_cities": 34,
+        "kept": 8,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T13:37:55+00:00",
+        "error": null
+      }
+    },
+    {
+      "company": "Etraveli Group",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://etraveligroup.teamtailor.com/jobs",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i",
+      "evidence_scope": "Official Mumbai role",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Current job openings - Etraveli Group"
+      },
+      "additional_mumbai_evidence_urls": [
+        "https://www.etraveligroup.com/contact/"
+      ],
+      "native_collection": {
+        "state": "unconfigured",
+        "listed": null,
+        "in_cities": null,
+        "kept": null,
+        "error": "Official Mumbai role evidence; Teamtailor adapter pending"
+      }
+    },
+    {
+      "company": "Purplle",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://www.purplle.com/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.purplle.com/contactus",
+      "evidence_scope": "Ghatkopar office",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Career @ Purplle. Team Purplle | Buy Hair products,Cosmetics,Perfumes and fragrance online|Purplle.com"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Bloomberg",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://www.bloomberg.com/company/careers/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.bloomberg.com/company/careers/global-roles/working-at-bloomberg-in-mumbai-pune/",
+      "evidence_scope": "Mumbai operations described by employer",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 403,
+        "title": "Bloomberg - Are you a robot?"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "BookMyShow",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://in.bookmyshow.com/careers/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://in.bookmyshow.com/careers/job-view/executive-customer-experience/230728",
+      "evidence_scope": "Mumbai office address in official vacancy",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers Opportunities, Current Job Openings & Vacancies at BookMyShow"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Bain",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://www.bain.com/careers/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.bain.com/offices/mumbai/",
+      "evidence_scope": "Mumbai office in Bandra Kurla Complex",
+      "registry_state": "absent",
+      "adapter": null,
+      "eligibility": "excluded_by_existing_consulting_criterion",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers at Bain | Bain & Company"
+      }
+    },
+    {
+      "company": "Cargill",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://careers.cargill.com/en",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://careers.cargill.com/en/job/mumbai/account-manager/23251/94765309152",
+      "evidence_scope": "Official Mumbai vacancy",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Search Jobs and Careers at Cargill | Working at Cargill"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Bayer",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://www.bayer.in/en-in/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.bayer.in/en-in/about-us/contact",
+      "evidence_scope": "Mumbai office in official contact directory",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.bayer.in: HTTP Error 403: Forbidden"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Sanofi",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://jobs.sanofi.com/en/india",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://jobs.sanofi.com/en/india",
+      "evidence_scope": "India careers page describes Mumbai offices",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers in India | Sanofi Careers"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Beiersdorf",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://www.beiersdorf.com/career/your-application/job-search",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.beiersdorf.com/career/locations/india",
+      "evidence_scope": "NIVEA India head office is in Mumbai",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Job Search | Your Application - Beiersdorf"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Worldline",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://jobs.worldline.com/",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
+      "evidence_scope": "Employer office directory gives Mumbai address for Worldline India",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Jobs at Worldline"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    },
+    {
+      "company": "Netflix",
+      "cohort": "linkedin_shortlist",
+      "career_portal": "https://explore.jobs.netflix.net/careers?location=Mumbai",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://jobs.netflix.com/locations/mumbai?location=Mumbai%2C+India",
+      "evidence_scope": "Official Mumbai office and locally filtered career portal",
+      "registry_state": "enabled",
+      "adapter": "none",
+      "eligibility": "mumbai_evidenced",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Netflix jobs in Mumbai"
+      },
+      "native_collection": {
+        "state": "unconfigured",
+        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      }
+    }
+  ],
+  "provisional_outside_shortlist": [
+    {
+      "company": "Circana",
+      "cohort": "provisional",
+      "career_portal": "https://jobs.circana.com/careers",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Official global office inventory provided no Mumbai match in review",
+      "registry_state": "absent",
+      "adapter": null,
+      "eligibility": "provisional",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Careers at Circana"
+      }
+    },
+    {
+      "company": "Epsilon",
+      "cohort": "provisional",
+      "career_portal": "https://www.epsilon.com/us/careers",
+      "portal_status": "portal_link_pending_live_validation",
+      "mumbai_presence": "pending_employer_evidence",
+      "mumbai_evidence_url": null,
+      "evidence_scope": "Confirm the intended Epsilon entity and its Mumbai operations",
+      "registry_state": "absent",
+      "adapter": null,
+      "eligibility": "provisional",
+      "career_portal_transport_check": {
+        "result": "http_observed",
+        "status_code": 200,
+        "title": "Join the team at Epsilon, a leader in the industry"
+      }
+    },
+    {
+      "company": "Macquarie Group",
+      "cohort": "provisional",
+      "career_portal": "https://www.macquarie.com/in/en/careers.html",
+      "portal_status": "official_employer_page_reviewed",
+      "mumbai_presence": "official_employer_evidence",
+      "mumbai_evidence_url": "https://www.macquarie.com/in/en.html",
+      "evidence_scope": "Official operations page identifies employees in Mumbai. Portal inventory and monitoring eligibility remain provisional",
+      "registry_state": "absent",
+      "adapter": null,
+      "eligibility": "provisional",
+      "career_portal_transport_check": {
+        "result": "policy_or_transport_error",
+        "reason": "robots.txt unavailable for https://www.macquarie.com: robots.txt redirected outside its canonical policy URL"
+      }
+    }
+  ],
+  "excluded_outside_shortlist": [
+    {
+      "company": "HighLevel",
+      "reason": "India remote listings do not establish a Mumbai operation"
+    }
+  ],
+  "initial_registry_native_run": {
+    "started_at": "2026-12-03T13:29:10.850652+00:00",
+    "finished_at": "2026-12-03T13:52:29.821745+00:00",
+    "days": 7,
+    "collector_coverage": {
+      "ok": 83,
+      "empty": 7,
+      "partial": 4,
+      "blocked": 3,
+      "skipped": 0,
+      "unconfigured": 19,
+      "disabled": 45,
+      "failed_only": 3,
+      "total": 164,
+      "configured": 100,
+      "successful": 83,
+      "failed": 17
+    },
+    "duplicate_company_requisition_rows": 0,
+    "candidate_rows_observed": 1232
+  },
+  "candidate_native_states": {
+    "blocked": 3,
+    "ok": 84,
+    "unconfigured": 35,
+    "empty": 7,
+    "partial": 4,
+    "failed": 2,
+    "disabled": 7,
+    "no_adapter_or_observation": 1
+  }
+}

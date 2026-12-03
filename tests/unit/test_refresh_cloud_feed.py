@@ -425,3 +425,32 @@ def test_refresh_passes_persisted_rate_state_to_collector(monkeypatch):
     data, generation = bucket.store[refresh.RATE_STATE_BLOB]
     assert json.loads(data) == {"host": {"until": 2000}}
     assert generation == 3
+
+
+def test_refresh_shares_apify_cache_between_full_and_quick_runs(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    bucket = Bucket()
+    cache_reads = []
+
+    def run(command, stdout, check):
+        cache = Path(command[command.index("--apify-cache") + 1])
+        cache_reads.append(json.loads(cache.read_text()) if cache.exists() else None)
+        cache.write_text(json.dumps({"company": {"at": 123, "rows": []}}))
+        Path(command[command.index("--status") + 1]).write_text(json.dumps({
+            "Employer": {"type": "workday", "state": "blocked", "listed": 0, "kept": 0,
+                         "in_cities": 0, "error": "blocked: challenge",
+                         "apify_fallback": {"accepted": 1}},
+        }))
+        stdout.write(json.dumps({"company": "Employer", "reqId": "R-123", "location": "Mumbai",
+                                 "detailPending": True, "listingProvenance": "apify"}))
+
+    monkeypatch.setattr(refresh.subprocess, "run", run)
+    refresh.refresh(bucket, days=7, mode="full")
+    refresh.refresh(bucket, days=7, mode="quick")
+    expected = {"company": {"at": 123, "rows": []}}
+    assert cache_reads == [None, expected]
+    assert json.loads(bucket.store[refresh.APIFY_CACHE_BLOB][0]) == expected
+    assert json.loads(bucket.store["meta.json"][0])["sources"]["Employer"]["state"] == "blocked"
+    assert json.loads(bucket.store["jobs.json"][0])[0]["listingProvenance"] == "apify"

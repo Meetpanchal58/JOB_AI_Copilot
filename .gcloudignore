@@ -43,6 +43,7 @@
 !collector/ats_config.json
 !collector/cloudbuild.yaml
 !collector/collector.py
+!collector/apify_workday.py
 !collector/locations.py
 !collector/portal_probe.py
 !collector/portal_discovery.py

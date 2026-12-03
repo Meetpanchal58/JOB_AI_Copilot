@@ -1,5 +1,8 @@
 {
   "_note": "Official hiring-system endpoints per company. Adapter names are registered in collector.py. verified:true records live verification within the documented scope, which can include an explicit zero. Read last_live_check and coverage_status for the result and limits. enabled:false excludes the source from routine collection. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
+  "retired_companies": [
+    "Axis Max Life"
+  ],
   "companies": [
     {
       "name": "JPMorganChase",
@@ -724,10 +727,11 @@
       "added_by": "Claude, slot fill",
       "type": "none",
       "verified": false,
-      "reason": "same site as Bajaj Finance; system not identified",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 7,
       "decision": "Your call (your pick, below cutoff)",
-      "cities": "Pune"
+      "cities": "Pune",
+      "enabled": false
     },
     {
       "name": "Tata Consumer Products",
@@ -773,7 +777,8 @@
       "verified": false,
       "score": 10,
       "decision": "Keep",
-      "reason": "Greenhouse board 'abinbev' has no India roles; India GCC hiring system not found"
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Lowe's",
@@ -843,12 +848,15 @@
     {
       "name": "Bharti Airtel",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "airtel.in/careers did not answer",
+      "reason": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending.",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": true,
+      "career_url": "https://www.airtel.in/careers",
+      "evidence": "https://www.airtel.in/mobile-appellate/"
     },
     {
       "name": "Expedia",
@@ -871,12 +879,15 @@
     {
       "name": "Flipkart",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "flipkartcareers.com is JS-rendered",
+      "reason": "Official Mumbai operations. Automated inventory coverage pending.",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": true,
+      "career_url": "https://www.flipkartcareers.com/jobslist",
+      "evidence": "https://seller.flipkart.com/api-docs/reports-api-docs/RMAPIOverview.html"
     },
     {
       "name": "Intuit",
@@ -924,9 +935,10 @@
       "cities": "Bengaluru",
       "type": "none",
       "verified": false,
-      "reason": "careers.myntra.com is JS-rendered",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 9,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Nike",
@@ -1057,7 +1069,8 @@
       "note": "Lever board 'eternal' had 4 postings on 24 Nov 2026; Zomato/Blinkit may also hire off-board",
       "score": 9,
       "decision": "Keep",
-      "reason": "Lever board 'eternal' has no roles in these cities; no other listing found"
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Adobe",
@@ -1142,35 +1155,17 @@
       "last_live_check": "2026-11-28: seven-day collector verified (36 listed, 13 retained, window complete)"
     },
     {
-      "name": "Axis Max Life",
-      "enabled": false,
-      "retired": true,
-      "reason": "Retired from collection and the feed because the time and request cost outweighed the value of the listings.",
-      "target": false,
-      "cities": "Mumbai metro",
-      "type": "zwayam",
-      "verified": true,
-      "score": 8,
-      "decision": "Keep",
-      "host": "career.axismaxlife.com",
-      "api_host": "public.zwayam.com",
-      "career_url": "https://career.axismaxlife.com/axismaxlife",
-      "company_id": "15865",
-      "branch_pattern": "\\b(?:mumbai|bombay|thane)\\b",
-      "timeout_seconds": 1450,
-      "full_read_hours": 24,
-      "coverage_status": "scoped",
-      "last_live_check": "2026-11-28: all 395 Gurugram/Gurgaon jobs across nine official branches; 21 dated seven-day roles."
-    },
-    {
       "name": "Bajaj Allianz (General & Life)",
       "target": false,
-      "cities": "Pune",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "careers page 404",
+      "reason": "Official Mumbai operations. Automated inventory coverage pending.",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": true,
+      "career_url": "https://jobs.bajajgeneral.com/bajajgeneral/",
+      "evidence": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html"
     },
     {
       "name": "Coca-Cola",
@@ -1337,12 +1332,15 @@
     {
       "name": "IndiGo",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "careers.goindigo.in answers 403",
+      "reason": "Official Mumbai hiring location. Automated inventory coverage pending.",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": true,
+      "career_url": "https://www.goindigo.in/careers/job-search.html",
+      "evidence": "https://www.goindigo.in/careers/job-search.html?linkNav=Jobs%7C%7CHeader"
     },
     {
       "name": "Info Edge (Naukri)",
@@ -1350,9 +1348,10 @@
       "cities": "Noida",
       "type": "none",
       "verified": false,
-      "reason": "careers.infoedge.in answers 403",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "L&T Finance",
@@ -1370,19 +1369,23 @@
       "cities": "Gurugram",
       "type": "none",
       "verified": false,
-      "reason": "careers.makemytrip.com is JS-rendered",
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": false
     },
     {
       "name": "Marks & Spencer",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "reason": "2026-11-26: Oracle site fa-eqid-saasfaprod1 CX_1 answers but holds 0 India requisitions (keyword Bengaluru/India: 0); M&S India hiring site not identified. Previously counted as successful."
+      "reason": "Official Mumbai-based India joint venture. External jobs inventory pending.",
+      "enabled": true,
+      "career_url": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
+      "evidence": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22"
     },
     {
       "name": "Meesho",
@@ -1413,12 +1416,15 @@
     {
       "name": "Novo Nordisk",
       "target": false,
-      "cities": "Bengaluru",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "classic SuccessFactors (career2.successfactors.eu), no RSS",
+      "reason": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending.",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": true,
+      "career_url": "https://www.novonordisk.co.in/careers/find-a-job.html",
+      "evidence": "https://www.novonordisk.com/content/nncorp/global/en/careers/find-a-job/job-ad.349465.en_GB.html"
     },
     {
       "name": "Optum (UnitedHealth)",
@@ -1491,7 +1497,8 @@
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "reason": "2026-11-26: ralphlauren.wd5 site 'RalphLaurenCareers' answers HTTP 401; careers.ralphlauren.com is a separate app with no confirmed public listing."
+      "reason": "Mumbai-only watchlist: local relevant hiring evidence pending",
+      "enabled": false
     },
     {
       "name": "Razorpay",
@@ -1593,12 +1600,15 @@
     {
       "name": "Urban Company",
       "target": false,
-      "cities": "Gurugram",
+      "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "careers.urbancompany.com is JS-rendered",
+      "reason": "Official employer office in Mumbai. Automated inventory coverage pending.",
       "score": 8,
-      "decision": "Keep"
+      "decision": "Keep",
+      "enabled": true,
+      "career_url": "https://careers.urbancompany.com/jobs",
+      "evidence": "https://www.urbancompany.com/addresses"
     },
     {
       "name": "Wells Fargo",
@@ -1751,7 +1761,9 @@
       "career_url": "https://www.atlassian.com/company/careers/all-jobs",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-29: Reconciled all 218 roles in the public careers table. No Mumbai locations were listed.",
-      "host": "www.atlassian.com"
+      "host": "www.atlassian.com",
+      "enabled": false,
+      "reason": "Employer identifies Bengaluru as its India office. Mumbai operations remain unconfirmed."
     },
     {
       "name": "Baker Hughes",
@@ -2117,6 +2129,179 @@
       "cities": "Mumbai metro",
       "host": "careers.wtwco.com",
       "supplied_career_url": "https://careers.wtwco.com/"
+    },
+    {
+      "name": "Priceline",
+      "host": "priceline.wd1.myworkdayjobs.com",
+      "tenant": "priceline",
+      "site": "Priceline",
+      "career_url": "https://priceline.wd1.myworkdayjobs.com/Priceline",
+      "evidence": "https://priceline.wd1.myworkdayjobs.com/en-US/Priceline/job/Analyst--Mobility-Products_R5892",
+      "cities": "Mumbai metro",
+      "type": "workday",
+      "target": false,
+      "verified": false,
+      "portal_evidence": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "enabled": true
+    },
+    {
+      "name": "Russell Investments",
+      "host": "russell.wd5.myworkdayjobs.com",
+      "tenant": "russell",
+      "site": "russellinvestments",
+      "career_url": "https://russell.wd5.myworkdayjobs.com/russellinvestments",
+      "evidence": "https://russell.wd5.myworkdayjobs.com/russellinvestments/job/Mumbai/Analyst--Performance---Reporting_R-04298",
+      "cities": "Mumbai metro",
+      "type": "workday",
+      "target": false,
+      "verified": false,
+      "portal_evidence": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "enabled": true
+    },
+    {
+      "name": "YouGov",
+      "host": "yougov.wd103.myworkdayjobs.com",
+      "tenant": "yougov",
+      "site": "YouGov_External_Careers",
+      "career_url": "https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers",
+      "evidence": "https://yougov.wd103.myworkdayjobs.com/YouGov_External_Careers/job/Mumbai-India/Senior-Data-Analyst_JR1093",
+      "cities": "Mumbai metro",
+      "type": "workday",
+      "target": false,
+      "verified": false,
+      "portal_evidence": "Official role page indexed and checked 2026-12-03; live collector not tested",
+      "enabled": true
+    },
+    {
+      "name": "Nielsen",
+      "cities": "Mumbai metro",
+      "type": "smartrecruiters",
+      "slug": "TheNielsenCompany",
+      "career_url": "https://careers.smartrecruiters.com/TheNielsenCompany",
+      "evidence": "https://jobs.smartrecruiters.com/TheNielsenCompany/3743990014453946-senior-data-analyst-i-survey-programming",
+      "verified": false,
+      "enabled": true
+    },
+    {
+      "name": "PayU",
+      "cities": "Mumbai metro",
+      "type": "sf_rss",
+      "host": "careers.payu.in",
+      "career_url": "https://careers.payu.in/PayU/go/_/514880/?location=Mumbai",
+      "category_path": "/PayU/go/_/514880/",
+      "public_route": "search",
+      "verified": true,
+      "last_live_check": "2026-12-03: 144 official category listings; eight unique dated Mumbai roles retained within seven days.",
+      "enabled": true
+    },
+    {
+      "name": "Etraveli Group",
+      "cities": "Mumbai metro",
+      "type": "none",
+      "career_url": "https://etraveligroup.teamtailor.com/jobs",
+      "evidence": "https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i",
+      "verified": false,
+      "enabled": true,
+      "reason": "Official Mumbai role evidence; Teamtailor adapter pending"
+    },
+    {
+      "name": "Purplle",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://www.purplle.com/careers",
+      "evidence": "https://www.purplle.com/contactus",
+      "portal_evidence": "Ghatkopar office",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Bloomberg",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://www.bloomberg.com/company/careers/",
+      "evidence": "https://www.bloomberg.com/company/careers/global-roles/working-at-bloomberg-in-mumbai-pune/",
+      "portal_evidence": "Mumbai operations described by employer",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "BookMyShow",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://in.bookmyshow.com/careers/",
+      "evidence": "https://in.bookmyshow.com/careers/job-view/executive-customer-experience/230728",
+      "portal_evidence": "Mumbai office address in official vacancy",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Cargill",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://careers.cargill.com/en",
+      "evidence": "https://careers.cargill.com/en/job/mumbai/account-manager/23251/94765309152",
+      "portal_evidence": "Official Mumbai vacancy",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Bayer",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://www.bayer.in/en-in/careers",
+      "evidence": "https://www.bayer.in/en-in/about-us/contact",
+      "portal_evidence": "Mumbai office in official contact directory",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Sanofi",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://jobs.sanofi.com/en/india",
+      "evidence": "https://jobs.sanofi.com/en/india",
+      "portal_evidence": "India careers page describes Mumbai offices",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Beiersdorf",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://www.beiersdorf.com/career/your-application/job-search",
+      "evidence": "https://www.beiersdorf.com/career/locations/india",
+      "portal_evidence": "NIVEA India head office is in Mumbai",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Worldline",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://jobs.worldline.com/",
+      "evidence": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
+      "portal_evidence": "Employer office directory gives Mumbai address for Worldline India",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+    },
+    {
+      "name": "Netflix",
+      "type": "none",
+      "cities": "Mumbai metro",
+      "enabled": true,
+      "career_url": "https://explore.jobs.netflix.net/careers?location=Mumbai",
+      "evidence": "https://jobs.netflix.com/locations/mumbai?location=Mumbai%2C+India",
+      "portal_evidence": "Official Mumbai office and locally filtered career portal",
+      "verified": false,
+      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
     }
   ]
 }

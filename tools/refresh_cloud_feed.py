@@ -299,6 +299,11 @@ def _refresh_feed(bucket, days, workers, mode):
         detail_path = work / "detail_cache.json"
         detail_generation = _download_cache(bucket, detail_path, DETAIL_CACHE_BLOB)
         command += ["--detail-cache", str(detail_path)]
+        apify_path = work / "apify_cache.json"
+        apify_generation = None
+        if os.getenv("APIFY_TOKEN"):
+            apify_generation = _download_cache(bucket, apify_path, APIFY_CACHE_BLOB)
+            command += ["--apify-cache", str(apify_path)]
         collect_started = time.monotonic()
         try:
             with listings.open("w", encoding="utf-8") as output:
@@ -307,6 +312,8 @@ def _refresh_feed(bucket, days, workers, mode):
             _upload_robots_cache(bucket, robots_path, robots_generation)
             _upload_cache(bucket, rate_path, rate_generation, RATE_STATE_BLOB)
             _upload_cache(bucket, detail_path, detail_generation, DETAIL_CACHE_BLOB)
+            if apify_generation is not None:
+                _upload_cache(bucket, apify_path, apify_generation, APIFY_CACHE_BLOB)
         collect_finished = time.monotonic()
         sources = json.loads(status_path.read_text(encoding="utf-8"))
         _keep_deferred(sources, published)
@@ -314,7 +321,10 @@ def _refresh_feed(bucket, days, workers, mode):
             source.setdefault("state", source_state(source))
         # A quick refresh may legitimately re-check only sources that were failing, so only a full run
         # treats "nothing worked" as an error.
-        if mode == "full" and not any(source["state"] in ("ok", "partial") for source in sources.values()):
+        if mode == "full" and not any(
+            source["state"] in ("ok", "partial") or source.get("apify_fallback", {}).get("accepted", 0) > 0
+            for source in sources.values()
+        ):
             raise RuntimeError("Every career source failed. The existing feed was kept.")
         _track_streaks(sources, published)
 
@@ -342,6 +352,7 @@ def _refresh_feed(bucket, days, workers, mode):
 ROBOTS_CACHE_BLOB = "robots-cache.json"
 RATE_STATE_BLOB = "rate-state.json"
 DETAIL_CACHE_BLOB = "detail-cache.json"
+APIFY_CACHE_BLOB = "apify-workday-cache.json"
 
 
 def _download_robots_cache(bucket, path):
