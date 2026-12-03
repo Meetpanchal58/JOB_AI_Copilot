@@ -16,6 +16,7 @@ from pathlib import Path
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from collector.apify_workday import workday_path
 from collector.locations import location_ok
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +38,8 @@ def main(path, out=OUT, closures=None):
     # Unicode line separators can appear inside a JSON string. JSONL records end at LF.
     run = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.split("\n") if line.strip()]
     registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
-    retired = {company["name"].casefold() for company in registry["companies"] if company.get("retired")}
+    retired = {name.casefold() for name in registry.get("retired_companies", [])}
+    retired.update(company["name"].casefold() for company in registry["companies"] if company.get("retired"))
     run = [job for job in run if job.get("company", "").casefold() not in retired]
     os.makedirs(out, exist_ok=True)
     jobs_path = os.path.join(out, "jobs.json")
@@ -46,7 +48,26 @@ def main(path, out=OUT, closures=None):
            if location_ok(job.get("location")) and job.get("company", "").casefold() not in retired}
     today = dt.date.today().isoformat()
     new = 0
-    active = {job_id(job) for job in run if location_ok(job.get("location")) and not job.get("detailPending")}
+    def workday_identity(job):
+        path = workday_path(job.get("applyLink"))
+        if path and job.get("source") == "workday":
+            return job.get("company", "").casefold(), path
+        return None
+
+    old_by_path = {workday_identity(job): jid for jid, job in old.items()
+                   if workday_identity(job)}
+    # Reconcile the official posting path when the native connector chooses a different requisition ID.
+    # Keep the published ID stable for the tracker.
+    def published_id(job):
+        jid = job_id(job)
+        previous = old_by_path.get(workday_identity(job))
+        if jid not in old and previous and (
+            job.get("listingProvenance") == "apify" or old[previous].get("listingProvenance") == "apify" or job_id(old[previous]) == jid
+        ):
+            return previous
+        return jid
+
+    active = {published_id(job) for job in run if location_ok(job.get("location")) and not job.get("detailPending")}
     for closure in closures or ():
         jid = job_id(closure)
         job = old.get(jid)
@@ -54,7 +75,7 @@ def main(path, out=OUT, closures=None):
             job["status"] = "closed"
             job["collectorClosure"] = closure["reason"]
     for j in run:
-        jid = job_id(j)
+        jid = published_id(j)
         if not location_ok(j.get("location")):
             # A newer posting can move outside the feed's location scope.
             if j.get("location"):
@@ -62,9 +83,14 @@ def main(path, out=OUT, closures=None):
             continue
         j = {**j, "city": "Mumbai"}
         if jid in old:
+            if j.get("listingProvenance") == "apify" and old[jid].get("listingProvenance") != "apify":
+                continue
             old[jid].update({k: v for k, v in j.items() if v not in (None, "")})
             if old[jid].get("postedDate"):
                 old[jid].pop("postingDateUnknown", None)
+            if j.get("listingProvenance") != "apify":
+                old[jid].pop("listingProvenance", None)
+                old[jid].pop("liveStatusUnverified", None)
             if not j.get("detailPending"):
                 if old[jid].pop("collectorClosure", None):
                     old[jid]["status"] = "open"

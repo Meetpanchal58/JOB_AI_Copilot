@@ -3,8 +3,12 @@ import datetime as dt
 import json
 import os
 import re
+import tempfile
+import time
 import urllib.parse
 import urllib.request
+
+from pathlib import Path
 
 from .locations import location_ok
 
@@ -16,24 +20,159 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def fetch(c, cutoff, timeout=30):
-    """Fetch one bounded company query. No resume/profile data is transmitted."""
-    token = os.getenv("APIFY_TOKEN")
-    if not token or os.getenv("APIFY_WORKDAY_FALLBACK") != "1":
-        return []
-    days = max(1, min(365, (dt.date.today() - dt.date.fromisoformat(cutoff)).days))
-    payload = {"companies": [c.get("apify_company") or c["name"]],
-               "countries": ["IN"], "locations": ["Mumbai", "Navi Mumbai", "Thane"],
-               "postedWithinDays": days, "descriptionPreview": False, "maxItems": 100}
-    query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": "0.02"})
+BATCH_SIZE = 25
+ITEM_LIMIT = 600
+CACHE_SECONDS = 24 * 60 * 60
+CHARGE_CAP = "0.02"
+
+
+def fetch(companies, days, timeout):
+    """Query the independent index using its published Actor input schema."""
+    token = os.environ["APIFY_TOKEN"]
+    payload = {"companies": companies, "countries": ["IN"],
+               "locations": ["Mumbai", "Navi Mumbai", "Thane"],
+               "postedWithinDays": days, "descriptionPreview": False, "maxItems": ITEM_LIMIT}
+    query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": CHARGE_CAP})
     req = urllib.request.Request(ACTOR_URL + "?" + query,
                                  data=json.dumps(payload).encode(),
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as response:
-        data = json.loads(response.read(2_000_001))
-    if not isinstance(data, list) or len(data) > 100:
-        raise ValueError("Invalid or oversized Apify response")
+        body = response.read(8_000_001)
+    if len(body) > 8_000_000:
+        raise ValueError("Oversized Apify response")
+    data = json.loads(body)
+    if not isinstance(data, list) or len(data) > ITEM_LIMIT or any(
+        not isinstance(item, dict) or item.get("source") != "workday" for item in data
+    ):
+        raise ValueError("Invalid Apify response")
     return data
+
+
+def company_alias(company):
+    return company.get("apify_company") or company["name"]
+
+
+def cache_key(company, days):
+    return json.dumps([ACTOR_URL, company["name"], company_alias(company), company.get("host"),
+                       company.get("tenant"), company.get("site"), bool(company.get("target")), days])
+
+
+def read_cache(path, now):
+    try:
+        entries = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(entries, dict):
+        return {}
+    return {key: entry for key, entry in entries.items()
+            if isinstance(entry, dict) and isinstance(entry.get("at"), (int, float))
+            and 0 <= now - entry["at"] < CACHE_SECONDS and isinstance(entry.get("rows"), list)
+            and all(isinstance(row, dict) and all(isinstance(row.get(field), str)
+                        for field in ("reqId", "postedDate", "applyLink")) for row in entry["rows"])
+            and isinstance(entry.get("summary"), dict)}
+
+
+def save_cache(path, entries):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as output:
+        temporary = Path(output.name)
+        try:
+            json.dump(entries, output, ensure_ascii=False)
+            output.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
+    """Read fresh per-company results or fetch all cache misses in provider-sized batches."""
+    if not os.getenv("APIFY_TOKEN") or not companies:
+        return
+    # A cached query may cross midnight. Include an extra day and enforce the actual cutoff locally.
+    days = max(1, min(365, (dt.date.today() - dt.date.fromisoformat(cutoff)).days + 1))
+    cache_path = Path(cache_path or ".apify-workday-cache.json")
+    entries = read_cache(cache_path, time.time())
+    pending = []
+    for company in companies:
+        entry = entries.get(cache_key(company, days))
+        if entry is None:
+            pending.append(company)
+        else:
+            add_rows(company, entry, cutoff, statuses, roles, cached=True)
+
+    def run(batch):
+        budget = min(30, remaining())
+        if budget < 2:
+            for company in batch:
+                statuses[company["name"]]["apify_fallback"] = {"error": "deadline"}
+            return
+        try:
+            rows = fetch(list(dict.fromkeys(map(company_alias, batch))), days, budget)
+        except Exception as error:
+            # Exception messages can contain private provider request/response data.
+            for company in batch:
+                statuses[company["name"]]["apify_fallback"] = {"error": type(error).__name__}
+            return
+        truncated = len(rows) == ITEM_LIMIT
+        if truncated and len(batch) > 1:
+            # One large employer can crowd out the rest of a batch.
+            midpoint = len(batch) // 2
+            run(batch[:midpoint])
+            run(batch[midpoint:])
+            return
+        earliest = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+        for company in batch:
+            entry = {"at": time.time(), "rows": normalize(company, rows, earliest),
+                     "summary": {"batch_rows": len(rows), "possibly_truncated": truncated,
+                                 "live_verified": False}}
+            entries[cache_key(company, days)] = entry
+            add_rows(company, entry, cutoff, statuses, roles, cached=False)
+        try:
+            save_cache(cache_path, entries)
+        except OSError:
+            for company in batch:
+                statuses[company["name"]]["apify_fallback"]["cache_error"] = "write failed"
+
+    for start in range(0, len(pending), BATCH_SIZE):
+        run(pending[start:start + BATCH_SIZE])
+
+
+def workday_path(url):
+    if not isinstance(url, str):
+        return None
+    try:
+        parsed = urllib.parse.urlsplit(url)
+    except ValueError:
+        return None
+    decoded = urllib.parse.unquote(parsed.path)
+    if (parsed.scheme != "https" or any(part in (".", "..") for part in decoded.split("/"))
+            or decoded.count("/") != parsed.path.count("/") or "\\" in decoded or "%" in decoded
+            or any(ord(char) < 32 for char in decoded)):
+        return None
+    path = re.sub(r"^/[a-z]{2}-[a-z]{2}/", "/", parsed.path, flags=re.I).rstrip("/")
+    return parsed.netloc.lower(), path.removesuffix("/apply")
+
+
+def add_rows(company, entry, cutoff, statuses, roles, *, cached):
+    name = company["name"]
+    status = statuses[name]
+    existing = [*roles[name], *status.get("closures", [])]
+    identities = {str(row.get("reqId") or "").casefold() for row in existing}
+    paths = {workday_path(row.get("applyLink")) for row in existing}
+    matched = added = 0
+    for row in entry["rows"]:
+        if not cutoff <= row["postedDate"] <= dt.date.today().isoformat():
+            continue
+        matched += 1
+        identity = row["reqId"].casefold()
+        path = workday_path(row["applyLink"])
+        if identity in identities or path in paths:
+            continue
+        identities.add(identity)
+        paths.add(path)
+        roles[name].append(row)
+        added += 1
+    status["apify_fallback"] = {**entry["summary"], "matched": matched, "accepted": added, "cached": cached}
 
 
 def normalize(c, rows, cutoff):
@@ -52,25 +191,28 @@ def normalize(c, rows, cutoff):
         loc = " | ".join(x for x in locations if isinstance(x, str) and location_ok(x))
         if not loc:
             continue
-        url = item.get("apply_url") or item.get("url")
-        if not isinstance(url, str):
-            continue
-        u = urllib.parse.urlsplit(url)
-        if u.scheme != "https" or u.netloc.lower() != host.lower():
-            continue
-        path = re.sub(r"^/[a-z]{2}-[A-Z]{2}/", "/", u.path)
         prefix = ("/recruiting/" + c.get("tenant", "") + "/" + site
                   if host.endswith(".myworkdaysite.com") else "/" + site)
-        if not path.startswith(prefix + "/job/"):
+        path = posting_path = None
+        for url in (item.get("apply_url"), item.get("url")):
+            candidate = workday_path(url)
+            if candidate and candidate[0] == host.lower() and candidate[1].startswith(prefix + "/job/"):
+                path = candidate[1]
+                posting_path = urllib.parse.urlsplit(url).path.rstrip("/").removesuffix("/apply")
+                break
+        if posting_path is None:
             continue
-        req = path.rsplit("_", 1)[-1]
+        _, separator, req = path.rsplit("/", 1)[-1].rpartition("_")
+        if not separator:
+            continue
         if not re.fullmatch(r"[A-Za-z0-9-]*[0-9][A-Za-z0-9-]*", req):
             continue
         title, posted = item.get("title"), item.get("date_posted")
         if not isinstance(title, str) or not title.strip() or not isinstance(posted, str):
             continue
         try:
-            date = dt.date.fromisoformat(posted[:10]).isoformat()
+            date = (dt.datetime.fromisoformat(posted).date() if "T" in posted
+                    else dt.date.fromisoformat(posted)).isoformat()
         except ValueError:
             continue
         if not cutoff <= date <= dt.date.today().isoformat():
@@ -78,7 +220,7 @@ def normalize(c, rows, cutoff):
         result.append({"company": c["name"], "target": bool(c.get("target")),
                        "title": title.strip(), "location": loc, "city": "Mumbai",
                        "postedDate": date, "closingDate": None, "reqId": req,
-                       "applyLink": urllib.parse.urlunsplit(("https", host, u.path, "", "")),
+                       "applyLink": urllib.parse.urlunsplit(("https", host, posting_path, "", "")),
                        "descriptionText": "", "source": "workday", "detailPending": True,
                        "listingProvenance": "apify", "liveStatusUnverified": True})
     return result

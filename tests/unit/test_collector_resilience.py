@@ -1128,7 +1128,7 @@ def test_retired_source_cannot_be_collected(monkeypatch, only):
         pytest.fail("Axis Max Life should not be queried") if c["name"] == "Axis Max Life" else iter(())
     )})
     status = collector.collect(7, only=only)
-    assert status["Axis Max Life"]["state"] == "disabled"
+    assert "Axis Max Life" not in status
 
 
 def test_bofa_detail_accepts_literal_newlines_in_jobposting(monkeypatch):

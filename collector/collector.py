@@ -7,7 +7,7 @@ the company's own.
 
 Usage
   python3 collector.py [--days 2] [--company NAME] [--status status.json] [--workers 1] [--previous sources.json] [--mode full|quick]
-                       [--robots-cache robots.json] [--rate-state rate.json] [--detail-cache details.json]
+                       [--robots-cache robots.json] [--rate-state rate.json] [--detail-cache details.json] [--apify-cache apify.json]
       Prints one JSON line per opportunity in the configured locations, posted within N days
       or explicitly flagged as undated. Profile relevance is evaluated downstream.
   python3 collector.py check FILE
@@ -1066,7 +1066,7 @@ def amazon(c):
         pause(PAUSE)
 
 
-SF_JOB_PATH = re.compile(r"/(?:Nomura/)?job/[^/]+/([0-9]+)(?:-[a-z]{2}_[A-Z]{2})?/?$")
+SF_JOB_PATH = re.compile(r"/(?:(?:Nomura|PayU)/)?job/[^/]+/([0-9]+)(?:-[a-z]{2}_[A-Z]{2})?/?$")
 SF_DESCRIPTION = re.compile(r'<span\b[^>]*\bitemprop="description"[^>]*>', re.I)
 
 
@@ -2856,7 +2856,8 @@ def order_collection_lanes(lanes, previous):
     return sorted(lanes, key=priority)
 
 
-def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None, mode="full", known=None):
+def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None,
+            mode="full", known=None, apify_cache=None):
     KNOWN_DETAILS.clear()
     KNOWN_DETAILS.update(known or {})
     if workers < 1:
@@ -2864,7 +2865,9 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
     if mode not in ("full", "quick"):
         raise ValueError("mode must be 'full' or 'quick'")
     with open(CONFIG, encoding="utf-8") as f:
-        companies = prioritise(json.load(f)["companies"], previous)
+        registry = json.load(f)
+    retired = {name.casefold() for name in registry.get("retired_companies", [])}
+    companies = prioritise([c for c in registry["companies"] if c["name"].casefold() not in retired], previous)
     if mode == "quick" and previous and not only:
         companies, left = select_quick(companies, previous)
         log(f"Quick refresh: checking {len(companies)} sources, leaving {len(left)} for the full run")
@@ -2947,54 +2950,22 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             st["checked_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
-    # Independent third-party index: never retries restricted employer endpoints.
-    # Only use it for Workday sources whose primary collection is blocked or partial.
-    # Full refresh only, opt-in, bounded per run. Preserve original health and closures.
     def supplement_workday():
-        if mode != "full" or os.getenv("APIFY_WORKDAY_FALLBACK") != "1" or not os.getenv("APIFY_TOKEN"):
+        if not os.getenv("APIFY_TOKEN"):
             return
         try:
-            from .apify_workday import fetch, normalize
+            from .apify_workday import supplement
         except ImportError:
-            from collector.apify_workday import fetch, normalize
-        try:
-            cap = min(25, max(0, int(os.getenv("APIFY_WORKDAY_MAX_COMPANIES", "5"))))
-        except ValueError:
-            log("Invalid APIFY_WORKDAY_MAX_COMPANIES; fallback disabled")
-            return
-        attempts = 0
-        for c in companies:
-            name = c["name"]
-            st = status.get(name)
-            if (not st or name not in roles or c.get("enabled", True) is False
-                    or c.get("type") != "workday" or source_state(st) not in {"blocked", "partial"}
-                    or attempts >= cap):
-                continue
-            budget = min(30, (started + limit - time.monotonic()) if limit else 30)
-            if budget < 2:
-                break
-            attempts += 1
-            try:
-                rows = fetch(c, cutoff, timeout=budget)
-                candidates = normalize(c, rows, cutoff)
-                seen = {str(row["reqId"]).casefold() for row in roles[name]}
-                seen.update(str(row.get("reqId", "")).casefold() for row in st.get("closures", []))
-                added = 0
-                for row in candidates:
-                    key = row["reqId"].casefold()
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    roles[name].append(row)
-                    added += 1
-                st["apify_fallback"] = {"returned": len(rows), "accepted": added,
-                                        "possibly_truncated": len(rows) == 100,
-                                        "live_verified": False}
-                st["kept"] += added
-            except Exception as exc:
-                # Do not log provider exceptions containing credentials or response bodies.
-                st["apify_fallback"] = {"error": type(exc).__name__}
-            log(f"{name}: Apify fallback {st['apify_fallback']}")
+            from collector.apify_workday import supplement
+        eligible = [c for c in companies if c["name"] in roles
+                    and c.get("enabled", True) and c.get("type") == "workday"
+                    and (status[c["name"]].get("state") in {"blocked", "partial"}
+                         or (status[c["name"]].get("error") or "").startswith(
+                             "skipped after host was blocked:"))]
+        # The hosted full refresh has time after the native deadline for the independent index.
+        extra = 120 if deadline is None and mode == "full" else 0
+        supplement(eligible, cutoff, status, roles, apify_cache,
+                   lambda: started + limit + extra - time.monotonic() if limit else float("inf"))
 
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
     lanes = order_collection_lanes(hosts.values(), previous) if workers > 1 else hosts.values()
@@ -3117,7 +3088,9 @@ def main(argv):
     if detail_cache:
         known = {**load_detail_cache(detail_cache), **(known or {})}
     try:
-        collect(days, only, status_path, workers, previous=previous, mode=mode, known=known)
+        apify_cache = argv[argv.index("--apify-cache") + 1] if "--apify-cache" in argv else None
+        collect(days, only, status_path, workers, previous=previous, mode=mode, known=known,
+                apify_cache=apify_cache)
     finally:
         if robots_cache:
             save_robots_cache(robots_cache)
