@@ -1165,3 +1165,46 @@ def test_siemens_detail_requires_matching_job_id(monkeypatch):
     assert result["descriptionText"] == "Analyze sales."
     with pytest.raises(ValueError, match="no recognized posting data"):
         collector.jsonld_detail(url + "456", fallback=collector.siemens_posting)
+
+
+@pytest.mark.parametrize("empty", [False, True])
+def test_teamtailor_reads_filtered_board(monkeypatch, empty):
+    url = "https://employer.teamtailor.com/jobs?location=Mumbai"
+    detail = "https://employer.teamtailor.com/jobs/123-analyst"
+    card = """<li class="w-full"><a href="/jobs/123-analyst">
+        <span></span> Analyst</a><div class="text-md mt-4"><span>Mumbai</span></div></li>"""
+    page = '<turbo-frame id="jobs_list">' + ("No matching jobs" if empty else card) + "</turbo-frame>"
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    monkeypatch.setattr(collector, "jsonld_detail", lambda url: {"url": url, "postedDate": "2026-12-03"})
+
+    jobs = list(collector.teamtailor({"career_url": url}))
+    if empty:
+        assert jobs == []
+    else:
+        job, = jobs
+        assert (job["reqId"], job["title"], job["location"], job["applyLink"]) == ("123", "Analyst", "Mumbai", detail)
+        assert job["detail"]() == {"url": detail, "postedDate": "2026-12-03"}
+
+
+@pytest.mark.parametrize("total", [0, 1, 2])
+def test_beiersdorf_reconciles_mumbai_inventory(monkeypatch, total):
+    url = "https://www.beiersdorf.com/career/your-application/job-search?city=Mumbai"
+    detail = "https://www.beiersdorf.com/career/jobs/" + "a" * 32
+    card = f"""<li class="cw-job slider-arrow-right"><a href="{detail}">
+        <div class="cw-job-title">Analyst</div><span>Mumbai, India</span></a></li>"""
+    page = f'<div id="result" data-result-count="{total}">' + (card if total else "") + "</div>"
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    monkeypatch.setattr(collector, "jsonld_detail", lambda url, *, strict: (url, strict))
+
+    jobs = collector.beiersdorf({"career_url": url})
+    if not total:
+        assert list(jobs) == []
+        return
+    job = next(jobs)
+    assert job["location"] == "Mumbai, India"
+    assert job["detail"]() == (detail, False)
+    if total == 1:
+        assert list(jobs) == []
+    else:
+        with pytest.raises(ValueError, match="1 of 2 advertised jobs"):
+            next(jobs)

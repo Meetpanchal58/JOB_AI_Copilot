@@ -2852,13 +2852,13 @@
     {
       "company": "Etraveli Group",
       "cohort": "linkedin_shortlist",
-      "career_portal": "https://etraveligroup.teamtailor.com/jobs",
+      "career_portal": "https://etraveligroup.teamtailor.com/jobs?location=Mumbai",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i",
       "evidence_scope": "Official Mumbai role",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "teamtailor",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -2869,11 +2869,13 @@
         "https://www.etraveligroup.com/contact/"
       ],
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "Official Mumbai role evidence; Teamtailor adapter pending"
+        "state": "ok",
+        "listed": 7,
+        "in_cities": 7,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T17:36:31+00:00",
+        "lookback_days": 7
       }
     },
     {
@@ -3031,13 +3033,13 @@
     {
       "company": "Beiersdorf",
       "cohort": "linkedin_shortlist",
-      "career_portal": "https://www.beiersdorf.com/career/your-application/job-search",
+      "career_portal": "https://www.beiersdorf.com/career/your-application/job-search?city=Mumbai",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://www.beiersdorf.com/career/locations/india",
       "evidence_scope": "NIVEA India head office is in Mumbai",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "beiersdorf",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -3045,8 +3047,13 @@
         "title": "Job Search | Your Application - Beiersdorf"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 1,
+        "in_cities": 1,
+        "kept": 1,
+        "listing_complete": true,
+        "checked_at": "2026-12-03T17:36:59+00:00",
+        "lookback_days": 7
       }
     },
     {
@@ -3173,8 +3180,8 @@
   },
   "candidate_native_states": {
     "blocked": 3,
-    "ok": 86,
-    "unconfigured": 33,
+    "ok": 88,
+    "unconfigured": 31,
     "empty": 7,
     "partial": 4,
     "failed": 2,

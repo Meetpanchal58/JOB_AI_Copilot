@@ -2202,12 +2202,12 @@
     {
       "name": "Etraveli Group",
       "cities": "Mumbai metro",
-      "type": "none",
-      "career_url": "https://etraveligroup.teamtailor.com/jobs",
+      "type": "teamtailor",
+      "career_url": "https://etraveligroup.teamtailor.com/jobs?location=Mumbai",
       "evidence": "https://etraveligroup.teamtailor.com/jobs/8483961-data-analyst-i",
-      "verified": false,
+      "verified": true,
       "enabled": true,
-      "reason": "Official Mumbai role evidence; Teamtailor adapter pending"
+      "last_live_check": "2026-12-03: official Mumbai listing and dated job details verified."
     },
     {
       "name": "Purplle",
@@ -2285,14 +2285,14 @@
     },
     {
       "name": "Beiersdorf",
-      "type": "none",
+      "type": "beiersdorf",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://www.beiersdorf.com/career/your-application/job-search",
+      "career_url": "https://www.beiersdorf.com/career/your-application/job-search?city=Mumbai",
       "evidence": "https://www.beiersdorf.com/career/locations/india",
       "portal_evidence": "NIVEA India head office is in Mumbai",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "verified": true,
+      "last_live_check": "2026-12-03: reconciled the Mumbai search result and verified official posting date and location."
     },
     {
       "name": "Worldline",
