@@ -1,19 +1,196 @@
 <!doctype html>
 <html data-hosted-feed><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Job AI Copilot</title>
 <style>
-:root{color-scheme:dark;font:15px system-ui;background:#11151f;color:#e9edf5}body{max-width:1100px;margin:36px auto;padding:0 18px}h1{margin-bottom:4px}h2{font-size:18px;margin:6px 0}p{line-height:1.5}small,.muted{color:#a6b3c7}header,.job,.review{border-bottom:1px solid #30384b;padding:16px 0}.filters,.actions,.scores{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.filters label{display:grid;gap:5px;flex:1;min-width:130px}select,button,a.action{font:inherit;border:1px solid #414d66;border-radius:7px;background:#202838;color:inherit;padding:8px 12px}button,a.action{cursor:pointer;text-decoration:none}button:disabled{opacity:.5;cursor:default}a.primary,button.primary{background:#93adff;color:#101829}.job{display:grid;grid-template-columns:110px 1fr;gap:15px}.priority{font-weight:bold;color:#a8c4ff}.review{padding:16px;background:#171e2c;border:1px solid #30384b;border-radius:9px;margin-top:12px}.scores>div{padding:12px;border:1px solid #414d66;border-radius:8px;flex:1}.scores strong{font-size:24px;display:block}.choice{display:block;margin:8px 0}.choice small{display:block;margin-left:24px}.jd{white-space:pre-wrap;overflow-wrap:anywhere;max-height:400px;overflow:auto}.error{color:#ffb5ae}@media(max-width:600px){.job{grid-template-columns:1fr}}
-
-:root{font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0b101a;color:#edf2fa;--panel:#121b2a;--border:#28364a;--muted:#a0aec4;--accent:#a9c3ff}*{box-sizing:border-box}body{max-width:1240px;margin:0 auto;padding:26px 30px 64px}header{border:0;padding:0}h1{font-size:30px;letter-spacing:-1px;margin:15px 0 0}h2{font-size:19px;letter-spacing:-.25px}h3{font-size:14px;margin:22px 0 9px}p{margin:8px 0}button,select,a.action{border:1px solid var(--border);background:#182437;padding:9px 13px;border-radius:9px;font-size:13px;font-weight:550}button:hover,a.action:hover{filter:brightness(1.2)}button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #a9c3ff;outline-offset:3px}a.primary,button.primary{background:#a9c3ff;color:#101c34;border-color:#a9c3ff}.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding-bottom:20px}.brand{font-size:17px;font-weight:750;letter-spacing:-.4px}.brandmark{display:inline-grid;place-items:center;background:#a9c3ff;color:#14203a;width:31px;height:31px;border-radius:9px;margin-right:10px}.nav{display:flex;gap:6px}.nav button[aria-pressed=true]{background:#223450;color:#c6d8ff;border-color:#466493}.intro{display:flex;justify-content:space-between;align-items:end;gap:14px;padding:24px 0}.intro p{color:var(--muted)}#runline{font-size:12px;color:var(--muted);text-align:right}.filters{padding:16px;background:var(--panel);border:1px solid var(--border);border-radius:14px;gap:12px}.filters label{min-width:120px;font-size:12px;font-weight:650;color:var(--muted)}.filters select{width:100%;background:#0f1724;color:#e6eefb}#role-count{margin:18px 0 12px;font-size:13px}.job{display:block;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin-bottom:12px}.jobtop{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.identity{display:flex;align-items:flex-start;gap:13px;min-width:0}.companymark{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:11px;background:#24334b;color:#c5d6f3;font-weight:700;letter-spacing:.5px}.company{font-size:13px;color:#b5c4db;font-weight:600}.meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.chip{display:inline-block;background:#1a283c;border:1px solid #2b3d56;border-radius:6px;padding:3px 8px;color:#c2cfe3;font-size:12px}.matchbox{min-width:143px;text-align:right}.matchnumber{font-size:26px;font-weight:750;letter-spacing:-1px;line-height:1.2}.matchnumber small{font-size:12px;font-weight:500;letter-spacing:0}.priority{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.45px;margin-top:5px}.priority.very_high,.priority.high{color:#8adbb9}.priority.medium{color:#f0c98a}.priority.low,.priority.unrated{color:#9daec6}.track{height:5px;border-radius:9px;background:#2b394d;overflow:hidden;margin-top:7px}.track span{display:block;height:100%;background:#8fb5ff}.actions{margin-top:18px;gap:8px}.actions .push{margin-left:auto}.review{background:#0e1623;border:1px solid #2b3d56;padding:20px;border-radius:11px;margin-top:16px}.scores{gap:10px}.scores>div{background:#152235;border-color:#2b3d56;padding:14px}.scores strong{font-size:25px}.choice{background:#152235;border:1px solid #29394f;border-radius:8px;padding:10px 12px;margin:6px 0;font-size:14px;cursor:pointer}.choice input{accent-color:#9ebcff}.choice small{margin-top:4px;line-height:1.4}.jd{background:#0e1623;padding:16px;border-radius:9px;font:13px/1.65 system-ui;max-height:440px}.explain{margin:13px 0 0;color:var(--muted);font-size:13px}.explain summary{cursor:pointer;color:#aac5ff}.explain .scores{margin:12px 0}.trackerhint{color:var(--muted);font-size:12px}.trackerstatus{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:15px}.trackerstatus label{font-size:12px;color:var(--muted)}.empty{padding:40px;text-align:center;border:1px dashed var(--border);border-radius:12px;color:var(--muted)}[hidden]{display:none!important}@media(max-width:640px){body{padding:16px}.topbar,.intro{align-items:flex-start;flex-direction:column}#runline{text-align:left}.job{padding:15px}.jobtop{gap:10px}.companymark{width:35px;height:35px}.matchbox{min-width:82px}.matchnumber{font-size:21px}.actions .push{margin-left:0}.filters label{min-width:135px}.scores>div{min-width:115px}}
+:root {
+  color-scheme: dark;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #0b101a;
+  color: #edf2fa;
+  --panel: #131d2b;
+  --inset: #0f1724;
+  --border: #2b394e;
+  --muted: #a5b3c9;
+  --accent: #b2c7ff;
+}
+* { box-sizing: border-box; }
+body { max-width: 1200px; margin: 0 auto; padding: 26px 32px 64px; }
+h1 { margin: 0; font-size: clamp(27px, 4vw, 36px); line-height: 1.15; letter-spacing: -.045em; }
+h2 { font-size: 19px; letter-spacing: -.025em; margin: 4px 0; overflow-wrap: anywhere; }
+h3 { font-size: 14px; margin: 22px 0 9px; }
+p { margin: 8px 0; }
+small, .muted { color: var(--muted); }
+button, select, a.action {
+  border: 1px solid var(--border);
+  background: #1a293c;
+  color: inherit;
+  border-radius: 9px;
+  padding: 9px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+button, a.action { cursor: pointer; text-decoration: none; }
+button:hover, a.action:hover { filter: brightness(1.18); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+a.primary, button.primary { background: var(--accent); color: #121e36; border-color: var(--accent); }
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 19px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 750; letter-spacing: -.025em; }
+.brandmark { display: grid; place-items: center; background: var(--accent); color: #14203a; width: 31px; height: 31px; border-radius: 9px; }
+.nav, .sort { display: flex; gap: 4px; padding: 3px; background: var(--inset); border: 1px solid var(--border); border-radius: 11px; }
+.nav button, .sort button { padding: 7px 10px; background: transparent; border-color: transparent; white-space: nowrap; }
+.nav button[aria-pressed=true], .sort button[aria-pressed=true] { color: #dde7ff; background: #243654; border-color: #394f73; }
+.intro { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 30px 0 19px; }
+.intro p, .feed-health { color: var(--muted); }
+.intro p { margin-bottom: 0; }
+.refresh-controls { text-align: right; }
+.refresh-controls p, .feed-health { font-size: 12px; }
+.feed-health { margin-bottom: 18px; padding: 9px 13px; background: var(--inset); border: 1px solid var(--border); border-radius: 10px; }
+.feed-health p { margin: 0; }
+.feed-health .explain { margin-top: 4px; }
+#source-list { border-top: 1px solid var(--border); margin-top: 9px; padding-top: 8px; max-height: 260px; overflow: auto; }
+#source-list p { padding: 4px 0; overflow-wrap: anywhere; }
+#source-list a { color: var(--accent); }
+.filters { padding: 15px; background: var(--panel); border: 1px solid var(--border); border-radius: 15px; }
+#filter-fields { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.filter-field { display: grid; gap: 5px; }
+.filter-label { font-size: 12px; color: var(--muted); font-weight: 650; }
+.filter-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; text-align: left; background: var(--inset); }
+.filter-trigger span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-trigger.is-filtered { border-color: #445978; color: #dbe6ff; }
+.filter-chevron { color: var(--accent); }
+.filter-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #435674;
+  border-radius: 12px;
+  background: #172336;
+  color: inherit;
+  box-shadow: 0 14px 30px #03060dbb;
+}
+.filter-panel input[type=search] { width: 100%; padding: 9px; margin-bottom: 5px; background: var(--inset); color: inherit; border: 1px solid var(--border); border-radius: 7px; font: inherit; }
+.filter-option { display: flex; gap: 9px; align-items: center; padding: 8px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
+.filter-option:hover, .filter-option:has(:checked) { background: #243654; }
+.filter-option input { margin: 0; accent-color: var(--accent); }
+.filter-empty { padding: 5px 8px; color: var(--muted); }
+.filter-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
+#active-filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.active-filter { font-size: 11px; padding: 4px 8px; border-radius: 16px; color: #d6e3ff; }
+#reset-filters { flex: none; padding: 5px 8px; background: transparent; color: var(--muted); }
+.results-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 12px; }
+#role-count { margin: 0; font-size: 17px; font-weight: 700; }
+#feed-scope { margin: 3px 0 0; font-size: 12px; }
+#feed-scope:empty { display: none; }
+.job { background: var(--panel); border: 1px solid var(--border); border-radius: 15px; padding: 18px 20px; margin-bottom: 10px; }
+.jobtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.identity { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.identity > div:last-child { min-width: 0; }
+.companymark { display: grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 10px; background: #23344e; color: #d4e1fc; font-weight: 750; }
+.company { font-size: 12px; color: #bccce5; font-weight: 650; }
+.meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.chip { display: inline-block; background: #1b2a3e; border-radius: 6px; padding: 3px 7px; color: #cbd7e9; font-size: 11px; overflow-wrap: anywhere; }
+.matchbox { min-width: 120px; background: var(--inset); padding: 8px 10px; border-radius: 9px; text-align: right; }
+.matchnumber { font-size: 24px; font-weight: 750; letter-spacing: -.04em; line-height: 1.15; }
+.matchnumber small { font-size: 11px; font-weight: 500; letter-spacing: 0; }
+.priority { display: inline-block; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .025em; margin-top: 4px; }
+.priority.very_high, .priority.high { color: #90e1c1; }
+.priority.medium { color: #f0c98a; }
+.priority.low, .priority.unrated { color: var(--muted); }
+.track { height: 4px; border-radius: 4px; background: #2b394d; overflow: hidden; margin-top: 5px; }
+.track span { display: block; height: 100%; background: #91b6ff; }
+.actions, .scores { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.actions { margin-top: 13px; border-top: 1px solid var(--border); padding-top: 12px; }
+.actions .push { margin-left: auto; }
+.review, .jd { background: var(--inset); border-radius: 9px; padding: 16px; margin-top: 12px; }
+.scores > div, .choice { background: #1b2a3e; border-radius: 8px; padding: 10px 12px; }
+.scores > div { flex: 1; min-width: 115px; }
+.scores strong { font-size: 23px; display: block; }
+.choice { display: block; margin: 6px 0; cursor: pointer; }
+.choice small { display: block; margin-left: 20px; }
+.choice input { accent-color: var(--accent); }
+.jd { font: 13px/1.65 system-ui; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow: auto; }
+.explain { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.explain summary { cursor: pointer; color: var(--accent); }
+.explain .scores { margin: 12px 0; }
+.trackerstatus { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.trackerstatus label { color: var(--muted); }
+.empty { padding: 35px 16px; text-align: center; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); }
+.error { color: #ffb5ae; }
+[hidden] { display: none !important; }
+@media (max-width: 890px) { #filter-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  body { padding: 14px 13px 40px; }
+  .topbar { flex-wrap: wrap; gap: 7px; padding-bottom: 12px; }
+  .brand { font-size: 14px; gap: 6px; }
+  .brandmark { width: 25px; height: 25px; border-radius: 7px; }
+  .nav { gap: 1px; }
+  .nav button { font-size: 11px; padding: 6px 7px; }
+  .intro { padding: 19px 0 12px; gap: 10px; }
+  .refresh-controls { flex: 0 0 108px; }
+  .refresh-controls button { font-size: 12px; padding: 6px 8px; }
+  .refresh-controls p { font-size: 11px; }
+  .feed-health { margin-bottom: 12px; }
+  #filter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filter-footer { align-items: flex-start; }
+  .results-bar { align-items: flex-start; flex-direction: column; }
+  .job { padding: 13px; }
+  .jobtop { gap: 8px; }
+  .companymark { width: 29px; height: 29px; font-size: 11px; }
+  .identity { gap: 7px; }
+  .matchbox { min-width: 72px; padding: 6px; }
+  .matchnumber { font-size: 19px; }
+  .actions .push { margin-left: 0; }
+}
 </style></head><body>
-<header><div class="topbar"><div class="brand"><span class="brandmark">J</span>Job AI Copilot</div><nav class="nav"><button id="discover" aria-pressed="true">Discover jobs</button><button id="applications" aria-pressed="false">My applications</button></nav></div><div class="intro"><div><h1 id="heading">Discover your next role</h1><p id="subtitle">Personalized analytics, data science and AI opportunities in the Mumbai metro area.</p></div><button id="refresh-now" class="primary" disabled>Refresh jobs</button><p id="refresh-state" role="status"></p><p id="runline" role="status">Loading jobs…</p><details id="source-health" class="explain"><summary>Collection health</summary><div id="source-list"></div></details></div><div class="filters" id="filters">
-<label>Status<select id="status"><option value="open">Open</option><option value="unverified">Unverified</option><option value="">Open and unverified</option></select></label>
-<label>Posted<select id="date"><option value="1">Last 1 day</option><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="">All dates</option></select></label>
-<label>Role<select id="role"><option value="">All roles</option></select></label>
-<label>Priority<select id="priority"><option value="">All priorities</option></select></label>
-<label>Company<select id="company"><option value="">All companies</option></select></label>
-<label>Relevance<select id="relevance"><option value="relevant" selected>Recommended + stretch</option><option value="recommended">Recommended only</option><option value="stretch">Stretch roles</option><option value="review">Needs review</option><option value="all">All collected roles</option></select></label><label>Sort<select id="sort"><option value="date">Newest first</option><option value="match">Best match</option></select></label>
-<button id="reset-filters" type="button">Reset filters</button>
-</div><p id="role-count" class="muted" aria-live="polite"></p><p id="feed-scope" class="muted"></p></header><main id="feed"></main>
+<header>
+  <div class="topbar">
+    <div class="brand"><span class="brandmark" aria-hidden="true">J</span>Job AI Copilot</div>
+    <nav class="nav" aria-label="Job feed">
+      <button id="discover" aria-pressed="true">Discover jobs</button>
+      <button id="applications" aria-pressed="false">My applications</button>
+    </nav>
+  </div>
+  <div class="intro">
+    <div><h1 id="heading">Discover your next role</h1><p id="subtitle">Analytics, data science and AI jobs in Mumbai.</p></div>
+    <div class="refresh-controls">
+      <button id="refresh-now" class="primary" disabled>Refresh jobs</button>
+      <p id="refresh-state" role="status"></p>
+    </div>
+  </div>
+  <div class="feed-health">
+    <p id="runline" role="status">Loading jobs…</p>
+    <details id="source-health" class="explain"><summary>Collection health</summary><div id="source-list"></div></details>
+  </div>
+  <section class="filters" id="filters" aria-label="Filter jobs">
+    <div id="filter-fields"></div>
+    <div class="filter-footer">
+      <div id="active-filters" aria-label="Active filters"></div>
+      <button id="reset-filters" type="button">Reset filters</button>
+    </div>
+  </section>
+  <div class="results-bar">
+    <div>
+      <p id="role-count" aria-live="polite"></p>
+      <p id="feed-scope" class="muted"></p>
+    </div>
+    <div id="sort" class="sort" role="group" aria-label="Sort listings">
+      <button type="button" data-sort="date" aria-pressed="true">Newest first</button>
+      <button type="button" data-sort="match" aria-pressed="false">Best match</button>
+    </div>
+  </div>
+</header>
+<main id="feed" aria-label="Job listings"></main>
 <script>
 const $=id=>document.getElementById(id), E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 let jobs=[], features={}, version="", busy=false, tab="discover";
@@ -24,27 +201,171 @@ try{const saved=JSON.parse(localStorage.getItem(TRACK_KEY)||"{}");if(saved&&type
 const states=["Applied","Recruiter screening","Interview","Offer","Rejected","Withdrawn"];
 function persist(next){try{localStorage.setItem(TRACK_KEY,JSON.stringify(next));tracked=next;return true}catch(e){alert("Could not save your application. Browser storage is unavailable.");return false}}
 function markApplied(j){if(persist({...tracked,[j.id]:{job:j,status:"Applied",appliedAt:new Date().toISOString()}}))render()}
-function switchTab(next){tab=next;$("discover").setAttribute("aria-pressed",String(next==="discover"));$("applications").setAttribute("aria-pressed",String(next==="applications"));$("heading").textContent=next==="discover"?"Discover your next role":"My applications";$("subtitle").textContent=next==="discover"?"Personalized analytics, data science and AI opportunities in the Mumbai metro area.":"Your application history and progress. Saved in this browser."; $("filters").hidden=next!=="discover";render()}
+function switchTab(next){tab=next;$("discover").setAttribute("aria-pressed",String(next==="discover"));$("applications").setAttribute("aria-pressed",String(next==="applications"));$("heading").textContent=next==="discover"?"Discover your next role":"My applications";$("subtitle").textContent=next==="discover"?"Analytics, data science and AI jobs in Mumbai.":"Your application history and progress. Saved in this browser."; $("filters").hidden=$("sort").hidden=next!=="discover";render()}
 $("discover").onclick=()=>switchTab("discover");$("applications").onclick=()=>switchTab("applications");
 window.addEventListener("storage",e=>{if(e.key===TRACK_KEY){try{tracked=JSON.parse(e.newValue||"{}");render()}catch(e){}}});
 
 const labels={very_high:"Very high",high:"High",medium:"Medium",low:"Low",unrated:"Not rated"};
 const dateOf=j=>j.postedDate||j.firstSeen||"";
-const postedAge=j=>{const d=Date.parse(j.postedDate);return Number.isFinite(d)?Math.max(0,Math.floor((Date.now()-d)/86400000)):Infinity};
+const mumbaiCalendar=new Intl.DateTimeFormat("en-CA",{
+  timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"
+});
+function mumbaiDay(value){
+  const parts=Object.fromEntries(mumbaiCalendar.formatToParts(value).map(part=>[part.type,part.value]));
+  return parts.year+"-"+parts.month+"-"+parts.day;
+}
+function postedDay(value){
+  if(!value)return "";
+  if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+  const timestamp=Date.parse(value);
+  return Number.isFinite(timestamp)?mumbaiDay(timestamp):"";
+}
+const dateOffsets={today:0,yesterday:1,"3":2,"7":6};
+function dateCutoff(selected){
+  if(!selected.size)return "";
+  const offset=Math.max(...[...selected].map(key=>dateOffsets[key]));
+  const day=new Date(mumbaiDay(new Date())+"T00:00:00Z");
+  day.setUTCDate(day.getUTCDate()-offset);
+  return day.toISOString().slice(0,10);
+}
 async function api(path,body,read=r=>r.json()){const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store"}:{cache:"no-store"});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(typeof d.detail==="string"?d.detail:"Request failed: "+r.status)}return read(r)}
 function button(text,fn,cls){const b=E("button",text,cls);b.onclick=fn;return b}
-const facetIds=["role","priority","company"];
 const roleLabel=role=>({DA:"Data Analyst",BA:"Business Analyst",PA:"Product / Growth Analyst"}[role]||role);
 const priorityOf=j=>j.match?.priority||"unrated";
 const cleanLoc=loc=>{if(typeof loc!=="string"||!/[{[]/.test(loc))return loc;const seen=[];for(const p of loc.split("|").map(x=>x.trim())){if(!p||/^[{[]/.test(p)||/['"]\w+['"]\s*:/.test(p)||seen.includes(p))continue;seen.push(p)}return seen.join(" | ")};
 const unique=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-function setOptions(id, options){
-  const select=$(id), previous=select.value;
-  const next=[select.options[0],...options.map(([value,label])=>new Option(label,value))];
-  if(next.length!==select.options.length||next.some((o,i)=>o.value!==select.options[i].value||o.text!==select.options[i].text)){
-    select.replaceChildren(...next);
-    select.value=options.some(([value])=>value===previous)?previous:"";
+const filters={
+  date:{title:"Posted", all:"All dates", initial:["7"], options:[
+    ["today","Today"],["yesterday","Since yesterday"],["3","Last 3 days"],["7","Last 7 days"]]},
+  status:{title:"Status", all:"All statuses", initial:["open"], options:[["open","Open"],["unverified","Unverified"]]},
+  role:{title:"Role", all:"All roles"},
+  priority:{title:"Priority", all:"All priorities"},
+  company:{title:"Company", all:"All companies", searchable:true},
+  relevance:{title:"Relevance", all:"All collected roles", initial:["recommended","stretch"], options:[
+    ["recommended","Recommended"],["stretch","Stretch roles"],["review","Needs review"]]}
+};
+let sortOrder="date";
+
+for(const [id,filter] of Object.entries(filters)){
+  filter.selected=new Set(filter.initial);
+  const field=E("div",null,"filter-field");
+  field.append(E("span",filter.title,"filter-label"));
+  filter.trigger=E("button",null,"filter-trigger");
+  filter.trigger.id=id;
+  filter.trigger.type="button";
+  filter.trigger.setAttribute("aria-label",filter.title);
+  filter.trigger.setAttribute("popovertarget",id+"-choices");
+  filter.trigger.setAttribute("aria-describedby",id+"-selection");
+  filter.summary=E("span");
+  filter.summary.id=id+"-selection";
+  filter.trigger.append(filter.summary,E("span","⌄","filter-chevron"));
+  filter.panel=E("div",null,"filter-panel");
+  filter.panel.id=id+"-choices";
+  filter.panel.setAttribute("popover","auto");
+  filter.panel.setAttribute("role","group");
+  filter.panel.setAttribute("aria-label",filter.title+" options");
+  if(filter.searchable){
+    filter.search=E("input");
+    filter.search.type="search";
+    filter.search.placeholder="Find a company";
+    filter.search.setAttribute("aria-label","Find a company");
+    filter.search.oninput=()=>searchChoices(filter);
+    filter.panel.append(filter.search);
   }
+  filter.choices=E("div",null,"filter-choices");
+  filter.panel.append(filter.choices);
+  filter.panel.addEventListener("beforetoggle",event=>{
+    if(event.newState==="open")placeFilterPanel(filter);
+  });
+  field.append(filter.trigger,filter.panel);
+  $("filter-fields").append(field);
+}
+function placeFilterPanel(filter){
+  const rect=filter.trigger.getBoundingClientRect();
+  const width=Math.min(Math.max(rect.width,242),document.documentElement.clientWidth-24);
+  const below=window.innerHeight-rect.bottom-16;
+  const above=rect.top-16;
+  const openAbove=below<210&&above>below;
+  filter.panel.style.width=width+"px";
+  filter.panel.style.left=Math.max(12,Math.min(rect.left,document.documentElement.clientWidth-width-12))+"px";
+  filter.panel.style.top=openAbove?"auto":rect.bottom+6+"px";
+  filter.panel.style.bottom=openAbove?window.innerHeight-rect.top+6+"px":"auto";
+  filter.panel.style.maxHeight=Math.min(340,openAbove?above:below)+"px";
+}
+function repositionFilterPanels(){
+  for(const filter of Object.values(filters)){
+    if(filter.panel.matches(":popover-open"))placeFilterPanel(filter);
+  }
+}
+window.addEventListener("resize",repositionFilterPanels);
+window.addEventListener("scroll",repositionFilterPanels);
+
+function searchChoices(filter){
+  const query=filter.search?.value.trim().toLocaleLowerCase()||"";
+  let matches=0;
+  for(const option of filter.choices.querySelectorAll("label[data-choice]")){
+    option.hidden=Boolean(query&&!option.textContent.toLocaleLowerCase().includes(query));
+    if(!option.hidden)matches++;
+  }
+  filter.empty.hidden=matches>0||!query;
+}
+function setOptions(filter, options){
+  const signature=JSON.stringify(options);
+  if(filter.signature!==signature){
+    filter.signature=signature;
+    filter.choices.replaceChildren();
+    for(const [value,label] of [["",filter.all],...options]){
+      const option=E("label",null,"filter-option");
+      if(value)option.dataset.choice=value;
+      const input=E("input");
+      input.type="checkbox";
+      input.value=value;
+      input.onchange=()=>{
+        if(!value)filter.selected.clear();
+        else if(input.checked)filter.selected.add(value);
+        else filter.selected.delete(value);
+        render();
+      };
+      option.append(input,E("span",label));
+      filter.choices.append(option);
+    }
+    filter.empty=E("p","No matching companies.","filter-empty");
+    filter.choices.append(filter.empty);
+    searchChoices(filter);
+  }
+  for(const input of filter.choices.querySelectorAll("input")){
+    input.checked=input.value?filter.selected.has(input.value):!filter.selected.size;
+  }
+  const selected=options.filter(([value])=>filter.selected.has(value));
+  filter.trigger.classList.toggle("is-filtered",selected.length>0);
+  filter.summary.textContent=selected.length>1?selected.length+" selected":selected[0]?.[1]||filter.all;
+}
+function renderFilters(){
+  const active=$("active-filters");
+  active.replaceChildren();
+  for(const filter of Object.values(filters)){
+    setOptions(filter,filter.options||[]);
+    const values=(filter.options||[]).filter(([value])=>filter.selected.has(value));
+    if(!values.length)continue;
+    const label=values.length>2?values.length+" selected":values.map(([,name])=>name).join(", ");
+    const chip=button(filter.title+": "+label+" ×",()=>{
+      filter.selected.clear();
+      render();
+      filter.trigger.focus();
+    },"active-filter");
+    chip.setAttribute("aria-label","Clear "+filter.title.toLowerCase()+" filter");
+    active.append(chip);
+  }
+}
+const matches=(filter,value)=>!filter.selected.size||filter.selected.has(value);
+function setSort(value){
+  sortOrder=value;
+  for(const control of $("sort").querySelectorAll("button")){
+    control.setAttribute("aria-pressed",String(control.dataset.sort===value));
+  }
+}
+for(const control of $("sort").querySelectorAll("button")){
+  control.onclick=()=>{setSort(control.dataset.sort);render()};
 }
 function render(){
   $("applications").textContent="My applications ("+Object.keys(tracked).length+")";
@@ -56,22 +377,28 @@ function render(){
     if(!records.length)$("feed").append(E("div","No applications yet. Use Mark as applied after submitting on an employer website.","empty"));
     return;
   }
-  const days=+$("date").value, relevance=$("relevance").value;
-  const status=$("status").value;
+  const cutoff=dateCutoff(filters.date.selected);
   const available=jobs.filter(j=>!tracked[j.id]);
-  const byStatus=available.filter(j=>!status||(j.liveStatusUnverified===true?"unverified":"open")===status);
-  const dated=byStatus.filter(j=>!days||postedAge(j)<days);
-  const scoped=dated.filter(j=>relevance==="all"||(relevance==="relevant"?["recommended","stretch"].includes(j.match?.visibility):j.match?.visibility===relevance));
-  setOptions("role",unique(scoped.map(j=>j.match?.role)).map(role=>[role,roleLabel(role)]));
-  setOptions("priority",Object.keys(labels).filter(priority=>scoped.some(j=>priorityOf(j)===priority)).map(priority=>[priority,labels[priority]]));
-  // Keep company choices available regardless of the other filters.
-  const companies=unique(jobs.map(j=>j.company)).map(company=>[company,company]);
-  setOptions("company",companies);
+  const byStatus=available.filter(j=>matches(filters.status,j.liveStatusUnverified===true?"unverified":"open"));
+  const dated=byStatus.filter(j=>!cutoff||postedDay(j.postedDate)>=cutoff);
+  const scoped=dated.filter(j=>matches(filters.relevance,j.match?.visibility));
+  const roles=unique(jobs.map(j=>j.match?.role));
+  const companies=unique(jobs.map(j=>j.company));
+  for(const [filter,values] of [[filters.role,roles],[filters.company,companies],
+    [filters.priority,unique(jobs.map(priorityOf))]]){
+    for(const value of filter.selected)if(!values.includes(value))filter.selected.delete(value);
+  }
+  filters.role.options=unique([...scoped.map(j=>j.match?.role),...filters.role.selected])
+    .map(role=>[role,roleLabel(role)]);
+  filters.priority.options=Object.keys(labels)
+    .filter(priority=>filters.priority.selected.has(priority)||scoped.some(j=>priorityOf(j)===priority))
+    .map(priority=>[priority,labels[priority]]);
+  filters.company.options=companies.map(company=>[company,company]);
+  renderFilters();
 
-  const role=$("role").value, priority=$("priority").value, company=$("company").value;
-  const list=scoped.filter(j=>(!role||j.match?.role===role)
-    &&(!priority||priorityOf(j)===priority)&&(!company||j.company===company));
-  list.sort((a,b)=>($("sort").value==="match"?((b.match?.score??-1)-(a.match?.score??-1)):0)||dateOf(b).localeCompare(dateOf(a)));
+  const list=scoped.filter(j=>matches(filters.role,j.match?.role)
+    &&matches(filters.priority,priorityOf(j))&&matches(filters.company,j.company));
+  list.sort((a,b)=>(sortOrder==="match"?((b.match?.score??-1)-(a.match?.score??-1)):0)||dateOf(b).localeCompare(dateOf(a)));
   $("role-count").textContent=feedLoaded?list.length+(list.length===1?" listing":" listings"):"";
   if(feedLoaded&&(jobs.length||closedOrExpired)){
     const unverified=jobs.filter(j=>j.liveStatusUnverified===true).length;
@@ -95,11 +422,14 @@ function render(){
   $("feed").append(E("p",message,"empty"));
 }
 $("reset-filters").onclick=()=>{
-  for(const id of facetIds)$(id).value="";
-  $("status").value="open";
-  $("date").value="7";
-  $("relevance").value="relevant";
-  $("sort").value="date";
+  for(const filter of Object.values(filters)){
+    filter.selected=new Set(filter.initial);
+    if(filter.search){
+      filter.search.value="";
+      searchChoices(filter);
+    }
+  }
+  setSort("date");
   render();
 };
 function row(j,record=null){const r=E("article",null,"job"),top=E("div",null,"jobtop"),identity=E("div",null,"identity"),brand=E("div",(j.company||"Job").split(/[^a-zA-Z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""),"companymark"),details=E("div"),m=j.match||{};
@@ -175,7 +505,5 @@ async function refresh(){
 let refreshRequested=false, requestBaseline="";
 async function checkRefresh(){const b=$("refresh-now"),s=$("refresh-state");try{const v=await api("api/feed/refresh-status");b.disabled=!v.configured||v.running||refreshRequested;if(!v.configured){s.textContent="Manual refresh not configured";return}if(v.running){s.textContent=(v.mode==="quick"?"Updating in the background (quick check of new and blocked sources). ":"Updating in the background. ")+"You can keep browsing; new jobs appear automatically.";refreshRequested=false}else if(refreshRequested&&v.execution===requestBaseline){s.textContent="Refresh requested; waiting for execution";}else{refreshRequested=false;b.disabled=false;s.textContent=v.failed?"Last collection failed":v.completed?"Last collection completed: "+new Date(v.completed).toLocaleString():"Ready to refresh";await refresh()}}catch(e){b.disabled=true;s.textContent=e.message}}
 $("refresh-now").onclick=async()=>{const b=$("refresh-now");b.disabled=true;try{const before=await api("api/feed/refresh-status");requestBaseline=before.execution;await api("api/feed/refresh",{});refreshRequested=true;$("refresh-state").textContent="Updating in the background. You can keep browsing; new jobs appear automatically."}catch(e){$("refresh-state").textContent=e.message;b.disabled=false}};
-for(const select of $("filters").querySelectorAll("select"))select.onchange=render;
-$("status").onchange=()=>{if($("status").value==="unverified")$("relevance").value="all";render()};
 render();refresh();checkRefresh();setInterval(refresh,60000);setInterval(checkRefresh,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh()});
 </script></body></html>

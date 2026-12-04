@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -52,15 +53,33 @@ def test_dashboard_distinguishes_empty_from_unreadable_feed(dashboard, tmp_path)
     assert dashboard.get("/healthz").status_code == 200
 
 
+def choose_hosted_filters(page, field, *labels):
+    trigger = page.locator("#" + field)
+    panel = page.locator(f"#{field}-choices")
+    if not panel.is_visible():
+        trigger.click()
+    for label in labels:
+        panel.get_by_role("checkbox", name=label, exact=True).click()
+    page.keyboard.press("Escape")
+
+
 @pytest.mark.e2e
 def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp_path):
-    today = datetime.now(UTC).date()
+    # The browser runs in UTC while the feed has already rolled over to the next Mumbai date.
+    now = datetime(2026, 12, 4, 19, tzinfo=UTC)
+    today = now.astimezone(ZoneInfo("Asia/Kolkata")).date()
     jobs = [
         {"id": "growth role", "company": "Acme", "title": "Growth Analyst", "descriptionText": "Design A/B tests",
          "location": "Mumbai or Pune", "postedDate": today.isoformat(), "target": True},
         {"id": "reporting", "company": "Globex", "title": "Reporting Analyst", "descriptionText": "Credit risk dashboards",
          "areas": ["bi"], "location": "Navi Mumbai", "postedDate": (today - timedelta(days=2)).isoformat()},
         {"id": "pricing", "title": "Pricing Analyst", "location": "Thane", "firstSeen": today.isoformat(), "postedDate": (today - timedelta(days=10)).isoformat()},
+        {"id": "previous-day", "title": "Research Analyst", "location": "Mumbai",
+         "postedDate": (today - timedelta(days=1)).isoformat()},
+        {"id": "six-days", "title": "Technical Analyst", "location": "Mumbai",
+         "postedDate": (today - timedelta(days=6)).isoformat()},
+        {"id": "seven-days", "title": "Operations Analyst", "location": "Mumbai",
+         "postedDate": (today - timedelta(days=7)).isoformat()},
         {"id": "undated", "title": "Undated analyst", "location": "Mumbai", "firstSeen": today.isoformat()},
         {"id": "forecasting", "title": "Forecasting Analyst", "location": "Pune",
          "postedDate": (today - timedelta(days=20)).isoformat()},
@@ -70,6 +89,7 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=_CHROMIUM or None)
         page = browser.new_page(timezone_id="UTC")
+        page.clock.set_fixed_time(now)
 
         def serve(route):
             response = dashboard.get(route.request.url)
@@ -79,22 +99,28 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         page.goto("https://dashboard.example.run.app/")
         cards = page.locator("#feed article")
         expect(cards).to_have_count(0)  # no resume in this fixture; recommended stays empty
-        page.locator("#relevance").select_option("all")
-        expect(cards).to_have_count(2)
-        expect(page.locator("#role-count")).to_have_text("2 listings")
-        expect(page.get_by_role("link", name="Open in local app")).to_have_count(0)
-        for value, count in [("1", 1), ("3", 2), ("7", 2), ("14", 3), ("", 4)]:
-            page.locator("#date").select_option(value)
-            expect(cards).to_have_count(count)
-        page.locator("#role").select_option("PA")
-        expect(cards).to_have_count(1)
-        page.locator("#role").select_option("")
-        page.locator("#priority").select_option("unrated")
+        choose_hosted_filters(page, "relevance", "All collected roles")
         expect(cards).to_have_count(4)
+        expect(page.locator("#role-count")).to_have_text("4 listings")
+        expect(page.get_by_role("link", name="Open in local app")).to_have_count(0)
+        for label, count in [("Today", 1), ("Since yesterday", 2), ("Last 3 days", 3),
+                             ("Last 7 days", 4), ("All dates", 7)]:
+            choose_hosted_filters(page, "date", "All dates")
+            if label != "All dates":
+                choose_hosted_filters(page, "date", label)
+            expect(cards).to_have_count(count)
+        choose_hosted_filters(page, "date", "Today", "Last 3 days")
+        expect(cards).to_have_count(3)
+        choose_hosted_filters(page, "date", "All dates")
+        choose_hosted_filters(page, "role", "Product / Growth Analyst")
+        expect(cards).to_have_count(1)
+        choose_hosted_filters(page, "role", "All roles")
+        choose_hosted_filters(page, "priority", "Not rated")
+        expect(cards).to_have_count(7)
         expect(page.get_by_text("Posting date unknown", exact=False)).to_have_count(1)
         expect(page.locator("#city")).to_have_count(0)
         cards.first.get_by_role("button", name="Mark as applied").click()
-        expect(cards).to_have_count(3)
+        expect(cards).to_have_count(6)
         page.locator("#applications").click()
         expect(cards).to_have_count(1)
         page.reload()
@@ -111,7 +137,7 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
     from backend.services import personalized_match
 
     monkeypatch.setattr(personalized_match, "match", lambda job, _: job["fixture_match"])
-    today = datetime.now(UTC).date()
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     recent = today.isoformat()
     yesterday = (today - timedelta(days=1)).isoformat()
     older = (today - timedelta(days=10)).isoformat()
@@ -130,7 +156,7 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
     stretch = job("Cobalt", "Andheri", "DA", "stretch", "medium", 60)
     old = job("Dune", "Vashi", "ML Engineer", "recommended", "low", 40, older)
     closed = job("Closed", "Mumbai", "AI Engineer", "recommended", "high", 80, status="closed")
-    expired = job("Expired", "Thane", "AI Engineer", "recommended", "high", 80, closingDate=yesterday)
+    expired = job("Expired", "Thane", "AI Engineer", "recommended", "high", 80, closingDate=(today - timedelta(days=2)).isoformat())
     feed = tmp_path / "jobs.json"
     feed.write_text(json.dumps([acme, beacon, stretch, old, closed, expired]), encoding="utf-8")
     origin = "https://dashboard.example.run.app"
@@ -147,19 +173,19 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         page.goto(origin + "/")
         cards = page.locator("#feed article")
         count = page.locator("#role-count")
-        company = page.locator("#company")
+        company = page.locator("#company-choices")
         # The default view is Recommended + stretch; narrow it to Recommended for the facet checks below.
         expect(count).to_have_text("3 listings")
-        expect(page.locator("#relevance")).to_have_value("relevant")
-        page.locator("#relevance").select_option("recommended")
+        expect(page.locator("#relevance-selection")).to_have_text("2 selected")
+        choose_hosted_filters(page, "relevance", "Stretch roles")
         expect(count).to_have_text("2 listings")
-        expect(company.locator("option")).to_have_text(["All companies", "Acme", "Beacon", "Cobalt", "Dune"])
-        expect(page.locator("#role option")).to_have_text(["All roles", "Business Analyst", "Data Engineer"])
-        expect(page.locator("#priority option")).to_have_text(["All priorities", "Very high", "High"])
+        expect(company.locator("label")).to_have_text(["All companies", "Acme", "Beacon", "Cobalt", "Dune"])
+        expect(page.locator("#role-choices label")).to_have_text(["All roles", "Business Analyst", "Data Engineer"])
+        expect(page.locator("#priority-choices label")).to_have_text(["All priorities", "Very high", "High"])
         expect(page.locator("#feed-scope")).to_contain_text("2 closed or past deadline")
         expect(page.locator("#feed-scope")).to_contain_text("1 outside this relevance view")
         expect(cards.first).to_contain_text("Acme vacancy")
-        page.locator("#sort").select_option("match")
+        page.get_by_role("button", name="Best match").click()
         expect(cards.first).to_contain_text("Beacon vacancy")
         first = cards.first
         first.get_by_role("button", name="Job description").click()
@@ -167,32 +193,40 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         expect(first.get_by_role("link", name="Apply on company site")).to_have_attribute(
             "href", "https://careers.example.test/jobs/Beacon"
         )
-        company.select_option("Acme")
-        page.locator("#role").select_option("Data Engineer")
+        choose_hosted_filters(page, "company", "Acme", "Beacon")
+        expect(cards).to_have_count(2)
+        choose_hosted_filters(page, "company", "Beacon")
+        choose_hosted_filters(page, "role", "Data Engineer")
         expect(cards).to_have_count(0)
         expect(count).to_have_text("0 listings")
         expect(page.get_by_text("No roles match these filters.")).to_be_visible()
         page.get_by_role("button", name="Reset filters").click()
         expect(cards).to_have_count(3)
-        expect(page.locator("#relevance")).to_have_value("relevant")
-        page.locator("#relevance").select_option("all")
-        expect(company.locator("option")).to_have_text(["All companies", "Acme", "Beacon", "Cobalt", "Dune"])
-        page.locator("#date").select_option("")
-        expect(company.locator("option").last).to_have_text("Dune")
-        company.select_option("Dune")
+        expect(page.locator("#relevance-selection")).to_have_text("2 selected")
+        choose_hosted_filters(page, "relevance", "All collected roles")
+        expect(company.locator("label")).to_have_text(["All companies", "Acme", "Beacon", "Cobalt", "Dune"])
+        choose_hosted_filters(page, "date", "All dates")
+        expect(company.locator("label").last).to_have_text("Dune")
+        page.locator("#company").click()
+        page.get_by_role("searchbox", name="Find a company").fill("dun")
+        expect(company.get_by_role("checkbox", name="Acme")).to_be_hidden()
+        choose_hosted_filters(page, "company", "Dune")
+        page.locator("#company").click()
+        page.get_by_role("searchbox", name="Find a company").clear()
+        page.keyboard.press("Escape")
 
         # Replace the jobs file without changing the metadata, as can happen between cloud object writes.
         echo = job("Echo", "Powai", "PA", "recommended", "medium", 70)
         feed.write_text(json.dumps([acme, echo]), encoding="utf-8")
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-        expect(company.locator("option")).to_have_text(["All companies", "Acme", "Echo"])
-        expect(company).to_have_value("")
+        expect(company.locator("label")).to_have_text(["All companies", "Acme", "Echo"])
+        expect(page.locator("#company-selection")).to_have_text("All companies")
         expect(count).to_have_text("2 listings")
-        company.select_option("Acme")
+        choose_hosted_filters(page, "company", "Acme")
         feed.write_text(json.dumps([acme]), encoding="utf-8")
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-        expect(company.locator("option")).to_have_text(["All companies", "Acme"])
-        expect(company).to_have_value("Acme")
+        expect(company.locator("label")).to_have_text(["All companies", "Acme"])
+        expect(page.locator("#company-selection")).to_have_text("Acme")
         expect(count).to_have_text("1 listing")
 
         feed.write_text("{broken", encoding="utf-8")
@@ -202,7 +236,7 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         feed.write_text("[]", encoding="utf-8")
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         expect(page.get_by_text("The feed has no open listings.")).to_be_visible()
-        expect(company.locator("option")).to_have_text(["All companies"])
+        expect(company.locator("label")).to_have_text(["All companies"])
         expect(count).to_have_text("0 listings")
         browser.close()
 
@@ -231,27 +265,40 @@ def test_feed_filters_unverified_listings_until_official_confirmation(env, hoste
         page.route(origin + "/**", serve)
         page.goto(origin + ("/" if hosted else "/index.html"))
         if hosted:
-            page.locator("#relevance").select_option("all")
+            choose_hosted_filters(page, "relevance", "All collected roles")
         cards = page.locator("#feed article")
         status = page.locator(status_selector)
-        expect(status).to_have_value("open")
+        if hosted:
+            expect(page.locator("#status-selection")).to_have_text("Open")
+        else:
+            expect(status).to_have_value("open")
         expect(cards).to_have_count(1)
         expect(cards.first).to_contain_text("Official analyst")
-        status.select_option("unverified")
+        if hosted:
+            choose_hosted_filters(page, "status", "Open", "Unverified")
+        else:
+            status.select_option("unverified")
         expect(cards).to_have_count(1)
         expect(cards.first).to_contain_text("Indexed analyst")
         expect(cards.first.get_by_text("Unverified", exact=True)).to_be_visible()
-        status.select_option("")
+        if hosted:
+            choose_hosted_filters(page, "status", "Open")
+        else:
+            status.select_option("")
         expect(cards).to_have_count(2)
 
         env.set_jobs([open_job, {**open_job, "id": "indexed", "title": "Indexed analyst"}])
         page.reload()
         if hosted:
-            page.locator("#relevance").select_option("all")
-        status.select_option("open")
+            choose_hosted_filters(page, "relevance", "All collected roles")
+        if not hosted:
+            status.select_option("open")
         expect(cards).to_have_count(2)
         expect(cards.get_by_text("Unverified", exact=True)).to_have_count(0)
-        status.select_option("unverified")
+        if hosted:
+            choose_hosted_filters(page, "status", "Open", "Unverified")
+        else:
+            status.select_option("unverified")
         expect(cards).to_have_count(0)
         browser.close()
 
