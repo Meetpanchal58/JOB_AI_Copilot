@@ -2762,6 +2762,65 @@ def nse_careers(c):
     raise ValueError("NSE careers vacancy notice changed; review the official listing format")
 
 
+def paginated_structured_board(c):
+    """Read a country-filtered inventory from the employer's own Paradox careers site."""
+    start = urllib.parse.urlsplit(c["career_url"])
+    seen = set()
+    expected = None
+    for number in range(1, 101):
+        path = start.path if number == 1 else f"{start.path}/page/{number}"
+        url = start._replace(path=path).geturl()
+        status, page = http(url, accept="text/html")
+        if status != 200:
+            raise RuntimeError(f"Job board HTTP {status} from {url}")
+        marker = re.search(r"window\.__PRELOAD_STATE__\s*=\s*", page)
+        if marker is None:
+            raise ValueError("Missing structured job inventory")
+        state, _ = json.JSONDecoder().raw_decode(page, marker.end())
+        search = state["jobSearch"]
+        if (search["params"].get("page_number", 1) != number
+                or search["params"].get("filter", {}).get("country") != ["India"]):
+            raise ValueError("Job board returned an unexpected page or country")
+        total = search["totalJob"]
+        if type(total) is not int or total < 0 or (expected is not None and total != expected):
+            raise ValueError("Job board inventory count changed during pagination")
+        expected = total
+        jobs = search["jobs"]
+        if not isinstance(jobs, list) or (not jobs and len(seen) < expected):
+            raise ValueError("Job board inventory ended early")
+        for row in jobs:
+            rid = row["requisitionID"]
+            detail_url = urllib.parse.urljoin(c["career_url"], row["originalURL"])
+            detail_path = urllib.parse.urlsplit(detail_url)
+            application = row["applyURL"]
+            parts = urllib.parse.urlsplit(application)
+            if (not re.fullmatch(r"[a-z0-9_-]+", rid, re.I) or rid in seen or not row["title"]
+                    or (detail_path.scheme, detail_path.netloc) != (start.scheme, start.netloc)
+                    or not re.fullmatch(r"/[^/]+/job/[a-f0-9]{32}", detail_path.path, re.I)
+                    or not workday_apply_url(application + "/apply", c["workday_host"])
+                    or not re.search(r"_" + re.escape(rid) + r"(?:-\d+)?$", parts.path)):
+                raise ValueError("Job board inventory contains an invalid or repeated requisition")
+            seen.add(rid)
+            location = " | ".join(loc["locationText"] for loc in row["locations"] if loc.get("locationText"))
+
+            def detail(detail_url=detail_url, application=application, rid=rid):
+                result = jsonld_detail(detail_url)
+                if result["open"]:
+                    if result.get("officialReqId") != rid or not result["postedDate"] or not result["descriptionText"]:
+                        raise ValueError("Job detail has no matching requisition, date or description")
+                    result["officialApplicationUrl"] = application
+                return result
+
+            yield {"title": row["title"], "location": location, "reqId": rid, "postedDate": None,
+                   "applyLink": application, "detail": detail}
+        if len(seen) == expected:
+            return
+        if len(seen) > expected:
+            raise ValueError("Job board returned more listings than advertised")
+        pause(PAUSE)
+    raise ValueError("Job board exceeded its page limit")
+
+
 def novo_nordisk(c):
     """Read the official India inventory using the locale set by the employer's results page."""
     origin = "https://" + c["host"]
@@ -2885,7 +2944,7 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
-            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
+            "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "paginated_structured": paginated_structured_board, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
             "novo_nordisk": novo_nordisk, "nse_careers": nse_careers,
             "upstox": upstox, "bookmyshow": bookmyshow, "zwayam_location": zwayam_location,
