@@ -34,6 +34,9 @@ def test_deutsche_bank_fallback_site_matches_index_without_changing_native_site(
     assert accepted["liveStatusUnverified"] is True
     assert company["site"] == "DBWebsite"
     assert apify_workday.cache_key(company, 8) != apify_workday.cache_key(native, 8)
+    changed_native_board = {**company, "site": "NewDBWebsite"}
+    assert apify_workday.cache_key(company, 8) != apify_workday.cache_key(changed_native_board, 8)
+    assert apify_workday.cache_key(native, 8) == apify_workday.cache_key({**native, "apify_site": None}, 8)
 
 
 def test_actor_request_uses_bearer_auth_and_published_batch_schema(monkeypatch):

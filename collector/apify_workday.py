@@ -59,9 +59,11 @@ def company_alias(company):
 
 
 def cache_key(company, days):
+    site = company.get("site")
+    alias = company.get("apify_site") or site
+    boards = sorted({site, alias}) if site and alias != site else site
     return json.dumps([ACTOR_URL, company["name"], company_alias(company), company.get("host"),
-                       company.get("tenant"), company.get("apify_site", company.get("site")),
-                       bool(company.get("target")), days])
+                       company.get("tenant"), boards, bool(company.get("target")), days])
 
 
 def read_cache(path, now):
@@ -188,7 +190,7 @@ def normalize(c, rows, cutoff):
     if not host or not site:
         return []
     root = "/recruiting/" + c.get("tenant", "") + "/" if host.endswith(".myworkdaysite.com") else "/"
-    prefixes = tuple(root + board + "/job/" for board in {site, c.get("apify_site", site)})
+    prefixes = tuple(root + board + "/job/" for board in {site, c.get("apify_site") or site})
     result = []
     for item in rows:
         if not isinstance(item, dict) or item.get("source") != "workday":

@@ -2606,6 +2606,17 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def nse_careers(c):
+    """Check the official vacancy notice and surface changes to the board."""
+    status, page = http(c["career_url"], accept="text/html", max_bytes=1_000_000)
+    if status != 200:
+        raise RuntimeError(f"NSE careers HTTP {status}")
+    message = "At the moment, we do not have any active vacancies."
+    if any(line.strip().startswith(message) for line in strip_html(page).splitlines()):
+        return ()
+    raise ValueError("NSE careers vacancy notice changed; review the official listing format")
+
+
 def novo_nordisk(c):
     """Read the official India inventory using the locale set by the employer's results page."""
     origin = "https://" + c["host"]
@@ -2731,7 +2742,7 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
-            "novo_nordisk": novo_nordisk}
+            "novo_nordisk": novo_nordisk, "nse_careers": nse_careers}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",

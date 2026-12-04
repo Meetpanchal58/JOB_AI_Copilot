@@ -2388,17 +2388,18 @@
       "mumbai_evidence_url": "https://www.nseindia.in/static/contact/contact-us",
       "evidence_scope": "Mumbai corporate office listed by NSE",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "nse_careers",
       "eligibility": "mumbai_evidenced",
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "error": null
       },
       "supplied_portal_lead": "https://www.nseindia.in/static/careers-at-nse/jobs",
-      "connector_followup_blocker": "The official Jobs@NSE page reported no active vacancies, but the collector has no validated listing or explicit-empty parser for this board."
+      "connector_followup_blocker": "The explicit zero-vacancy notice is monitored. A populated board is needed to validate requisition IDs, dates, Mumbai locations and application links."
     },
     {
       "company": "Novartis",

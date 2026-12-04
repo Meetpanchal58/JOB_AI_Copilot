@@ -409,3 +409,21 @@ def test_sitemap_connector_uses_jsonld_fields_and_skips_unrelated_urls(monkeypat
     assert stub["location"] == "Mumbai"
     assert stub["applyLink"] == job
     assert stub["detail"]()["descriptionText"] == "Analyze datasets"
+
+
+@pytest.mark.parametrize(
+    ("page", "state"),
+    [
+        ("<p>At the moment, we do not have any active vacancies. However, check back later.</p>", "empty"),
+        ("<p>Applications are open.</p>", "failed"),
+        ("<script>At the moment, we do not have any active vacancies.</script>", "failed"),
+    ],
+)
+def test_nse_careers_only_accepts_the_official_empty_notice(monkeypatch, page, state):
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+
+    result = collector.collect(7, only="National Stock Exchange (NSE)")["National Stock Exchange (NSE)"]
+
+    assert result["state"] == state
+    assert result.get("listing_complete", False) == (state == "empty")
+    assert result["kept"] == 0
