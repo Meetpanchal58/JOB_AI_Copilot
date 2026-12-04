@@ -1687,6 +1687,11 @@ def novartis(c):
     )
 
 
+def next_flight_state(page):
+    chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+    return "".join(json.loads(chunk) for chunk in chunks)
+
+
 def equifax(c):
     """Read the search state from Equifax's server-rendered jobs page."""
     url = urllib.parse.urlsplit(c["career_url"])
@@ -1703,8 +1708,7 @@ def equifax(c):
         status, page = http(search, accept="text/html", max_bytes=4_000_000)
         if status != 200:
             raise RuntimeError(f"Equifax search HTTP {status}")
-        chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
-        state = "".join(json.loads(chunk) for chunk in chunks)
+        state = next_flight_state(page)
         searches = []
         for match in re.finditer(r'\{"jobs":\[', state):
             payload, _ = decoder.raw_decode(state, match.start())
@@ -2606,6 +2610,81 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def bookmyshow_detail(url, slug, description):
+    detail = jsonld_detail(url, strict=False)
+    if detail["open"]:
+        if detail.get("officialReqId") != slug:
+            raise ValueError("BookMyShow detail does not match the listed application")
+        detail["descriptionText"] = description
+        # The listing supplies the location and omits missing address fields.
+        detail.pop("location", None)
+    return detail
+
+
+def bookmyshow(c):
+    """Collect the published jobs returned by the official careers page's API."""
+    data = get_json(f"https://{c['host']}/pwa/api/careers/job-listing", max_bytes=2_000_000)
+    meta, rows = data["meta"], data["objects"]
+    if (not isinstance(rows, list) or meta["offset"] != 0 or type(meta["total"]) is not int
+            or meta["total"] != len(rows) or len(rows) > meta["limit"]):
+        raise ValueError("BookMyShow did not return its complete advertised inventory")
+
+    jobs, seen, links = [], set(), set()
+    for row in rows:
+        rid = row["id"]
+        if type(rid) is not int or rid <= 0 or rid in seen:
+            raise ValueError("BookMyShow returned an invalid or repeated requisition ID")
+        seen.add(rid)
+        # Match the public site's exclusion of postings tagged Offline.
+        if row["state"] != "Published" or row["is_private"] or row["is_archived"] or "Offline" in row["tags"]:
+            continue
+        url = urllib.parse.urlsplit(row["hosted_url"])
+        match = re.fullmatch(r"/jobs/([a-z0-9]+)/", url.path)
+        if ((url.scheme, url.netloc) != ("https", c["application_host"]) or not match
+                or url.query or url.fragment or url.geturl() in links):
+            raise ValueError("BookMyShow returned an invalid or repeated applicant tracking link")
+        links.add(url.geturl())
+        address = row["location"]
+        location = ", ".join(address[field] for field in ("city", "state", "country") if address.get(field))
+        description = strip_html(row["description"])
+        if not row["title"].strip() or not location or not description:
+            raise ValueError("BookMyShow returned a listing without a title, location or description")
+        jobs.append({"title": row["title"], "location": location, "reqId": rid, "applyLink": url.geturl(),
+                     "postedDate": None, "closingDate": to_date(row.get("close_date")),
+                     "detail": lambda url=url.geturl(), slug=match[1], description=description:
+                         bookmyshow_detail(url, slug, description)})
+    yield from jobs
+
+
+def upstox(c):
+    """Read the current public openings embedded in the official careers page."""
+    status, page = http(c["career_url"], accept="text/html", max_bytes=2_000_000)
+    if status != 200:
+        raise RuntimeError(f"Upstox careers HTTP {status}")
+    state = next_flight_state(page)
+    inventories = list(re.finditer(r'"initialJobs":\s*', state))
+    if len(inventories) != 1:
+        raise ValueError("Upstox careers has no unique embedded job inventory")
+    rows, _ = json.JSONDecoder().raw_decode(state, inventories[0].end())
+    if not isinstance(rows, list) or not rows:
+        raise ValueError("Upstox careers has no openings and no verified empty-board signal")
+
+    jobs = {}
+    for row in rows:
+        rid, title, location, description = (row[key] for key in ("id", "title", "location", "description"))
+        if (not re.fullmatch(r"[a-f0-9]{14}", rid) or rid in jobs or row.get("isActive") is not True
+                or not title.strip() or not location.strip() or not strip_html(description)):
+            raise ValueError("Upstox careers returned an invalid or repeated opening")
+        path = f"/ms/candidatev2/main/careers/jobDetails/{rid}?from=all"
+        link = f"https://{c['application_host']}{path}"
+        # The page's postedDate is derived from record creation, not publication.
+        jobs[rid] = {"title": title, "location": location, "reqId": rid, "applyLink": link, "postedDate": None,
+                     "detailInline": True, "detail": lambda description=description: {
+                         "descriptionText": strip_html(description),
+                     }}
+    yield from jobs.values()
+
+
 def nse_careers(c):
     """Check the official vacancy notice and surface changes to the board."""
     status, page = http(c["career_url"], accept="text/html", max_bytes=1_000_000)
@@ -2742,7 +2821,8 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
-            "novo_nordisk": novo_nordisk, "nse_careers": nse_careers}
+            "novo_nordisk": novo_nordisk, "nse_careers": nse_careers,
+            "upstox": upstox, "bookmyshow": bookmyshow}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",

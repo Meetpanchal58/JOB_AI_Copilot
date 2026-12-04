@@ -427,3 +427,49 @@ def test_nse_careers_only_accepts_the_official_empty_notice(monkeypatch, page, s
     assert result["state"] == state
     assert result.get("listing_complete", False) == (state == "empty")
     assert result["kept"] == 0
+
+
+def test_upstox_reads_the_embedded_jobs_without_using_creation_as_publication(monkeypatch):
+    jobs = [{"id": "a6a72fa32e6f62", "title": "Analyst", "location": "Mumbai",
+             "description": "SQL and reporting", "postedDate": "2026-08-05", "isActive": True}]
+    state = json.dumps({"initialJobs": jobs})
+    page = f"<script>self.__next_f.push([1,{json.dumps(state)}])</script>"
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    config = {"career_url": "https://upstox.com/careers/", "application_host": "upstox.darwinbox.in"}
+
+    role, = collector.upstox(config)
+
+    assert role["postedDate"] is None
+    assert role["detail"]()["descriptionText"] == "SQL and reporting"
+    assert role["applyLink"] == (
+        "https://upstox.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a72fa32e6f62?from=all"
+    )
+
+
+def test_bookmyshow_reconciles_inventory_and_uses_the_official_detail_date(monkeypatch):
+    link = "https://bookmyshow.hire.trakstar.com/jobs/fk0za98/"
+    row = {
+        "id": 123, "state": "Published", "is_private": False, "is_archived": False, "tags": [],
+        "title": "Analyst", "description": "<p>SQL and reporting</p>", "hosted_url": link,
+        "location": {"city": "Mumbai", "state": "Maharashtra", "country": "India"},
+        "created_date": 1,
+    }
+    data = {"meta": {"offset": 0, "total": 2, "limit": 100},
+            "objects": [row, {**row, "id": 124, "tags": ["Offline"]}]}
+    monkeypatch.setattr(collector, "get_json", lambda *args, **kwargs: data)
+
+    def detail(url, *, strict):
+        assert url == link
+        return {"open": True, "officialReqId": "fk0za98", "postedDate": "2026-12-04"}
+
+    monkeypatch.setattr(collector, "jsonld_detail", detail)
+    config = {"host": "in.bookmyshow.com", "application_host": "bookmyshow.hire.trakstar.com"}
+    role, = collector.bookmyshow(config)
+    assert role["reqId"] == 123
+    assert role["postedDate"] is None
+    assert role["detail"]()["descriptionText"] == "SQL and reporting"
+    assert role["detail"]()["postedDate"] == "2026-12-04"
+
+    data["meta"]["total"] += 1
+    with pytest.raises(ValueError, match="complete advertised inventory"):
+        list(collector.bookmyshow(config))

@@ -1599,9 +1599,10 @@
       "name": "Upstox",
       "target": false,
       "cities": "Mumbai",
-      "type": "none",
+      "type": "upstox",
       "verified": false,
-      "reason": "The official API exposes Mumbai openings with creation and update timestamps. The Darwinbox application host redirects robots.txt to sign-in.",
+      "host": "upstox.com",
+      "application_host": "upstox.darwinbox.in",
       "score": 8,
       "decision": "Keep",
       "career_url": "https://upstox.com/careers/"
@@ -2239,14 +2240,16 @@
     },
     {
       "name": "BookMyShow",
-      "type": "none",
+      "type": "bookmyshow",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://in.bookmyshow.com/careers/",
+      "career_url": "https://in.bookmyshow.com/careers/job-listing",
+      "host": "in.bookmyshow.com",
+      "application_host": "bookmyshow.hire.trakstar.com",
       "evidence": "https://in.bookmyshow.com/careers/job-view/executive-customer-experience/230728",
       "portal_evidence": "Mumbai office address in official vacancy",
-      "verified": false,
-      "reason": "The linked listings page exposes an empty structured list without an explicit vacancy count. Full coverage remains unverified."
+      "verified": true,
+      "last_live_check": "2026-12-04: 23 public listings, 20 in Mumbai and nine in the seven-day collector window."
     },
     {
       "name": "Cargill",

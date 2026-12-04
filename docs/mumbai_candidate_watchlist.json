@@ -1826,7 +1826,7 @@
       "mumbai_evidence_url": "https://upstox.com/contact-us/",
       "evidence_scope": "Employer lists its Mumbai operating office and branches",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "upstox",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -1834,14 +1834,16 @@
         "title": "Careers – Latest Opening at Upstox"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "upstox.com/careers is JS-rendered"
+        "state": "ok",
+        "listed": 7,
+        "in_cities": 6,
+        "kept": 6,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:10:35+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://upstox.com/careers/",
-      "connector_followup_blocker": "The official jobs API returned HTTP 200 with 58 records. Seven were flagged for the careers page, six listing Mumbai. Creation and update timestamps do not establish original publication dates. The linked Darwinbox detail host redirects robots.txt outside its canonical URL, so detail access and official publication dates remain unverified."
+      "collector_evidence": "The official careers page publishes seven active openings and links to Darwinbox. The six Mumbai listings have unknown publication dates. The application destination is supplied by the official careers frontend."
     },
     {
       "company": "Abbott",
@@ -3200,7 +3202,7 @@
       "mumbai_evidence_url": "https://in.bookmyshow.com/careers/job-view/executive-customer-experience/230728",
       "evidence_scope": "Mumbai office address in official vacancy",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "bookmyshow",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -3208,11 +3210,16 @@
         "title": "Careers Opportunities, Current Job Openings & Vacancies at BookMyShow"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 23,
+        "in_cities": 20,
+        "kept": 9,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:13:46+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://in.bookmyshow.com/careers/",
-      "connector_followup_blocker": "The official careers page loaded but did not expose a verifiable complete job inventory in the recorded response."
+      "collector_evidence": "The official careers API returned all 23 advertised openings. The linked Trakstar details supplied posting dates and matching posting IDs."
     },
     {
       "company": "Bain",
