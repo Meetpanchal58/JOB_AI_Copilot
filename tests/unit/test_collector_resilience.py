@@ -985,6 +985,50 @@ def test_peoplestrong_reads_every_page_when_listing_is_not_date_ordered(monkeypa
     assert len(urls) == 3 and len(jobs) == 6
 
 
+@pytest.mark.parametrize("retry_stalls", [False, True])
+def test_peoplestrong_restarts_inconsistent_inventory_once(monkeypatch, retry_stalls):
+    host = "careers.peoplestrong.test"
+    # The first scan starts at three openings and sees four on the second page.
+    # The second scan begins with a different result set.
+    pages = iter([(3, ["old", "retained"]), (4, ["shifted"]), (2, ["retained"]), (2, [] if retry_stalls else ["last"])])
+    offsets = []
+
+    def get_json(url, body=None):
+        if "/jobs/" in url:
+            offsets.append(int(urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["offset"][0]))
+        posted = "2026-11-28" if len(offsets) >= 3 else "2026-11-27"
+        if "/jobs/" not in url:
+            code = urllib.parse.urlsplit(url).path.split("/")[-2]
+            return {"response": {"requisitionCode": code, "requisitionStatus": "OPEN",
+                                 "CandidatePortalStartDate": posted, "jobDescription": "Analyst details"}}
+        count, codes = next(pages)
+        return {"totalRecords": count, "response": [
+            {"jobCode": code, "jobTitle": "Analyst", "jobDetailUrl": f"https://{host}/job/detail/{code}",
+             "jobPostedDate": posted, "locationHierarchyComplete": "India>Maharashtra>Mumbai"}
+            for code in codes]}
+
+    monkeypatch.setattr(collector, "get_json", get_json)
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {})
+    company = {"name": "Example", "type": "peoplestrong", "host": host}
+    status = {"type": "peoplestrong", "listed": 0, "kept": 0, "in_cities": 0, "error": None}
+    roles = [{"reqId": "prior"}]
+    if retry_stalls:
+        with pytest.raises(collector.PeopleStrongPaginationChanged, match="0 rows at offset 1 of 2"):
+            collector.collect_with_fallback(company, "2026-11-20", status, roles)
+        assert [r["reqId"] for r in roles] == ["prior", "old", "retained"]
+        assert roles[-1]["postedDate"] == "2026-11-27"
+        assert status["listed"] == status["kept"] == 2
+        assert not status.get("listing_complete")
+    else:
+        collector.collect_with_fallback(company, "2026-11-20", status, roles)
+        assert [r["reqId"] for r in roles] == ["prior", "retained", "last"]
+        assert roles[1]["postedDate"] == "2026-11-28"
+        assert status["listed"] == status["kept"] == 2
+        assert status["listing_complete"]
+    assert "total changed from 3 to 4 at offset 2" in status["pagination_retry"]
+    assert offsets == [0, 2, 0, 1]
+
+
 def _robots_error(code, headers=None):
     return HTTPError("https://t.wd1.myworkdayjobs.com/robots.txt", code, "error", headers or {}, io.BytesIO(b""))
 
@@ -1208,3 +1252,66 @@ def test_beiersdorf_reconciles_mumbai_inventory(monkeypatch, total):
     else:
         with pytest.raises(ValueError, match="1 of 2 advertised jobs"):
             next(jobs)
+
+
+def novo_row(req_id="349465.en_GB", title="Product Specialist", location="India, Mumbai"):
+    return {"jobId": req_id, "jobTitle": title, "jobLocationLabel": location,
+            "jobCountry": {"value": "India"}}
+
+
+def novo_inventory(jobs, count=None):
+    return json.dumps({"status": 200, "data": {"countriesParam": ["India"], "jobs": jobs,
+                                             "totalMatches": len(jobs) if count is None else count}})
+
+
+@pytest.mark.parametrize(("jobs", "count", "message"), [
+    ([novo_row()], 2, "advertised count"),
+    ([novo_row(), novo_row(title="Different role")], 2, "Conflicting"),
+])
+def test_novo_nordisk_rejects_inconsistent_inventory(monkeypatch, jobs, count, message):
+    monkeypatch.setattr(collector, "http", lambda *_, **__: (200, novo_inventory(jobs, count)))
+    with pytest.raises(ValueError, match=message):
+        list(collector.novo_nordisk({"host": "www.novonordisk.co.in"}))
+
+
+@pytest.mark.parametrize(("posting_date", "valid_through"), [
+    (None, None),
+    ("2026-12-01", None),
+    ("2026-12-01", "2026-12-02"),
+])
+def test_novo_nordisk_collects_unique_mumbai_requisitions(monkeypatch, posting_date, valid_through):
+    monkeypatch.setattr(collector, "KNOWN_DETAILS", {})
+    monkeypatch.setattr(collector, "today", lambda: "2026-12-04")
+    jobs = [novo_row(), novo_row(), novo_row("349466.en_GB", location="India, Bangalore")]
+    schema = json.dumps({"@type": "JobPosting", "title": "Product Specialist",
+                         "datePosted": posting_date, "validThrough": valid_through})
+    detail = f'''
+    <p><b>Location</b></p><p>Mumbai, India</p>
+    <a href="https://career2.successfactors.eu/career?career_ns=job_listing&amp;company=novonordisk&amp;career_job_req_id=349465">
+      <button aria-label="Apply now">Apply now</button>
+    </a>
+    <div class="job-display-details right-column"><p>Official job description.</p>
+    <div class="job-display-details-buttons">
+    <script type="application/ld+json">{schema}</script>
+    '''
+
+    def fake_http(url, **kwargs):
+        if "/careersearch?" in url:
+            assert url.endswith("keyword=&country=India&category=&locale=en")
+            return 200, novo_inventory(jobs)
+        assert url == "https://www.novonordisk.co.in/careers/find-a-job/job-ad.349465.en_GB.html"
+        return 200, detail
+
+    monkeypatch.setattr(collector, "http", fake_http)
+    st, roles = {"listed": 0, "in_cities": 0, "kept": 0}, []
+    collector.collect_company({"type": "novo_nordisk", "name": "Novo Nordisk", "host": "www.novonordisk.co.in"},
+                              "2026-11-24", st, roles)
+    assert st["listed"] == 2 and st["in_cities"] == 1 and st["listing_complete"]
+    if valid_through:
+        assert not roles
+        assert [record["reqId"] for record in st["closures"]] == ["349465"]
+        return
+    assert len(roles) == 1
+    assert roles[0]["officialReqId"] == "349465"
+    assert roles[0]["postedDate"] == posting_date
+    assert roles[0].get("postingDateUnknown", False) is (posting_date is None)

@@ -1688,16 +1688,65 @@ def novartis(c):
 
 
 def equifax(c):
-    yield from html_job_board(
-        c, cards=r'<div class="card card-job">(.*?</ul>)',
-        link=r'class="stretched-link js-view-job" href="([^"]+)"',
-        title=r'class="stretched-link js-view-job" [^>]*>(.*?)</a>',
-        location=r'#map-marker"[^>]*></use>\s*</svg>(.*?)</li>',
-        detail_path=r'/en/jobs/[A-Za-z0-9-]+/[^/]+/?',
-        next_page=r'<a [^>]*href="([^"]+)"[^>]*rel="next(?: nofollow)?"',
-        requisition=r'class="[^"]*\bjs-job" data-id="([^"]+)"',
-        detail=jsonld_detail,
-    )
+    """Read the search state from Equifax's server-rendered jobs page."""
+    url = urllib.parse.urlsplit(c["career_url"])
+    if (url.scheme, url.netloc, url.path) != ("https", c["host"], "/en/jobs/"):
+        raise ValueError("Unexpected Equifax search URL")
+    query = dict(urllib.parse.parse_qsl(url.query))
+    decoder = json.JSONDecoder()
+    seen = set()
+    inventory = []
+    expected = None
+    for number in range(1, 101):
+        query["page"] = number
+        search = url._replace(query=urllib.parse.urlencode(query)).geturl()
+        status, page = http(search, accept="text/html", max_bytes=4_000_000)
+        if status != 200:
+            raise RuntimeError(f"Equifax search HTTP {status}")
+        chunks = re.findall(r'self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)', page)
+        state = "".join(json.loads(chunk) for chunk in chunks)
+        searches = []
+        for match in re.finditer(r'\{"jobs":\[', state):
+            payload, _ = decoder.raw_decode(state, match.start())
+            if {"totalJobs", "totalPages", "currentPage", "pageSize"} <= payload.keys():
+                searches.append(payload)
+        if len(searches) != 1:
+            raise ValueError("Equifax search has no unique job inventory")
+        result, = searches
+        total, pages, size = (result[key] for key in ("totalJobs", "totalPages", "pageSize"))
+        rows = result["jobs"]
+        if (type(total) is not int or total < 0 or type(size) is not int or size < 1
+                or result["currentPage"] != number
+                or (pages != (total + size - 1) // size and (total, pages) != (0, 1))
+                or (expected is not None and expected != (total, size))
+                or len(rows) != min(size, total - len(seen))):
+            raise ValueError("Equifax search pagination does not match the advertised inventory")
+        expected = total, size
+        for row in rows:
+            rid = row["id"]
+            detail = urllib.parse.urlsplit(urllib.parse.urljoin(search, row["url"]))
+            match = re.fullmatch(r"/en/jobs/(j[0-9]+)/[^/]+/", detail.path, re.I)
+            if ((detail.scheme, detail.netloc) != (url.scheme, url.netloc) or detail.query or detail.fragment
+                    or not match or match[1].casefold() != rid.casefold()
+                    or row["reference"].casefold() != rid.casefold() or rid.casefold() in seen
+                    or not row["title"].strip()):
+                raise ValueError("Equifax search returned an invalid or repeated requisition")
+            seen.add(rid.casefold())
+            inventory.append((rid, detail.geturl(), row["title"]))
+        if len(seen) == total:
+            break
+        pause(PAUSE)
+    else:
+        raise ValueError("Equifax search exceeded the page limit")
+    for rid, detail_url, title in inventory:
+        def detail(rid=rid, detail_url=detail_url):
+            job = jsonld_detail(detail_url)
+            if job["open"] and str(job.get("officialReqId", "")).casefold() != rid.casefold():
+                raise ValueError("Equifax detail did not match the listed requisition")
+            return job
+
+        yield {"title": title, "reqId": rid, "location": "", "postedDate": None,
+               "applyLink": detail_url, "detail": detail}
 
 
 def wtw(c):
@@ -1808,7 +1857,7 @@ def employer_xml_feed(c):
 def servicenow(c):
     yield from employer_xml_feed({
         "host": c["host"], "publisher": "ServiceNow", "id_tag": "apijobid",
-        "id_pattern": r"[0-9]+", "job_path": r"/jobs/([0-9]+)/[^/]+/?",
+        "id_pattern": r"(?:jbr)?[0-9]+", "job_path": r"/jobs/((?:jbr)?[0-9]+)/[^/]+/?",
         "feed_url": f"https://{c['host']}/jobs/xml/?rss=true",
     })
 
@@ -2252,6 +2301,10 @@ def peoplestrong_detail(base, slug, job_code, listing_date):
             "descriptionText": strip_html(data.get("jobDescription"))}
 
 
+class PeopleStrongPaginationChanged(ValueError):
+    """The board changed size or stopped serving rows before the advertised end."""
+
+
 def peoplestrong(c):
     host = c["host"]
     base = f"https://{host}{PEOPLESTRONG_API_PATH}"
@@ -2270,8 +2323,10 @@ def peoplestrong(c):
             raise ValueError("PeopleStrong listing has no valid count or results array")
         if total is None:
             total = count
-        if total != count or offset + len(rows) > total or (not rows and offset < total):
-            raise ValueError(f"PeopleStrong pagination count changed or stalled at offset {offset} of {total}")
+        if total != count:
+            raise PeopleStrongPaginationChanged(f"PeopleStrong total changed from {total} to {count} at offset {offset}")
+        if offset + len(rows) > total or (not rows and offset < total):
+            raise PeopleStrongPaginationChanged(f"PeopleStrong returned {len(rows)} rows at offset {offset} of {total}")
         for row in rows:
             code, url = row["jobCode"], row["jobDetailUrl"]
             parts = urllib.parse.urlsplit(url)
@@ -2551,6 +2606,66 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def novo_nordisk(c):
+    """Read the official India inventory using the locale set by the employer's results page."""
+    origin = "https://" + c["host"]
+    query = urllib.parse.urlencode({"keyword": "", "country": "India", "category": "", "locale": "en"})
+    status, body = http(f"{origin}/bin/nncorp/careersearch?{query}", max_bytes=2_000_000)
+    if status != 200:
+        raise RuntimeError(f"Novo Nordisk careers API HTTP {status}")
+    payload = json.loads(body)
+    data = payload.get("data")
+    if payload.get("status") != 200 or not isinstance(data, dict) or data.get("countriesParam") != ["India"]:
+        raise ValueError("Invalid Novo Nordisk India inventory response")
+    jobs, count = data.get("jobs"), data.get("totalMatches")
+    if not isinstance(jobs, list) or type(count) is not int or count != len(jobs):
+        raise ValueError("Novo Nordisk inventory does not match its advertised count")
+
+    roles = {}
+    for row in jobs:
+        job_id = row["jobId"]
+        title = row["jobTitle"].strip()
+        location = row["jobLocationLabel"].strip()
+        identity = re.fullmatch(r"([0-9]+)\.[a-z]{2}_[A-Z]{2}", job_id)
+        if (not identity or not title or not location or row["jobCountry"].get("value") != "India"):
+            raise ValueError("Invalid Novo Nordisk requisition")
+        req_id = identity[1]
+        role = job_id, title, location
+        if req_id in roles and roles[req_id] != role:
+            raise ValueError("Conflicting Novo Nordisk requisition")
+        roles[req_id] = role
+
+    for req_id, (job_id, title, location) in roles.items():
+        url = f"{origin}/careers/find-a-job/job-ad.{job_id}.html"
+        yield {"title": title, "location": location, "reqId": req_id, "applyLink": url,
+               "postedDate": None, "detail": lambda url=url, req_id=req_id: novo_nordisk_detail(url, req_id)}
+
+
+def novo_nordisk_detail(url, req_id):
+    status, page = http(url, accept="text/html", max_bytes=2_000_000)
+    if status != 200:
+        raise RuntimeError(f"Novo Nordisk detail HTTP {status}")
+    location = re.search(r"(?is)<p>\s*<b>Location</b>\s*</p>\s*<p>(.*?)</p>", page)
+    description = re.search(r'(?is)<div class="job-display-details [^"]*"[^>]*>(.*?)'
+                            r'<div class="job-display-details-buttons', page)
+    applications = re.findall(r'(?is)<a\b[^>]*href="([^"]+)"[^>]*>\s*'
+                              r'<button\b[^>]*aria-label="Apply now"', page)
+    if not location or not description or not strip_html(description[1]):
+        raise ValueError("Novo Nordisk detail has no location or job description")
+    for href in applications:
+        parts = urllib.parse.urlsplit(html.unescape(href))
+        query = urllib.parse.parse_qs(parts.query)
+        if (parts.scheme, parts.netloc, parts.path) == ("https", "career2.successfactors.eu", "/career") and (
+            query.get("career_ns") == ["job_listing"] and query.get("company") == ["novonordisk"]
+            and query.get("career_job_req_id") == [req_id] and not parts.fragment
+        ):
+            posting = jsonld_posting(page, strict=False) or {}
+            return {"location": strip_html(location[1]), "descriptionText": strip_html(description[1]),
+                    "officialReqId": req_id, "postedDate": to_date(posting.get("datePosted")),
+                    "closingDate": to_date(posting.get("validThrough")), "open": True}
+    raise ValueError("Novo Nordisk detail has no matching official application link")
+
+
 def sitemap_jsonld(c):
     """Read a reviewed job sitemap with bounded traversal and independently checked detail URLs."""
     host = c["host"]
@@ -2615,7 +2730,8 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
-            "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam}
+            "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
+            "novo_nordisk": novo_nordisk}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",
@@ -2729,6 +2845,8 @@ def collect_company(c, cutoff, status, roles):
         if not listing_date_authoritative and stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
         cached = known_detail(c["name"], stub["reqId"], c["type"], stub["applyLink"])
+        if cached and c["type"] == "peoplestrong" and cached.get("postedDate") != listing_date:
+            cached = None  # The detail must agree with the official posting date in this snapshot.
         try:
             if cached:
                 det = cached
@@ -2804,8 +2922,23 @@ def is_source_restriction(error):
 
 
 def collect_with_fallback(c, cutoff, status, roles):
+    initial_status = status.copy()
+    first_role_index = len(roles)
     try:
         collect_company(c, cutoff, status, roles)
+        return
+    except PeopleStrongPaginationChanged as first_error:
+        # Restart from page one. Mixing pages from two versions of a live board
+        # can both lose new requisitions and duplicate ones that moved.
+        status["pagination_retry"] = str(first_error)
+        remaining()
+        trial = {**initial_status, "pagination_retry": str(first_error)}
+        retry_roles = []
+        collect_company(c, cutoff, trial, retry_roles)
+        # If the restart fails, the caller keeps the first partial pass and records the error.
+        status.clear()
+        status.update(trial)
+        roles[first_role_index:] = retry_roles
         return
     except (Blocked, RuntimeError) as primary:
         if status["listed"] or not is_source_restriction(primary):

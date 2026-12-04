@@ -421,6 +421,7 @@
       "host": "db.wd3.myworkdayjobs.com",
       "tenant": "db",
       "site": "DBWebsite",
+      "apify_site": "dbwebsite",
       "country_facet": "Country",
       "verified": true,
       "note": "2026-11-28: the official listing advertises Country; the default country facet names return HTTP 400.",
@@ -595,6 +596,7 @@
     },
     {
       "name": "Mondelez",
+      "apify_company": "Mondelēz International",
       "target": false,
       "type": "workday",
       "host": "mdlz.wd3.myworkdayjobs.com",
@@ -1198,6 +1200,7 @@
     },
     {
       "name": "DBS Bank",
+      "apify_company": "DBS",
       "target": false,
       "cities": "Mumbai metro",
       "type": "workday",
@@ -1420,14 +1423,14 @@
       "name": "Novo Nordisk",
       "target": false,
       "cities": "Mumbai metro",
-      "type": "none",
-      "verified": false,
-      "reason": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending.",
+      "type": "novo_nordisk",
+      "host": "www.novonordisk.co.in",
+      "verified": true,
       "score": 8,
       "decision": "Keep",
       "enabled": true,
       "career_url": "https://www.novonordisk.co.in/careers/find-a-job.html",
-      "evidence": "https://www.novonordisk.com/content/nncorp/global/en/careers/find-a-job/job-ad.349465.en_GB.html"
+      "evidence": "https://www.novonordisk.co.in/careers/find-a-job/job-ad.349465.en_GB.html"
     },
     {
       "name": "Optum (UnitedHealth)",
@@ -1578,6 +1581,7 @@
     },
     {
       "name": "TransUnion CIBIL",
+      "apify_company": "TransUnion",
       "target": false,
       "cities": "Mumbai metro",
       "type": "workday",
@@ -1853,8 +1857,9 @@
       "target": true,
       "type": "equifax",
       "verified": false,
-      "career_url": "https://careers.equifax.com/en/locations/mumbai/",
+      "career_url": "https://careers.equifax.com/en/jobs/?orderby=0&pagesize=20&page=1&radius=100&location=Mumbai",
       "cities": "Mumbai metro",
+      "detail_location": true,
       "host": "careers.equifax.com"
     },
     {
@@ -2002,7 +2007,7 @@
       "target": true,
       "type": "novartis",
       "verified": false,
-      "career_url": "https://www.novartis.com/careers/career-search?country%5B0%5D=LOC_IN&sort=asc&order=Date%20Posted",
+      "career_url": "https://www.novartis.com/careers/career-search?country%5B0%5D=LOC_IN&sort=asc&order=Job%20Title",
       "cities": "Mumbai metro",
       "supplied_career_url": "https://www.novartis.com/careers/career-search",
       "host": "www.novartis.com"
@@ -2259,14 +2264,17 @@
     },
     {
       "name": "Bayer",
-      "type": "none",
+      "type": "workday",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://www.bayer.in/en-in/careers",
+      "career_url": "https://bayer.wd103.myworkdayjobs.com/en-US/Bayer_External_Career_Site",
+      "host": "bayer.wd103.myworkdayjobs.com",
+      "tenant": "bayer",
+      "site": "Bayer_External_Career_Site",
+      "country_facet": "country",
+      "detail_location": true,
       "evidence": "https://www.bayer.in/en-in/about-us/contact",
-      "portal_evidence": "Mumbai office in official contact directory",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "portal_evidence": "Official Workday India inventory uses the country facet. Job details supply dates and locations for multi-location listings."
     },
     {
       "name": "Sanofi",

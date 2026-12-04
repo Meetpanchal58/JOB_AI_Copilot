@@ -2920,10 +2920,10 @@
       "career_portal": "https://www.novonordisk.co.in/careers/find-a-job.html",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
-      "mumbai_evidence_url": "https://www.novonordisk.com/content/nncorp/global/en/careers/find-a-job/job-ad.349465.en_GB.html",
+      "mumbai_evidence_url": "https://www.novonordisk.co.in/careers/find-a-job/job-ad.349465.en_GB.html",
       "evidence_scope": "Official Mumbai vacancy for Novo Nordisk India",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "novo_nordisk",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -2931,11 +2931,17 @@
         "title": "Find a job"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending."
+        "state": "ok",
+        "checked_at": "2026-12-03T19:13:42+00:00",
+        "listed": 37,
+        "in_cities": 3,
+        "kept": 3,
+        "listing_complete": true,
+        "requisition_ids": ["349465", "349466", "349467"],
+        "publication_dates_available": false
       },
       "supplied_portal_lead": "https://www.novonordisk.co.in/careers/find-a-job.html",
-      "connector_followup_blocker": "The official India careers page and Mumbai detail establish employer coverage. No permitted employer publication date tied to the career search IDs is verified, and the linked SuccessFactors route is excluded."
+      "collector_verification": "The official India careers API uses locale en. All three Mumbai detail pages have an Apply now link to the Novo Nordisk SuccessFactors tenant with the matching requisition ID. The collector retains each public India detail URL as the application entry point and marks the publication date unknown when the employer does not expose one."
     },
     {
       "company": "Ralph Lauren",
