@@ -139,6 +139,8 @@
     },
     {
       "name": "Morningstar",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "host": "morningstar.wd5.myworkdayjobs.com",
@@ -185,6 +187,8 @@
     },
     {
       "name": "General Mills",
+      "apify_jobo_domain": "generalmills.com",
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "host": "genmills.wd1.myworkdayjobs.com",
@@ -1522,6 +1526,8 @@
     },
     {
       "name": "Pfizer",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": false,
       "cities": "Mumbai metro",
       "type": "workday",
@@ -1948,6 +1954,8 @@
     },
     {
       "name": "ISS STOXX",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "verified": false,
@@ -1984,6 +1992,9 @@
     },
     {
       "name": "M&G Global Services",
+      "apify_company": "M&G plc",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "verified": false,
@@ -2247,6 +2258,8 @@
     },
     {
       "name": "YouGov",
+      "apify_jobo_domain": "yougov.co.uk",
+      "apify_primary_mumbai": true,
       "host": "yougov.wd103.myworkdayjobs.com",
       "tenant": "yougov",
       "site": "YouGov_External_Careers",
