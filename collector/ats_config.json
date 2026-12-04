@@ -1970,7 +1970,21 @@
       "cities": "Mumbai metro",
       "host": "mmc.wd1.myworkdayjobs.com",
       "tenant": "mmc",
-      "site": "mmc"
+      "site": "mmc",
+      "fallbacks": [
+        {
+          "type": "phenom",
+          "verified": true,
+          "host": "careers.marsh.com",
+          "career_url": "https://careers.marsh.com/global/en/search-results",
+          "locale": "global/en",
+          "page_id": "page23-ds",
+          "selected_fields": {
+            "country": ["India"],
+            "city": ["Mumbai", "Thane", "Navi Mumbai"]
+          }
+        }
+      ]
     },
     {
       "name": "McKinsey & Company (QuantumBlack)",
@@ -2040,6 +2054,8 @@
       "host": "pwc.wd3.myworkdayjobs.com",
       "tenant": "pwc",
       "site": "Global_Experienced_Careers",
+      "apify_site": "global_experienced_careers",
+      "apify_req_pattern": "(?:DB_)?[A-Za-z0-9-]*[0-9][A-Za-z0-9-]*",
       "location_facet": "locations"
     },
     {

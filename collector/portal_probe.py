@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit, urljoin
@@ -270,15 +271,60 @@ def probe(url, endpoint=None, *, validate_url=None):
         finally:
             browser.close()
 
+def audit_pending(config, workers):
+    """Check every enabled pending careers URL without publishing jobs."""
+    try:
+        from .collector import Blocked, RobotsPolicy, http
+    except ImportError:  # Direct probe script invocation
+        from collector import Blocked, RobotsPolicy, http
+
+    origins = {}
+    rows = [row for row in registry(config) if row["type"] == "none"]
+    for row in rows:
+        url = urlsplit(row["career_url"] or "")
+        if url.scheme == "https" and url.hostname and not (url.username or url.password):
+            origins.setdefault(url.netloc, []).append(row)
+        else:
+            row["probe"] = {"state": "missing_url"}
+
+    def audit_origin(companies):
+        opener = build_opener(RobotsPolicy(), NoRedirect())
+        for row in companies:
+            try:
+                status, page = http(row["career_url"], accept="text/html", opener=opener,
+                                    timeout=10, max_bytes=4_000_000)
+                result = {"state": "http_response", "status": status}
+                if status == 200:
+                    blocks = re.findall(r"""<script\b[^>]*type=["']application/ld\+json["'][^>]*>(.*?)</script>""",
+                                        page, re.I | re.S)
+                    result["embedded_job_postings"] = len(extract_postings(blocks, strict=False))
+            except Blocked as error:
+                result = {"state": "restricted", "error": str(error)}
+            except (OSError, RuntimeError, ValueError) as error:
+                result = {"state": "failed", "error": str(error)}
+            row["probe"] = result
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(audit_origin, origins.values()))
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", help="Operator-reviewed official career URL")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--url", help="Operator-reviewed official career URL")
+    mode.add_argument("--pending", action="store_true", help="Check all enabled pending career URLs")
+    parser.add_argument("--workers", type=int, default=8, help="Concurrent career hosts for --pending")
     parser.add_argument("--cdp", help="Local Obscura CDP endpoint; omit for Chromium")
     args = parser.parse_args()
     if args.url:
         print(json.dumps(probe(args.url, args.cdp), ensure_ascii=False, indent=2))
     else:
-        print(json.dumps(list(registry(json.loads(CONFIG.read_text(encoding="utf-8")))), indent=2))
+        config = json.loads(CONFIG.read_text(encoding="utf-8"))
+        if args.workers < 1:
+            parser.error("--workers must be at least 1")
+        rows = audit_pending(config, args.workers) if args.pending else list(registry(config))
+        print(json.dumps(rows, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
     main()

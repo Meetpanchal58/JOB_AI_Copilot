@@ -3193,25 +3193,27 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         raise ValueError("mode must be 'full' or 'quick'")
     with open(CONFIG, encoding="utf-8") as f:
         registry = json.load(f)
+    selected = (only,) if isinstance(only, str) and only else (only or ())
+    selected = {name.casefold() for name in selected}
     retired = {name.casefold() for name in registry.get("retired_companies", [])}
     companies = prioritise([c for c in registry["companies"] if c["name"].casefold() not in retired], previous)
-    if mode == "quick" and previous and not only:
+    if mode == "quick" and previous and not selected:
         companies, left = select_quick(companies, previous)
         log(f"Quick refresh: checking {len(companies)} sources, leaving {len(left)} for the full run")
     cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     status, roles, hosts = {}, {}, {}
     for c in companies:
         name, kind = c["name"], c.get("type")
-        if only and name.lower() != only.lower():
+        if selected and name.casefold() not in selected:
             continue
         status[name] = {"type": kind, "listed": 0, "in_cities": 0, "kept": 0, "error": None}
         career_url = c.get("supplied_career_url") or c.get("career_url")
         if career_url:
             status[name]["career_url"] = career_url
-        if c.get("retired") or (c.get("enabled", True) is False and not only):
+        if c.get("retired") or (c.get("enabled", True) is False and not selected):
             status[name]["disabled"] = True
             status[name]["error"] = c.get("reason") or "configured but not enabled"
-        elif kind in ADAPTERS and not only and defer_full_read(c, (previous or {}).get(name)):
+        elif kind in ADAPTERS and not selected and defer_full_read(c, (previous or {}).get(name)):
             status[name]["deferred"] = True
             status[name]["error"] = (f"skipped: full list read within the last {c['full_read_hours']} hours; "
                                      "last result kept")
@@ -3278,8 +3280,6 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
     def supplement_workday():
-        if not os.getenv("APIFY_TOKEN"):
-            return
         try:
             from .apify_workday import supplement
         except ImportError:  # Direct script invocation
@@ -3287,8 +3287,8 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
         eligible = [c for c in companies if c["name"] in roles
                     and c.get("enabled", True) and c.get("type") == "workday"
                     and (status[c["name"]].get("state") in {"blocked", "partial"}
-                         or (status[c["name"]].get("error") or "").startswith(
-                             "skipped after host was blocked:"))]
+                         or re.search(r"^skipped after host was blocked:|^CollectionDeadline:|\bHTTP 5\d\d\b",
+                                      status[c["name"]].get("error") or ""))]
         # The hosted full refresh has time after the native deadline for the independent index.
         extra = 120 if deadline is None and mode == "full" else 0
         supplement(eligible, cutoff, status, roles, apify_cache,
@@ -3385,7 +3385,7 @@ def main(argv):
     if argv and argv[0] == "check":
         return check(argv[1])
     days = int(argv[argv.index("--days") + 1]) if "--days" in argv else 2
-    only = argv[argv.index("--company") + 1] if "--company" in argv else None
+    only = [argv[index + 1] for index, arg in enumerate(argv) if arg == "--company"]
     status_path = argv[argv.index("--status") + 1] if "--status" in argv else None
     workers = int(argv[argv.index("--workers") + 1]) if "--workers" in argv else 1
     previous = None

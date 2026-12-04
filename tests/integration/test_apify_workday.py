@@ -94,6 +94,10 @@ def test_all_eligible_workday_companies_and_24h_cache(monkeypatch, tmp_path, cap
         if c["name"] == "Employer 1":
             st["listed"] = st["kept"] = 1
             roles.append({"company": c["name"], "reqId": "native-id", "applyLink": posting(c)["url"]})
+        if c["name"] == "Employer 26":
+            raise collector.CollectionDeadline("test")
+        if c["name"] == "Employer 27":
+            raise RuntimeError("Workday listing HTTP 503")
         raise collector.Blocked("test")
 
     def fetch(names, days, timeout):
@@ -112,6 +116,9 @@ def test_all_eligible_workday_companies_and_24h_cache(monkeypatch, tmp_path, cap
     assert status["Employer 1"]["apify_fallback"]["accepted"] == 0
     assert status["Employer 28"]["state"] == "blocked"
     assert status["Employer 28"]["apify_fallback"]["accepted"] == 1
+    for name in ("Employer 26", "Employer 27"):
+        assert status[name]["state"] == "failed"
+        assert status[name]["apify_fallback"]["accepted"] == 1
     assert len(capsys.readouterr().out.splitlines()) == 28
 
     clock[0] += apify_workday.CACHE_SECONDS - 1
@@ -123,7 +130,7 @@ def test_all_eligible_workday_companies_and_24h_cache(monkeypatch, tmp_path, cap
     assert len(calls) == 4
     monkeypatch.delenv("APIFY_TOKEN")
     status = collector.collect(7, deadline=0, apify_cache=cache)
-    assert "apify_fallback" not in status["Employer 28"]
+    assert status["Employer 28"]["apify_fallback"] == {"error": "missing_token"}
     assert len(calls) == 4
 
 
@@ -214,3 +221,45 @@ def test_collector_script_imports_apify_with_token(tmp_path, monkeypatch):
         capture_output=True,
         text=True,
     )
+
+
+def test_failed_split_keeps_parent_matches_without_caching_incomplete_results(monkeypatch, tmp_path):
+    first, second = company(1), company(2)
+    monkeypatch.setenv("APIFY_TOKEN", "mock")
+    calls = []
+
+    def fetch(names, days, timeout):
+        calls.append(names)
+        if len(names) == 2:
+            return [posting(first)] * apify_workday.ITEM_LIMIT
+        if names == [first["name"]]:
+            raise TimeoutError("provider")
+        return [posting(second)]
+
+    monkeypatch.setattr(apify_workday, "fetch", fetch)
+    statuses = {c["name"]: {} for c in (first, second)}
+    roles = {name: [] for name in statuses}
+    cutoff = dt.date.today().isoformat()
+    cache = tmp_path / "cache.json"
+    apify_workday.supplement([first, second], cutoff, statuses, roles, cache, lambda: 30)
+
+    assert [len(rows) for rows in roles.values()] == [1, 1]
+    fallback = statuses[first["name"]]["apify_fallback"]
+    assert fallback["possibly_truncated"] is True
+    assert fallback["error"] == "TimeoutError"
+    assert not statuses[second["name"]]["apify_fallback"]["possibly_truncated"]
+
+    fresh_roles = {name: [] for name in statuses}
+    apify_workday.supplement([first, second], cutoff, statuses, fresh_roles, cache, lambda: 30)
+    assert calls[-1] == [first["name"]]
+    assert statuses[second["name"]]["apify_fallback"]["cached"] is True
+
+
+def test_pwc_public_board_alias_preserves_prefixed_requisition_ids():
+    registry = json.loads(Path(collector.CONFIG).read_text(encoding="utf-8"))
+    pwc = next(c for c in registry["companies"] if c["name"] == "PwC")
+    url = f"https://{pwc['host']}/{pwc['apify_site']}/job/Mumbai-Shivaji-Park/Consultant_DB_007244-1"
+    row, = apify_workday.normalize(pwc, [posting(pwc, url=url)], dt.date.today().isoformat())
+    assert row["reqId"] == "DB_007244-1"
+    assert row["applyLink"] == url
+    assert row["liveStatusUnverified"] is True

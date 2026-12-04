@@ -47,3 +47,26 @@ The [earlier authenticated staging run](PR29_BULK_RECOVERY.md#configured-workday
 Google's official Mumbai search advertised 38 matches. The first page supplied 20 distinct jobs, including five that named Mumbai as an alternate location. The live collector confirmed each job on its official detail page and retained all 20 with unknown publication dates. The robots policy excludes the next page, so the collector reports partial coverage. This brings the watchlist to 111 entries with a source and 23 pending, in addition to eight disabled and one excluded.
 
 A December 4 transport recheck of the 23 remaining registry URLs found eleven robots-policy failures, one origin HTTP 403, one redirect and ten HTTP 200 responses. A landing-page success does not establish inventory access. The Reliance group portal's Retail functional-area search returned no recognized job rows with or without a Mumbai filter. The dedicated board remains restricted. Media.net exposed seven role details across twelve department pages, four explicitly outside Mumbai and three without a location. McKinsey's India landing page links back to the restricted inventory and its corporate sitemap contains no job-detail URLs. The legacy Netflix and Microsoft search APIs tested returned HTTP 404. Airtel's new careers frontend sends its Jobs and Explore Opportunities links to the same Darwinbox tenant, whose robots URL redirects to sign-in.
+
+## Batch triage and Workday recovery
+
+Run pending portal access checks across hosts in one read-only pass:
+
+```sh
+python collector/portal_probe.py --pending --workers 8
+```
+
+The December 4 run checked all 23 pending employers. Eleven returned a policy restriction before the listing request, one returned HTTP 403, one returned a redirect, and ten returned HTTP 200. None of those ten entry pages included embedded JobPosting records. A successful page request still requires a verified inventory before enabling the source.
+
+Run several named sources together through the normal collector:
+
+```sh
+python collector/collector.py --days 7 --workers 8 \
+  --company 'Marsh McLennan' --company Upstox --company Google --status /tmp/source-status.json
+```
+
+The collector keeps the existing rate limits and shared Workday scheduling lane. The verified alternate Marsh recruiting widget brings a first-party path for Mumbai-area jobs when its Workday board is blocked. It reconciled 22 location-filtered listings and kept five with dates inside the seven-day window.
+
+The Apify supplement now retains usable rows from a capped parent batch if a split query fails. Incomplete responses are retried on later runs instead of becoming 24-hour cache hits. Eligible Workday sources report missing credentials explicitly. Timeout and HTTP 5xx native failures can use the same supplement. A fresh authenticated run remains unavailable in the current Cloud environment because it has neither Apify credentials nor a Google Cloud staging identity.
+
+PwC’s public Workday board identifies the lowercase path as the same canonical Global Experienced Careers board. Two lowercase Mumbai posting URLs returned HTTP 200. The fallback accepts this exact alias and preserves identifiers such as `DB_007244-1`. The separately named CRM board is outside this match.

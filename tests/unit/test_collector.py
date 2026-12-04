@@ -536,3 +536,12 @@ def test_google_keeps_public_mumbai_jobs_when_next_page_is_excluded(monkeypatch,
     assert job["postingDateUnknown"] is True
     assert job["location"] == "Gurugram, India | Mumbai, India"
     assert job["applyLink"] == f"{root}/123-analyst"
+
+
+def test_cli_selects_every_company_argument(monkeypatch):
+    captured = []
+    monkeypatch.setattr(collector, "collect", lambda *args, **kwargs: captured.append(args))
+    monkeypatch.setattr(collector, "install_portal_policy", lambda: None)
+    collector.main(["--company", "First", "--company", "Second", "--workers", "4"])
+    assert captured[0][1] == ["First", "Second"]
+    assert captured[0][3] == 4
