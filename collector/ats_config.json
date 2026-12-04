@@ -1,7 +1,30 @@
 {
   "_note": "Official hiring-system endpoints per company. Adapter names are registered in collector.py. verified:true records live verification within the documented scope, which can include an explicit zero. Read last_live_check and coverage_status for the result and limits. enabled:false excludes the source from routine collection. Never invent an endpoint. 'decision' starting 'Your call' = Meet's own pick that scored below the cutoff, kept until Meet decides.",
   "retired_companies": [
-    "Axis Max Life"
+    "AB InBev",
+    "Allstate",
+    "Axis Max Life",
+    "Bajaj Finserv",
+    "Cargill",
+    "Citi",
+    "Coca-Cola",
+    "CRISIL",
+    "Expedia",
+    "H&M",
+    "Info Edge (Naukri)",
+    "MakeMyTrip",
+    "Marks & Spencer",
+    "Media.net",
+    "Myntra",
+    "NatWest",
+    "Nike",
+    "PayPal",
+    "Pernod Ricard",
+    "Priceline",
+    "Ralph Lauren",
+    "Swiggy",
+    "Target",
+    "Zomato & Blinkit (Eternal)"
   ],
   "companies": [
     {

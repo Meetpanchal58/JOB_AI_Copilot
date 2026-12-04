@@ -343,13 +343,16 @@ def test_refresh_applies_only_explicit_closures_from_successful_sources(monkeypa
     assert "collectorClosure" not in entries["acme_1"]
 
 
-def test_blocked_streaks_count_consecutive_runs_and_carry_forward():
+def test_blocked_streaks_count_consecutive_runs_and_carry_forward(monkeypatch):
+    monkeypatch.setattr(refresh, "retired_source_names", lambda: {"retired"})
     published = {"Tenant": {"state": "blocked", "blocked_streak": 1}, "Quiet": {"state": "ok", "checked_at": "t"},
+                 "Retired": {"state": "ok"},
                  "Recovered": {"state": "blocked", "blocked_streak": 3}}
     sources = {"Tenant": {"state": "blocked"}, "Recovered": {"state": "ok"}}
     refresh._track_streaks(sources, published)
     assert sources["Tenant"]["blocked_streak"] == 2 and sources["Recovered"]["blocked_streak"] == 0
     refresh._carry_forward(sources, published)
+    assert "Retired" not in sources
     assert sources["Quiet"] == {"state": "ok", "checked_at": "t"}
     assert sources["Tenant"]["state"] == "blocked"  # this run's result wins over the published one
 

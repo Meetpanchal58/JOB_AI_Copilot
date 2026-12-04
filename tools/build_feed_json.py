@@ -18,10 +18,15 @@ if __package__ in (None, ""):
 
 from collector.apify_workday import workday_path
 from collector.locations import location_ok
+from collector.portal_probe import retired_names
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "web", "data")
 REGISTRY = Path(HERE).parent / "collector" / "ats_config.json"
+
+
+def retired_source_names():
+    return retired_names(json.loads(REGISTRY.read_text(encoding="utf-8")))
 
 
 def key(j):
@@ -37,9 +42,7 @@ def main(path, out=OUT, closures=None):
         raw = source.read().strip()
     # Unicode line separators can appear inside a JSON string. JSONL records end at LF.
     run = json.loads(raw) if raw.startswith("[") else [json.loads(line) for line in raw.split("\n") if line.strip()]
-    registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
-    retired = {name.casefold() for name in registry.get("retired_companies", [])}
-    retired.update(company["name"].casefold() for company in registry["companies"] if company.get("retired"))
+    retired = retired_source_names()
     run = [job for job in run if job.get("company", "").casefold() not in retired]
     os.makedirs(out, exist_ok=True)
     jobs_path = os.path.join(out, "jobs.json")

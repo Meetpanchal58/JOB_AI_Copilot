@@ -18,6 +18,7 @@ from google.api_core.exceptions import PreconditionFailed
 from google.cloud import storage
 
 from tools.build_feed_json import main as build_feed
+from tools.build_feed_json import retired_source_names
 from collector.collector import DETAIL_REUSE_HOURS, coverage, detail_is_fresh, source_state
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -204,8 +205,10 @@ def _track_streaks(sources, published):
 
 def _carry_forward(sources, published):
     """A quick refresh only re-checks some sources; keep the last known record for the rest."""
+    retired = retired_source_names()
     for name, record in published.items():
-        sources.setdefault(name, record)
+        if name.casefold() not in retired:
+            sources.setdefault(name, record)
 
 
 def known_details(jobs_path, now=None, hours=None):
