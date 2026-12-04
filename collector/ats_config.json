@@ -2264,6 +2264,7 @@
       "cities": "Mumbai metro",
       "type": "smartrecruiters",
       "slug": "TheNielsenCompany",
+      "apify_jobo_domain": "nielsen.com",
       "career_url": "https://careers.smartrecruiters.com/TheNielsenCompany",
       "evidence": "https://jobs.smartrecruiters.com/TheNielsenCompany/3743990014453946-senior-data-analyst-i-survey-programming",
       "verified": false,

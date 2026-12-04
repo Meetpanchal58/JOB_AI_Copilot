@@ -913,6 +913,26 @@ def smartrecruiters_public_detail(url):
             "officialReqId": reference[1] if reference else None}
 
 
+def verify_smartrecruiters_index_row(row):
+    """Require the permitted official detail to confirm each indexed opening."""
+    status, page = http(row["applyLink"], accept="text/html", timeout=8, max_bytes=2_000_000)
+    if status != 200 or not re.search(r'<a\b[^>]*data-sr-track="apply"[^>]*>', page):
+        return None
+    posted = re.search(r'<meta itemprop="datePosted" content="([^"]+)"', page)
+    city = re.search(r'<meta itemprop="addressLocality" content="([^"]+)"', page)
+    country = re.search(r'<meta itemprop="addressCountry" content="(?:India|IN)"', page)
+    title = re.search(r'<h1\b[^>]*itemprop="title"[^>]*>(.*?)</h1>', page, re.S)
+    if not (posted and city and country and title) or to_date(posted[1]) != row["postedDate"]:
+        return None
+    location = html.unescape(city[1]) + ", India"
+    if not location_ok(location):
+        return None
+    description = re.findall(r'(?s)<section class="job-section"[^>]*>(.*?)</section>', page)
+    return {"title": strip_html(title[1]), "location": location,
+            "descriptionText": "\n".join(filter(None, map(strip_html, description))),
+            "detailCheckedAt": _utcnow().isoformat(timespec="seconds")}
+
+
 def nielseniq_public_board(c):
     yield from html_job_board(
         c, cards=r'(<article class="[^"]*\bcareer_job\b[^"]*">.*?</article>)',
@@ -3410,26 +3430,28 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             st["checked_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
-    def supplement_workday():
+    def supplement_restricted_sources():
         try:
             from .apify_workday import supplement
         except ImportError:  # Direct script invocation
             from apify_workday import supplement
         eligible = [c for c in companies if c["name"] in roles
-                    and c.get("enabled", True) and c.get("type") == "workday"
+                    and c.get("enabled", True)
+                    and (c.get("type") == "workday" or (mode == "full" and c.get("apify_jobo_domain")))
                     and (status[c["name"]].get("state") in {"blocked", "partial"}
                          or re.search(r"^skipped after host was blocked:|^CollectionDeadline:|\bHTTP 5\d\d\b",
                                       status[c["name"]].get("error") or ""))]
         # The hosted full refresh has time after the native deadline for the independent index.
         extra = 120 if deadline is None and mode == "full" else 0
         supplement(eligible, cutoff, status, roles, apify_cache,
-                   lambda: started + limit + extra - time.monotonic() if limit else float("inf"))
+                   lambda: started + limit + extra - time.monotonic() if limit else float("inf"),
+                   verify_jobo=verify_smartrecruiters_index_row)
 
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
     lanes = order_collection_lanes(hosts.values(), previous) if workers > 1 else hosts.values()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(collect_host, lanes))
-    supplement_workday()
+    supplement_restricted_sources()
     for st in status.values():
         st.setdefault("state", source_state(st))
     for company_roles in roles.values():

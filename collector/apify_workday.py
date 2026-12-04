@@ -1,4 +1,4 @@
-"""Optional independent Workday listing index; never a live completeness claim."""
+"""Optional Apify listing indexes for restricted employer boards."""
 import datetime as dt
 import json
 import os
@@ -21,6 +21,8 @@ ACTOR_URL = "https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api/run-syn
 FANTASTIC_ACTOR_URL = ACTOR_URL.replace("mobiusengine~", "fantastic-jobs~")
 FANTASTIC_ITEM_LIMIT = 200
 FANTASTIC_CHARGE_CAP = "0.06"
+JOBO_ACTOR_URL = "https://api.apify.com/v2/acts/jobo.world~ats-jobs-api/run-sync-get-dataset-items"
+JOBO_ITEM_LIMIT = 10
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -55,6 +57,13 @@ def fetch_fantastic(companies, timeout):
     return rows
 
 
+def fetch_jobo(domains, days, timeout):
+    payload = {"companies_include": domains, "sources": ["smartrecruiters"],
+               "locations": ["Mumbai", "Navi Mumbai", "Thane"],
+               "posted_after": f"{days} days ago", "page_size": JOBO_ITEM_LIMIT}
+    return request_rows(JOBO_ACTOR_URL, payload, timeout, "0.045", JOBO_ITEM_LIMIT)
+
+
 def request_rows(url, payload, timeout, charge_cap, item_limit):
     token = os.environ["APIFY_TOKEN"]
     query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": charge_cap})
@@ -81,6 +90,9 @@ def company_alias(company):
 
 
 def cache_key(company, days):
+    if company.get("apify_jobo_domain"):
+        return json.dumps([JOBO_ACTOR_URL, company["name"], company["apify_jobo_domain"],
+                           company["slug"], bool(company.get("target")), days])
     site = company.get("site")
     alias = company.get("apify_site") or site
     boards = sorted({site, alias}) if site and alias != site else site
@@ -119,7 +131,7 @@ def save_cache(path, entries):
             temporary.unlink(missing_ok=True)
 
 
-def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
+def supplement(companies, cutoff, statuses, roles, cache_path, remaining, *, verify_jobo=None):
     """Read fresh per-company results or fetch all cache misses in provider-sized batches."""
     if not companies:
         return
@@ -137,7 +149,7 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
         if entry is None:
             pending.append(company)
         else:
-            add_rows(company, entry, cutoff, statuses, roles, cached=True)
+            add_rows(company, entry, cutoff, statuses, roles, cached=True, verify_jobo=verify_jobo)
 
     earliest = (dt.date.today() - dt.timedelta(days=days)).isoformat()
 
@@ -147,10 +159,12 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             summary = {"batch_rows": len(rows), "possibly_truncated": truncated, "live_verified": False}
             if error:
                 summary["error"] = error
-            entry = {"at": time.time(), "rows": normalize(company, rows, earliest), "summary": summary}
+            jobo = company.get("apify_jobo_domain")
+            normalize_rows = normalize_jobo if jobo else normalize
+            entry = {"at": time.time(), "rows": normalize_rows(company, rows, earliest), "summary": summary}
             if complete:
                 entries[cache_key(company, days)] = entry
-            add_rows(company, entry, cutoff, statuses, roles, cached=False)
+            add_rows(company, entry, cutoff, statuses, roles, cached=False, verify_jobo=verify_jobo)
         if complete:
             try:
                 save_cache(cache_path, entries)
@@ -180,8 +194,22 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             return
         publish(batch, rows, truncated=truncated)
 
+    jobo = [company for company in pending if company.get("apify_jobo_domain")]
+    if jobo:
+        budget = min(30, remaining())
+        if budget < 2:
+            publish(jobo, [], error="deadline")
+        else:
+            try:
+                rows = fetch_jobo(list(dict.fromkeys(c["apify_jobo_domain"] for c in jobo)), days, budget)
+            except Exception as error:
+                publish(jobo, [], error=type(error).__name__)
+            else:
+                publish(jobo, rows, truncated=len(rows) == JOBO_ITEM_LIMIT)
+
     for fantastic in (False, True):
-        group = [company for company in pending if bool(company.get("apify_fantastic")) == fantastic]
+        group = [company for company in pending if not company.get("apify_jobo_domain")
+                 and bool(company.get("apify_fantastic")) == fantastic]
         for start in range(0, len(group), BATCH_SIZE):
             run(group[start:start + BATCH_SIZE])
 
@@ -202,26 +230,38 @@ def workday_path(url):
     return parsed.netloc.lower(), path.removesuffix("/apply")
 
 
-def add_rows(company, entry, cutoff, statuses, roles, *, cached):
+def add_rows(company, entry, cutoff, statuses, roles, *, cached, verify_jobo=None):
     name = company["name"]
     status = statuses[name]
     existing = [*roles[name], *status.get("closures", [])]
     identities = {str(row.get("reqId") or "").casefold() for row in existing}
     paths = {workday_path(row.get("applyLink")) for row in existing}
-    matched = added = 0
+    matched = added = verified = 0
     for row in entry["rows"]:
         if not cutoff <= row["postedDate"] <= dt.date.today().isoformat():
             continue
         matched += 1
         identity = row["reqId"].casefold()
         path = workday_path(row["applyLink"])
-        if identity in identities or path in paths:
+        if identity in identities or (path and path in paths):
             continue
+        if company.get("apify_jobo_domain"):
+            try:
+                detail = verify_jobo(row) if verify_jobo else None
+            except Exception:
+                continue
+            if not detail:
+                continue
+            row = {**row, **detail}
+            verified += 1
         identities.add(identity)
         paths.add(path)
         roles[name].append(row)
         added += 1
     status["apify_fallback"] = {**entry["summary"], "matched": matched, "accepted": added, "cached": cached}
+    if company.get("apify_jobo_domain"):
+        status["apify_fallback"].update(provider="jobo", live_verified=bool(verified), verified=verified)
+
 
 
 def normalize(c, rows, cutoff):
@@ -274,4 +314,36 @@ def normalize(c, rows, cutoff):
                        "applyLink": urllib.parse.urlunsplit(("https", host, posting_path, "", "")),
                        "descriptionText": "", "source": "workday", "detailPending": True,
                        "listingProvenance": "apify", "liveStatusUnverified": True})
+    return result
+
+
+def normalize_jobo(company, rows, cutoff):
+    """Allow only dated Mumbai postings on the configured SmartRecruiters board."""
+    result = []
+    for row in rows:
+        req, title, url = (row.get(key) for key in ("external_id", "title", "listing_url"))
+        if row.get("source") != "smartrecruiters" or not all(isinstance(v, str) and v for v in (req, title, url)):
+            continue
+        prefix = "https://jobs.smartrecruiters.com/" + company["slug"] + "/"
+        if not re.fullmatch(re.escape(prefix) + r"[0-9]+(?:-[a-zA-Z0-9-]+)?", url):
+            continue
+        if url.removeprefix(prefix).split("-", 1)[0] != req:
+            continue
+        locations = row.get("locations")
+        if not isinstance(locations, list):
+            continue
+        city = next((loc["city"] for loc in locations if isinstance(loc, dict)
+                     and loc.get("country") == "India" and isinstance(loc.get("city"), str)
+                     and location_ok(loc["city"])), None)
+        try:
+            posted = dt.datetime.fromisoformat(row.get("date_posted")).date().isoformat()
+        except (TypeError, ValueError):
+            continue
+        if not city or not cutoff <= posted <= dt.date.today().isoformat():
+            continue
+        result.append({"company": company["name"], "target": bool(company.get("target")),
+                       "title": title.strip(), "location": city + ", India", "city": "Mumbai",
+                       "postedDate": posted, "closingDate": None, "reqId": req,
+                       "applyLink": url, "source": "smartrecruiters",
+                       "listingProvenance": "apify"})
     return result
