@@ -18,6 +18,11 @@ except ImportError:  # Direct collector script invocation
 ACTOR_URL = "https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api/run-sync-get-dataset-items"
 
 
+FANTASTIC_ACTOR_URL = ACTOR_URL.replace("mobiusengine~", "fantastic-jobs~")
+FANTASTIC_ITEM_LIMIT = 200
+FANTASTIC_CHARGE_CAP = "0.06"
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -31,12 +36,29 @@ CHARGE_CAP = "0.02"
 
 def fetch(companies, days, timeout):
     """Query the independent index using its published Actor input schema."""
-    token = os.environ["APIFY_TOKEN"]
     payload = {"companies": companies, "countries": ["IN"],
                "locations": ["Mumbai", "Navi Mumbai", "Thane"],
                "postedWithinDays": days, "descriptionPreview": False, "maxItems": ITEM_LIMIT}
-    query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": CHARGE_CAP})
-    req = urllib.request.Request(ACTOR_URL + "?" + query,
+    return request_rows(ACTOR_URL, payload, timeout, CHARGE_CAP, ITEM_LIMIT)
+
+
+def fetch_fantastic(companies, timeout):
+    payload = {"organizationSearch": companies,
+               "locationSearch": ["Mumbai", "Navi Mumbai", "Thane"],
+               "limit": FANTASTIC_ITEM_LIMIT, "includeCompanyDetails": False}
+    rows = request_rows(FANTASTIC_ACTOR_URL, payload, timeout, FANTASTIC_CHARGE_CAP, FANTASTIC_ITEM_LIMIT)
+    # This actor uses country names. Keep the shared validation on country codes.
+    for row in rows:
+        countries = row.get("countries_derived")
+        if isinstance(countries, list) and "India" in countries:
+            row["countries_derived"] = ["IN"]
+    return rows
+
+
+def request_rows(url, payload, timeout, charge_cap, item_limit):
+    token = os.environ["APIFY_TOKEN"]
+    query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": charge_cap})
+    req = urllib.request.Request(url + "?" + query,
                                  data=json.dumps(payload).encode(),
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as response:
@@ -46,7 +68,7 @@ def fetch(companies, days, timeout):
     data = json.loads(body)
     # Keep mixed-source rows in the batch count so that saturation still triggers splitting.
     # normalize() accepts only Workday rows for the configured board.
-    if not isinstance(data, list) or len(data) > ITEM_LIMIT or any(
+    if not isinstance(data, list) or len(data) > item_limit or any(
         not isinstance(item, dict) or not isinstance(item.get("source"), str) or not item["source"].strip()
         for item in data
     ):
@@ -62,7 +84,8 @@ def cache_key(company, days):
     site = company.get("site")
     alias = company.get("apify_site") or site
     boards = sorted({site, alias}) if site and alias != site else site
-    key = [ACTOR_URL, company["name"], company_alias(company), company.get("host"),
+    actor = FANTASTIC_ACTOR_URL if company.get("apify_fantastic") else ACTOR_URL
+    key = [actor, company["name"], company_alias(company), company.get("host"),
            company.get("tenant"), boards, bool(company.get("target")), days]
     if company.get("apify_req_pattern"):
         key.append(company["apify_req_pattern"])
@@ -141,12 +164,14 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             publish(batch, parent_rows or [], truncated=parent_rows is not None, error="deadline")
             return
         try:
-            rows = fetch(list(dict.fromkeys(map(company_alias, batch))), days, budget)
+            aliases = list(dict.fromkeys(map(company_alias, batch)))
+            fantastic = batch[0].get("apify_fantastic")
+            rows = fetch_fantastic(aliases, budget) if fantastic else fetch(aliases, days, budget)
         except Exception as error:
             # Exception messages can contain private provider request/response data.
             publish(batch, parent_rows or [], truncated=parent_rows is not None, error=type(error).__name__)
             return
-        truncated = len(rows) == ITEM_LIMIT
+        truncated = len(rows) == (FANTASTIC_ITEM_LIMIT if fantastic else ITEM_LIMIT)
         if truncated and len(batch) > 1:
             # Keep usable rows from this response if a narrower query fails.
             midpoint = len(batch) // 2
@@ -155,8 +180,10 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             return
         publish(batch, rows, truncated=truncated)
 
-    for start in range(0, len(pending), BATCH_SIZE):
-        run(pending[start:start + BATCH_SIZE])
+    for fantastic in (False, True):
+        group = [company for company in pending if bool(company.get("apify_fantastic")) == fantastic]
+        for start in range(0, len(group), BATCH_SIZE):
+            run(group[start:start + BATCH_SIZE])
 
 
 def workday_path(url):

@@ -69,3 +69,41 @@ def test_invalid_actor_response_is_rejected(monkeypatch):
     monkeypatch.setattr(apify_workday.urllib.request, "build_opener", lambda _: Opener())
     with pytest.raises(ValueError, match="Invalid Apify response"):
         apify_workday.fetch(["One"], 8, 10)
+
+
+def test_fantastic_actor_isolated_from_default_batches_and_cache(monkeypatch, tmp_path):
+    today = dt.date.today().isoformat()
+    company = {"name": "Bayer", "host": "bayer.wd103.myworkdayjobs.com",
+               "site": "Bayer_External_Career_Site", "apify_fantastic": True}
+    default = {"name": "Another"}
+    posting = {
+        "source": "workday", "countries_derived": ["India"],
+        "locations_derived": ["Thane, Maharashtra, India"], "date_posted": today,
+        "title": "Marketing Manager",
+        "url": "https://bayer.wd103.myworkdayjobs.com/Bayer_External_Career_Site/job/Thane/Manager_JR10002400",
+    }
+    requests = []
+
+    class Opener:
+        def open(self, request, timeout):
+            requests.append(request)
+            return BytesIO(json.dumps([posting] if "fantastic-jobs" in request.full_url else []).encode())
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(apify_workday.urllib.request, "build_opener", lambda _: Opener())
+    cache = tmp_path / "cache.json"
+
+    for cached in (False, True):
+        statuses = {"Bayer": {}, "Another": {}}
+        roles = {"Bayer": [], "Another": []}
+        apify_workday.supplement([company, default], today, statuses, roles, cache, lambda: 30)
+        accepted, = roles["Bayer"]
+        assert accepted["reqId"] == "JR10002400"
+        assert accepted["liveStatusUnverified"] is True
+        assert roles["Another"] == []
+        assert statuses["Bayer"]["apify_fallback"]["cached"] is cached
+
+    standard, fantastic = requests
+    assert json.loads(standard.data)["companies"] == ["Another"]
+    assert json.loads(fantastic.data)["organizationSearch"] == ["Bayer"]
+    assert parse_qs(urlsplit(fantastic.full_url).query)["maxTotalChargeUsd"] == ["0.06"]

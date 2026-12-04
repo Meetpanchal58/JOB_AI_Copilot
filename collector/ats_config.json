@@ -2350,6 +2350,7 @@
       "host": "bayer.wd103.myworkdayjobs.com",
       "tenant": "bayer",
       "site": "Bayer_External_Career_Site",
+      "apify_fantastic": true,
       "country_facet": "country",
       "detail_location": true,
       "evidence": "https://www.bayer.in/en-in/about-us/contact",
