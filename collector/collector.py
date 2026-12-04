@@ -839,10 +839,24 @@ def eightfold(c):
     for city, term in [(ci, t) for ci in CITY_TERMS
                        for t in c.get("search_terms", SEARCH_TERMS)]:
         start = 0
+        expected = None
+        query_ids = set()
         while start < 100:
             d = get_json(f"https://{host}/api/pcsx/search?domain={domain}&query={urllib.parse.quote(term)}"
                          f"&location={urllib.parse.quote(city)}&start={start}&sort_by=timestamp")
-            positions = d.get("data", {}).get("positions", [])
+            data = d.get("data", {})
+            positions = data.get("positions", [])
+            if c.get("verify_inventory"):
+                total = data.get("count")
+                if type(total) is not int or total < 0 or (expected is not None and total != expected):
+                    raise ValueError("Eightfold inventory count changed during pagination")
+                expected = total
+                ids = {p["id"] for p in positions}
+                if len(ids) != len(positions) or query_ids & ids:
+                    raise ValueError("Eightfold pagination repeated positions")
+                query_ids.update(ids)
+                if len(query_ids) > total or (len(positions) < 10 and len(query_ids) != total):
+                    raise ValueError(f"Eightfold count mismatch: {len(query_ids)} of {total}")
             for p in positions:
                 pid = p["id"]
                 if pid in seen:
@@ -851,23 +865,35 @@ def eightfold(c):
                 yield {"title": p.get("name", ""), "location": " | ".join(p.get("locations", [])),
                        "reqId": p.get("displayJobId") or pid, "postedDate": to_date(p.get("postedTs")),
                        "applyLink": f"https://{host}/careers/job/{pid}",
-                       "detail": lambda pid=pid: eightfold_detail(host, domain, pid)}
+                       "detail": lambda pid=pid: eightfold_detail(host, domain, pid, c.get("workday_host"))}
             start += 10
-            if len(positions) < 10:
+            if len(positions) < 10 or (expected is not None and len(query_ids) == expected):
                 break
             pause(PAUSE)
+        if expected is not None and len(query_ids) != expected:
+            raise ValueError(f"Eightfold pagination capped at {len(query_ids)} of {expected}")
         pause(PAUSE)
 
 
-def eightfold_detail(host, domain, pid):
+def eightfold_detail(host, domain, pid, workday_host=None):
     status, text = http(f"https://{host}/api/pcsx/position_details?position_id={pid}&domain={domain}&hl=en")
     if status not in (200, 404, 410):
         raise RuntimeError(f"HTTP {status}")
     d = json.loads(text).get("data") if status == 200 else None
     if not d:
         return {"open": False, "descriptionText": "", "postedDate": None}
-    return {"postedDate": to_date(d.get("postedTs")), "descriptionText": strip_html(d.get("jobDescription")),
-            "open": True}
+    result = {"postedDate": to_date(d.get("postedTs")), "descriptionText": strip_html(d.get("jobDescription")),
+              "open": True}
+    if workday_host:
+        action = d.get("positionUserActions", {}).get("applyAction") or {}
+        parts = urllib.parse.urlsplit(action.get("applyUrl") or "")
+        application = parts._replace(query="", fragment="").geturl()
+        req = d.get("displayJobId")
+        if (str(d.get("id")) != str(pid) or not req or not workday_apply_url(application, workday_host)
+                or not re.search(r"_" + re.escape(req) + r"(?:-\d+)?/apply$", parts.path)):
+            raise ValueError("Eightfold job has no matching official application URL")
+        result.update(officialReqId=req, officialApplicationUrl=application)
+    return result
 
 
 def smartrecruiters_public_detail(url):
@@ -885,6 +911,26 @@ def smartrecruiters_public_detail(url):
     reference = re.search(r"'jobRefCode':\s*'([^']+)'", page)
     return {"postedDate": to_date(posted[1]), "descriptionText": text,
             "officialReqId": reference[1] if reference else None}
+
+
+def verify_smartrecruiters_index_row(row):
+    """Require the permitted official detail to confirm each indexed opening."""
+    status, page = http(row["applyLink"], accept="text/html", timeout=8, max_bytes=2_000_000)
+    if status != 200 or not re.search(r'<a\b[^>]*data-sr-track="apply"[^>]*>', page):
+        return None
+    posted = re.search(r'<meta itemprop="datePosted" content="([^"]+)"', page)
+    city = re.search(r'<meta itemprop="addressLocality" content="([^"]+)"', page)
+    country = re.search(r'<meta itemprop="addressCountry" content="(?:India|IN)"', page)
+    title = re.search(r'<h1\b[^>]*itemprop="title"[^>]*>(.*?)</h1>', page, re.S)
+    if not (posted and city and country and title) or to_date(posted[1]) != row["postedDate"]:
+        return None
+    location = html.unescape(city[1]) + ", India"
+    if not location_ok(location):
+        return None
+    description = re.findall(r'(?s)<section class="job-section"[^>]*>(.*?)</section>', page)
+    return {"title": strip_html(title[1]), "location": location,
+            "descriptionText": "\n".join(filter(None, map(strip_html, description))),
+            "detailCheckedAt": _utcnow().isoformat(timespec="seconds")}
 
 
 def nielseniq_public_board(c):
@@ -2676,6 +2722,51 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def kantar_careers(c):
+    """Read Kantar's complete public careers inventory independently of Workday."""
+    origin = f"https://{c['host']}"
+    data = get_json(f"{origin}/api/careers/GetJobs?pageSize=100", max_bytes=4_000_000)
+    rows, total, pager = data["Report_Entry"], data["TotalJobs"], data["Pager"]
+    if (not isinstance(rows, list) or type(total) is not int or total != len(rows)
+            or pager["TotalItems"] != total or pager["CurrentPage"] != 1
+            or pager["TotalPages"] > 1):
+        raise ValueError("Kantar careers inventory does not match the advertised count")
+    seen = set()
+    for row in rows:
+        reference = re.match(r"^(R[0-9]+)\b", row["Job_Req_ID"])
+        if reference is None or reference[1] in seen:
+            raise ValueError("Kantar careers inventory contains an invalid or duplicate requisition")
+        rid = reference[1]
+        seen.add(rid)
+        if row["Country"] != "India" or not location_ok(row["Primary_Location"]):
+            continue
+        application = row["externalApplyURL"]
+        parsed = urllib.parse.urlsplit(application)
+        if (not workday_apply_url(application, c["workday_host"])
+                or not parsed.path.startswith("/KANTAR/job/")
+                or not parsed.path.endswith(f"_{rid}/apply")):
+            raise ValueError("Kantar application URL does not match the requisition")
+        description = strip_html(row["Additional_Job_Description"])
+        if not row["Job_Post_Title"].strip() or not description:
+            raise ValueError("Kantar listing does not supply a title and description")
+
+        def detail(rid=rid, application=application, description=description):
+            status, page = http(f"{origin}/job-description?referenceID={rid}", accept="text/html")
+            if status in (404, 410):
+                return {"open": False, "closedReason": f"official detail HTTP {status}"}
+            if status != 200:
+                raise RuntimeError(f"Kantar detail HTTP {status}")
+            ref = re.search(r"Ref:\s*</span>\s*<span[^>]*>\s*(R[0-9]+)\s*</span>", page)
+            links = re.findall(r'href="([^"]+)"', page)
+            if not ref or ref[1] != rid or application not in map(html.unescape, links):
+                raise ValueError("Kantar detail does not corroborate the listed application")
+            return {"descriptionText": description, "officialReqId": rid, "officialApplicationUrl": application}
+
+        # The careers report's Start_Date is distinct from the Workday publication date.
+        yield {"title": row["Job_Post_Title"], "location": row["Primary_Location"], "reqId": rid,
+               "postedDate": None, "applyLink": application.removesuffix("/apply"), "detail": detail}
+
+
 def bookmyshow_detail(url, slug, description):
     detail = jsonld_detail(url, strict=False)
     if detail["open"]:
@@ -2948,6 +3039,7 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
             "novo_nordisk": novo_nordisk, "nse_careers": nse_careers,
             "upstox": upstox, "bookmyshow": bookmyshow, "zwayam_location": zwayam_location,
+            "kantar_careers": kantar_careers,
             "google_careers": google_careers}
 
 # These adapters use a shared URL regardless of the company slug.
@@ -3338,26 +3430,28 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             st["checked_at"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
             log(f"{name} ({st['seconds']:.1f}s): {st}")
 
-    def supplement_workday():
+    def supplement_restricted_sources():
         try:
             from .apify_workday import supplement
         except ImportError:  # Direct script invocation
             from apify_workday import supplement
         eligible = [c for c in companies if c["name"] in roles
-                    and c.get("enabled", True) and c.get("type") == "workday"
+                    and c.get("enabled", True)
+                    and (c.get("type") == "workday" or (mode == "full" and c.get("apify_jobo_domain")))
                     and (status[c["name"]].get("state") in {"blocked", "partial"}
                          or re.search(r"^skipped after host was blocked:|^CollectionDeadline:|\bHTTP 5\d\d\b",
                                       status[c["name"]].get("error") or ""))]
         # The hosted full refresh has time after the native deadline for the independent index.
         extra = 120 if deadline is None and mode == "full" else 0
         supplement(eligible, cutoff, status, roles, apify_cache,
-                   lambda: started + limit + extra - time.monotonic() if limit else float("inf"))
+                   lambda: started + limit + extra - time.monotonic() if limit else float("inf"),
+                   verify_jobo=verify_smartrecruiters_index_row)
 
     log(f"Checking {len(roles)} companies across {len(hosts)} hosts with up to {workers} workers")
     lanes = order_collection_lanes(hosts.values(), previous) if workers > 1 else hosts.values()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(collect_host, lanes))
-    supplement_workday()
+    supplement_restricted_sources()
     for st in status.values():
         st.setdefault("state", source_state(st))
     for company_roles in roles.values():

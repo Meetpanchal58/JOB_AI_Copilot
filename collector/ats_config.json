@@ -109,7 +109,19 @@
       "decision": "Keep",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 23 retained, window complete)",
-      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External"
+      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External",
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "eightfold",
+          "host": "morganstanley.eightfold.ai",
+          "domain": "morganstanley.com",
+          "search_terms": [""],
+          "verify_inventory": true,
+          "workday_host": "ms.wd5.myworkdayjobs.com",
+          "career_url": "https://morganstanley.eightfold.ai/careers/search"
+        }
+      ]
     },
     {
       "name": "Mastercard",
@@ -127,6 +139,8 @@
     },
     {
       "name": "Morningstar",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "host": "morningstar.wd5.myworkdayjobs.com",
@@ -173,6 +187,8 @@
     },
     {
       "name": "General Mills",
+      "apify_jobo_domain": "generalmills.com",
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "host": "genmills.wd1.myworkdayjobs.com",
@@ -1510,6 +1526,8 @@
     },
     {
       "name": "Pfizer",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": false,
       "cities": "Mumbai metro",
       "type": "workday",
@@ -1936,6 +1954,8 @@
     },
     {
       "name": "ISS STOXX",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "verified": false,
@@ -1959,10 +1979,22 @@
       "search_terms": [
         "Mumbai",
         "Thane"
+      ],
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "kantar_careers",
+          "host": "careers.kantar.com",
+          "career_url": "https://careers.kantar.com/job-search",
+          "workday_host": "kantar.wd3.myworkdayjobs.com"
+        }
       ]
     },
     {
       "name": "M&G Global Services",
+      "apify_company": "M&G plc",
+      "apify_fantastic": true,
+      "apify_primary_mumbai": true,
       "target": true,
       "type": "workday",
       "verified": false,
@@ -2052,7 +2084,7 @@
       "target": true,
       "type": "novartis",
       "verified": false,
-      "career_url": "https://www.novartis.com/careers/career-search?country%5B0%5D=LOC_IN&sort=asc&order=Job%20Title",
+      "career_url": "https://www.novartis.com/careers/career-search?country%5B0%5D=LOC_IN&sort=desc&order=Job%20Title",
       "cities": "Mumbai metro",
       "supplied_career_url": "https://www.novartis.com/careers/career-search",
       "host": "www.novartis.com"
@@ -2226,6 +2258,8 @@
     },
     {
       "name": "YouGov",
+      "apify_jobo_domain": "yougov.co.uk",
+      "apify_primary_mumbai": true,
       "host": "yougov.wd103.myworkdayjobs.com",
       "tenant": "yougov",
       "site": "YouGov_External_Careers",
@@ -2243,6 +2277,7 @@
       "cities": "Mumbai metro",
       "type": "smartrecruiters",
       "slug": "TheNielsenCompany",
+      "apify_jobo_domain": "nielsen.com",
       "career_url": "https://careers.smartrecruiters.com/TheNielsenCompany",
       "evidence": "https://jobs.smartrecruiters.com/TheNielsenCompany/3743990014453946-senior-data-analyst-i-survey-programming",
       "verified": false,
@@ -2329,6 +2364,7 @@
       "host": "bayer.wd103.myworkdayjobs.com",
       "tenant": "bayer",
       "site": "Bayer_External_Career_Site",
+      "apify_fantastic": true,
       "country_facet": "country",
       "detail_location": true,
       "evidence": "https://www.bayer.in/en-in/about-us/contact",

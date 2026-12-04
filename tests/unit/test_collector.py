@@ -238,6 +238,26 @@ def test_npci_uses_published_inventory_and_secondary_locations(monkeypatch):
     assert job["detail"]()["descriptionText"] == "Build models."
 
 
+def test_kantar_alternate_reconciles_inventory_and_checks_application(monkeypatch):
+    host = "kantar.wd3.myworkdayjobs.com"
+    application = f"https://{host}/KANTAR/job/Mumbai/Analyst_R123/apply"
+    payload = {"TotalJobs": 1, "Pager": {"TotalItems": 1, "CurrentPage": 1, "TotalPages": 1},
+               "Report_Entry": [{"Job_Req_ID": "R123 Analyst (Open)", "Country": "India",
+                                 "Primary_Location": "Mumbai", "Job_Post_Title": "Analyst",
+                                 "externalApplyURL": application, "Additional_Job_Description": "Build reports.",
+                                 "Start_Date": "2026-09-15"}]}
+    monkeypatch.setattr(collector, "get_json", lambda *_args, **_kwargs: payload)
+    monkeypatch.setattr(collector, "http", lambda *_args, **_kwargs: (
+        200, f'<span>Ref:</span><span>R123</span><a href="{application}">Apply</a>'))
+    config = {"host": "careers.kantar.com", "workday_host": host}
+    [job] = collector.kantar_careers(config)
+    assert job["postedDate"] is None
+    assert job["detail"]()["officialApplicationUrl"] == application
+    payload["TotalJobs"] = 2
+    with pytest.raises(ValueError, match="advertised count"):
+        list(collector.kantar_careers(config))
+
+
 def test_equifax_reconciles_server_rendered_search_pages(monkeypatch):
     config = {"host": "careers.example.test", "career_url": "https://careers.example.test/en/jobs/?location=Mumbai"}
 

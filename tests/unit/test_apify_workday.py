@@ -69,3 +69,111 @@ def test_invalid_actor_response_is_rejected(monkeypatch):
     monkeypatch.setattr(apify_workday.urllib.request, "build_opener", lambda _: Opener())
     with pytest.raises(ValueError, match="Invalid Apify response"):
         apify_workday.fetch(["One"], 8, 10)
+
+
+def test_fantastic_actor_isolated_from_default_batches_and_cache(monkeypatch, tmp_path):
+    today = dt.date.today().isoformat()
+    company = {"name": "Bayer", "host": "bayer.wd103.myworkdayjobs.com",
+               "site": "Bayer_External_Career_Site", "apify_fantastic": True}
+    default = {"name": "Another"}
+    posting = {
+        "source": "workday", "countries_derived": ["India"],
+        "locations_derived": ["Thane, Maharashtra, India"], "date_posted": today,
+        "title": "Marketing Manager",
+        "url": "https://bayer.wd103.myworkdayjobs.com/Bayer_External_Career_Site/job/Thane/Manager_JR10002400",
+    }
+    requests = []
+
+    class Opener:
+        def open(self, request, timeout):
+            requests.append(request)
+            return BytesIO(json.dumps([posting] if "fantastic-jobs" in request.full_url else []).encode())
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(apify_workday.urllib.request, "build_opener", lambda _: Opener())
+    cache = tmp_path / "cache.json"
+
+    for cached in (False, True):
+        statuses = {"Bayer": {}, "Another": {}}
+        roles = {"Bayer": [], "Another": []}
+        apify_workday.supplement([company, default], today, statuses, roles, cache, lambda: 30)
+        accepted, = roles["Bayer"]
+        assert accepted["reqId"] == "JR10002400"
+        assert accepted["liveStatusUnverified"] is True
+        assert roles["Another"] == []
+        assert statuses["Bayer"]["apify_fallback"]["cached"] is cached
+
+    standard, fantastic = requests
+    assert json.loads(standard.data)["companies"] == ["Another"]
+    assert json.loads(fantastic.data)["organizationSearch"] == ["Bayer"]
+    assert parse_qs(urlsplit(fantastic.full_url).query)["maxTotalChargeUsd"] == ["0.06"]
+
+
+def test_jobo_cache_rechecks_official_details_and_rejects_other_boards(monkeypatch, tmp_path):
+    today = dt.date.today().isoformat()
+    company = {"name": "Nielsen", "slug": "TheNielsenCompany", "apify_jobo_domain": "nielsen.com"}
+    posting = {"source": "smartrecruiters", "external_id": "123", "title": "Analyst",
+               "listing_url": "https://jobs.smartrecruiters.com/TheNielsenCompany/123-analyst",
+               "date_posted": today, "locations": [{"country": "India", "city": "Mumbai"}]}
+    wrong_board = {**posting, "listing_url": posting["listing_url"].replace("TheNielsenCompany", "Another")}
+    wrong_id = {**posting, "external_id": "456"}
+    requests = []
+    validations = []
+
+    def fetch(domains, days, timeout):
+        requests.append(domains)
+        return [posting, wrong_board, wrong_id]
+
+    def verify(row):
+        validations.append(row["reqId"])
+        if len(validations) == 1:
+            return {"title": "Official Analyst", "descriptionText": "Official description"}
+        return None
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(apify_workday, "fetch_jobo", fetch)
+    cache = tmp_path / "cache.json"
+    for cached in (False, True):
+        statuses = {"Nielsen": {"state": "blocked"}}
+        roles = {"Nielsen": []}
+        apify_workday.supplement([company], today, statuses, roles, cache, lambda: 30, verify_jobo=verify)
+        fallback = statuses["Nielsen"]["apify_fallback"]
+        assert statuses["Nielsen"]["state"] == "blocked"
+        assert fallback["matched"] == 1
+        assert fallback["cached"] is cached
+        assert fallback["verified"] == (0 if cached else 1)
+        if cached:
+            assert roles["Nielsen"] == []
+        else:
+            accepted, = roles["Nielsen"]
+            assert accepted["title"] == "Official Analyst"
+            assert accepted["source"] == "smartrecruiters"
+
+    assert requests == [["nielsen.com"]]
+    assert validations == ["123", "123"]
+
+
+def test_jobo_workday_rejects_conflicting_primary_location(monkeypatch, tmp_path):
+    today = dt.date.today().isoformat()
+    company = {"name": "General Mills", "type": "workday", "host": "genmills.wd1.myworkdayjobs.com",
+               "site": "GMI_External_Careers", "apify_jobo_domain": "generalmills.com",
+               "apify_primary_mumbai": True}
+    board = "https://genmills.wd1.myworkdayjobs.com/GMI_External_Careers/job/"
+    posting = {"source": "workday", "title": "Analyst", "date_posted": today,
+               "locations": [{"country": "India", "city": "Mumbai"}]}
+    rows = [{**posting, "listing_url": board + "Powai-Mumbai-MH/Analyst_101"},
+            {**posting, "listing_url": board + "Bangalore-India/Analyst_102"}]
+
+    def fetch(domains, days, timeout, *, source):
+        assert (domains, source) == (["generalmills.com"], "workday")
+        return rows
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(apify_workday, "fetch_jobo", fetch)
+    statuses = {"General Mills": {"state": "blocked"}}
+    roles = {"General Mills": []}
+    apify_workday.supplement([company], today, statuses, roles, tmp_path / "cache.json", lambda: 30)
+    accepted, = roles["General Mills"]
+    assert accepted["reqId"] == "101"
+    assert accepted["liveStatusUnverified"] is True
+    assert statuses["General Mills"]["apify_fallback"]["provider"] == "jobo"

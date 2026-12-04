@@ -1,4 +1,4 @@
-"""Optional independent Workday listing index; never a live completeness claim."""
+"""Optional Apify listing indexes for restricted employer boards."""
 import datetime as dt
 import json
 import os
@@ -18,6 +18,13 @@ except ImportError:  # Direct collector script invocation
 ACTOR_URL = "https://api.apify.com/v2/acts/mobiusengine~workday-jobs-api/run-sync-get-dataset-items"
 
 
+FANTASTIC_ACTOR_URL = ACTOR_URL.replace("mobiusengine~", "fantastic-jobs~")
+FANTASTIC_ITEM_LIMIT = 200
+FANTASTIC_CHARGE_CAP = "0.06"
+JOBO_ACTOR_URL = "https://api.apify.com/v2/acts/jobo.world~ats-jobs-api/run-sync-get-dataset-items"
+JOBO_ITEM_LIMIT = 10
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -31,12 +38,37 @@ CHARGE_CAP = "0.02"
 
 def fetch(companies, days, timeout):
     """Query the independent index using its published Actor input schema."""
-    token = os.environ["APIFY_TOKEN"]
     payload = {"companies": companies, "countries": ["IN"],
                "locations": ["Mumbai", "Navi Mumbai", "Thane"],
                "postedWithinDays": days, "descriptionPreview": False, "maxItems": ITEM_LIMIT}
-    query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": CHARGE_CAP})
-    req = urllib.request.Request(ACTOR_URL + "?" + query,
+    return request_rows(ACTOR_URL, payload, timeout, CHARGE_CAP, ITEM_LIMIT)
+
+
+def fetch_fantastic(companies, timeout):
+    payload = {"organizationSearch": companies,
+               "locationSearch": ["Mumbai", "Navi Mumbai", "Thane"],
+               "limit": FANTASTIC_ITEM_LIMIT, "includeCompanyDetails": False}
+    rows = request_rows(FANTASTIC_ACTOR_URL, payload, timeout, FANTASTIC_CHARGE_CAP, FANTASTIC_ITEM_LIMIT)
+    # This actor uses country names. Keep the shared validation on country codes.
+    for row in rows:
+        countries = row.get("countries_derived")
+        if isinstance(countries, list) and "India" in countries:
+            row["countries_derived"] = ["IN"]
+    return rows
+
+
+def fetch_jobo(domains, days, timeout, *, source="smartrecruiters"):
+    limit, charge = (50, "0.21") if source == "workday" else (JOBO_ITEM_LIMIT, "0.045")
+    payload = {"companies_include": domains, "sources": [source],
+               "locations": ["Mumbai", "Navi Mumbai", "Thane"],
+               "posted_after": f"{days} days ago", "page_size": limit}
+    return request_rows(JOBO_ACTOR_URL, payload, timeout, charge, limit)
+
+
+def request_rows(url, payload, timeout, charge_cap, item_limit):
+    token = os.environ["APIFY_TOKEN"]
+    query = urllib.parse.urlencode({"timeout": min(30, int(timeout)), "maxTotalChargeUsd": charge_cap})
+    req = urllib.request.Request(url + "?" + query,
                                  data=json.dumps(payload).encode(),
                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     with urllib.request.build_opener(NoRedirect()).open(req, timeout=timeout) as response:
@@ -46,7 +78,7 @@ def fetch(companies, days, timeout):
     data = json.loads(body)
     # Keep mixed-source rows in the batch count so that saturation still triggers splitting.
     # normalize() accepts only Workday rows for the configured board.
-    if not isinstance(data, list) or len(data) > ITEM_LIMIT or any(
+    if not isinstance(data, list) or len(data) > item_limit or any(
         not isinstance(item, dict) or not isinstance(item.get("source"), str) or not item["source"].strip()
         for item in data
     ):
@@ -59,13 +91,20 @@ def company_alias(company):
 
 
 def cache_key(company, days):
+    if company.get("apify_jobo_domain"):
+        return json.dumps([JOBO_ACTOR_URL, company["name"], company["apify_jobo_domain"],
+                           company.get("slug") or company.get("site"), company.get("host"),
+                           bool(company.get("target")), days])
     site = company.get("site")
     alias = company.get("apify_site") or site
     boards = sorted({site, alias}) if site and alias != site else site
-    key = [ACTOR_URL, company["name"], company_alias(company), company.get("host"),
+    actor = FANTASTIC_ACTOR_URL if company.get("apify_fantastic") else ACTOR_URL
+    key = [actor, company["name"], company_alias(company), company.get("host"),
            company.get("tenant"), boards, bool(company.get("target")), days]
     if company.get("apify_req_pattern"):
         key.append(company["apify_req_pattern"])
+    if company.get("apify_primary_mumbai"):
+        key.append("primary_mumbai")
     return json.dumps(key)
 
 
@@ -96,7 +135,7 @@ def save_cache(path, entries):
             temporary.unlink(missing_ok=True)
 
 
-def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
+def supplement(companies, cutoff, statuses, roles, cache_path, remaining, *, verify_jobo=None):
     """Read fresh per-company results or fetch all cache misses in provider-sized batches."""
     if not companies:
         return
@@ -114,7 +153,7 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
         if entry is None:
             pending.append(company)
         else:
-            add_rows(company, entry, cutoff, statuses, roles, cached=True)
+            add_rows(company, entry, cutoff, statuses, roles, cached=True, verify_jobo=verify_jobo)
 
     earliest = (dt.date.today() - dt.timedelta(days=days)).isoformat()
 
@@ -124,10 +163,12 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             summary = {"batch_rows": len(rows), "possibly_truncated": truncated, "live_verified": False}
             if error:
                 summary["error"] = error
-            entry = {"at": time.time(), "rows": normalize(company, rows, earliest), "summary": summary}
+            jobo = company.get("apify_jobo_domain")
+            normalize_rows = normalize_jobo if jobo and company.get("type") != "workday" else normalize
+            entry = {"at": time.time(), "rows": normalize_rows(company, rows, earliest), "summary": summary}
             if complete:
                 entries[cache_key(company, days)] = entry
-            add_rows(company, entry, cutoff, statuses, roles, cached=False)
+            add_rows(company, entry, cutoff, statuses, roles, cached=False, verify_jobo=verify_jobo)
         if complete:
             try:
                 save_cache(cache_path, entries)
@@ -141,12 +182,14 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             publish(batch, parent_rows or [], truncated=parent_rows is not None, error="deadline")
             return
         try:
-            rows = fetch(list(dict.fromkeys(map(company_alias, batch))), days, budget)
+            aliases = list(dict.fromkeys(map(company_alias, batch)))
+            fantastic = batch[0].get("apify_fantastic")
+            rows = fetch_fantastic(aliases, budget) if fantastic else fetch(aliases, days, budget)
         except Exception as error:
             # Exception messages can contain private provider request/response data.
             publish(batch, parent_rows or [], truncated=parent_rows is not None, error=type(error).__name__)
             return
-        truncated = len(rows) == ITEM_LIMIT
+        truncated = len(rows) == (FANTASTIC_ITEM_LIMIT if fantastic else ITEM_LIMIT)
         if truncated and len(batch) > 1:
             # Keep usable rows from this response if a narrower query fails.
             midpoint = len(batch) // 2
@@ -155,8 +198,31 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
             return
         publish(batch, rows, truncated=truncated)
 
-    for start in range(0, len(pending), BATCH_SIZE):
-        run(pending[start:start + BATCH_SIZE])
+    for source in ("smartrecruiters", "workday"):
+        jobo = [company for company in pending if company.get("apify_jobo_domain")
+                and company.get("type", "smartrecruiters") == source]
+        if not jobo:
+            continue
+        budget = min(30, remaining())
+        if budget < 2:
+            publish(jobo, [], error="deadline")
+            continue
+        domains = list(dict.fromkeys(c["apify_jobo_domain"] for c in jobo))
+        try:
+            if source == "workday":
+                rows = fetch_jobo(domains, days, budget, source=source)
+                publish(jobo, list(jobo_workday_rows(rows)), truncated=len(rows) == 50)
+            else:
+                rows = fetch_jobo(domains, days, budget)
+                publish(jobo, rows, truncated=len(rows) == JOBO_ITEM_LIMIT)
+        except Exception as error:
+            publish(jobo, [], error=type(error).__name__)
+
+    for fantastic in (False, True):
+        group = [company for company in pending if not company.get("apify_jobo_domain")
+                 and bool(company.get("apify_fantastic")) == fantastic]
+        for start in range(0, len(group), BATCH_SIZE):
+            run(group[start:start + BATCH_SIZE])
 
 
 def workday_path(url):
@@ -175,26 +241,38 @@ def workday_path(url):
     return parsed.netloc.lower(), path.removesuffix("/apply")
 
 
-def add_rows(company, entry, cutoff, statuses, roles, *, cached):
+def add_rows(company, entry, cutoff, statuses, roles, *, cached, verify_jobo=None):
     name = company["name"]
     status = statuses[name]
     existing = [*roles[name], *status.get("closures", [])]
     identities = {str(row.get("reqId") or "").casefold() for row in existing}
     paths = {workday_path(row.get("applyLink")) for row in existing}
-    matched = added = 0
+    matched = added = verified = 0
     for row in entry["rows"]:
         if not cutoff <= row["postedDate"] <= dt.date.today().isoformat():
             continue
         matched += 1
         identity = row["reqId"].casefold()
         path = workday_path(row["applyLink"])
-        if identity in identities or path in paths:
+        if identity in identities or (path and path in paths):
             continue
+        if company.get("apify_jobo_domain") and company.get("type") != "workday":
+            try:
+                detail = verify_jobo(row) if verify_jobo else None
+            except Exception:
+                continue
+            if not detail:
+                continue
+            row = {**row, **detail}
+            verified += 1
         identities.add(identity)
         paths.add(path)
         roles[name].append(row)
         added += 1
     status["apify_fallback"] = {**entry["summary"], "matched": matched, "accepted": added, "cached": cached}
+    if company.get("apify_jobo_domain"):
+        status["apify_fallback"].update(provider="jobo", live_verified=bool(verified), verified=verified)
+
 
 
 def normalize(c, rows, cutoff):
@@ -226,6 +304,10 @@ def normalize(c, rows, cutoff):
                 break
         if posting_path is None:
             continue
+        if c.get("apify_primary_mumbai"):
+            primary = path.split("/job/", 1)[-1].split("/", 1)[0]
+            if not location_ok(urllib.parse.unquote(primary).replace("-", " ")):
+                continue
         slug = path.rsplit("/", 1)[-1]
         identifier = identifier_pattern.search(slug)
         if not identifier:
@@ -248,3 +330,50 @@ def normalize(c, rows, cutoff):
                        "descriptionText": "", "source": "workday", "detailPending": True,
                        "listingProvenance": "apify", "liveStatusUnverified": True})
     return result
+
+
+def normalize_jobo(company, rows, cutoff):
+    """Allow only dated Mumbai postings on the configured SmartRecruiters board."""
+    result = []
+    for row in rows:
+        req, title, url = (row.get(key) for key in ("external_id", "title", "listing_url"))
+        if row.get("source") != "smartrecruiters" or not all(isinstance(v, str) and v for v in (req, title, url)):
+            continue
+        prefix = "https://jobs.smartrecruiters.com/" + company["slug"] + "/"
+        if not re.fullmatch(re.escape(prefix) + r"[0-9]+(?:-[a-zA-Z0-9-]+)?", url):
+            continue
+        if url.removeprefix(prefix).split("-", 1)[0] != req:
+            continue
+        locations = row.get("locations")
+        if not isinstance(locations, list):
+            continue
+        city = next((loc["city"] for loc in locations if isinstance(loc, dict)
+                     and loc.get("country") == "India" and isinstance(loc.get("city"), str)
+                     and location_ok(loc["city"])), None)
+        try:
+            posted = dt.datetime.fromisoformat(row.get("date_posted")).date().isoformat()
+        except (TypeError, ValueError):
+            continue
+        if not city or not cutoff <= posted <= dt.date.today().isoformat():
+            continue
+        result.append({"company": company["name"], "target": bool(company.get("target")),
+                       "title": title.strip(), "location": city + ", India", "city": "Mumbai",
+                       "postedDate": posted, "closingDate": None, "reqId": req,
+                       "applyLink": url, "source": "smartrecruiters",
+                       "listingProvenance": "apify"})
+    return result
+
+
+def jobo_workday_rows(rows):
+    """Map Jobo's Workday discovery records to the common index validation shape."""
+    for row in rows:
+        locations = row.get("locations")
+        if row.get("source") != "workday" or not isinstance(locations, list):
+            continue
+        cities = [loc["city"] for loc in locations if isinstance(loc, dict)
+                  and loc.get("country") == "India" and isinstance(loc.get("city"), str)]
+        if cities:
+            yield {"source": "workday", "url": row.get("listing_url"),
+                   "apply_url": row.get("apply_url"), "title": row.get("title"),
+                   "date_posted": row.get("date_posted"), "countries_derived": ["IN"],
+                   "locations_derived": cities}
