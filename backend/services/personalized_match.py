@@ -57,6 +57,8 @@ EXP_RANGE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:\+\s*)?(?:(?:[-–—]|to)\s*(\d
 def experience_details(jd):
     candidates = []
     for m in EXP_RANGE.finditer(jd):
+        if re.match(r"\s+ago\b", jd[m.end():], re.I):
+            continue
         context = jd[max(0, m.start()-100):min(len(jd),m.end()+100)]
         if not re.search(r"experience|experienced|professional background", context, re.I):
             continue

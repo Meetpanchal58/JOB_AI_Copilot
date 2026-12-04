@@ -18,6 +18,7 @@ if __package__ in (None, ""):
 
 from collector.apify_workday import workday_path
 from collector.locations import location_ok
+from collector.collector import closed_posting_message
 from collector.portal_probe import retired_names
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,7 +38,7 @@ def job_id(job):
     return key(job).replace(" ", "-").replace("|", "_")[:120]
 
 
-def main(path, out=OUT, closures=None):
+def main(path, out=OUT, closures=None, audits=None):
     with open(path, encoding="utf-8") as source:
         raw = source.read().strip()
     # Unicode line separators can appear inside a JSON string. JSONL records end at LF.
@@ -95,7 +96,11 @@ def main(path, out=OUT, closures=None):
             continue
         j = {**j, "city": "Mumbai"}
         if jid in old:
-            if j.get("listingProvenance") == "apify" and old[jid].get("listingProvenance") != "apify":
+            previous = old[jid]
+            verified_detail = previous.get("detailCheckedAt") and not previous.get("liveStatusUnverified")
+            if j.get("listingProvenance") == "apify" and (
+                previous.get("listingProvenance") != "apify" or (j.get("liveStatusUnverified") and verified_detail)
+            ):
                 continue
             old[jid].update({k: v for k, v in j.items() if v not in (None, "")})
             if old[jid].get("postedDate"):
@@ -112,6 +117,31 @@ def main(path, out=OUT, closures=None):
         else:
             new += 1
             old[jid] = {**j, "id": jid, "firstSeen": today, "status": "open"}
+    for audit in audits or ():
+        job = old.get(audit["id"])
+        if not job or job.get("applyLink") != audit["applyLink"] or job.get("status") == "closed":
+            continue
+        checked = audit["detailAuditAt"]
+        if max(job.get("detailCheckedAt") or "", job.get("detailAuditAt") or "") > checked:
+            continue
+        job["detailAuditAt"] = checked
+        if audit.get("reason"):
+            job.update(status="closed", collectorClosure=audit["reason"])
+        elif audit.get("detail"):
+            job.update(audit["detail"], detailCheckedAt=checked)
+            if job.get("postedDate"):
+                job.pop("postingDateUnknown", None)
+            job.pop("detailPending", None)
+            if audit.get("verifiedLocation"):
+                job.pop("liveStatusUnverified", None)
+
+    # Older feed snapshots can contain an employer's closed-page notice in the description field.
+    for job in old.values():
+        description = job.get("descriptionText") or ""
+        if job.get("status") != "closed" and len(description) <= 360:
+            if reason := closed_posting_message(description):
+                job.update(status="closed", collectorClosure=reason)
+
     json.dump(sorted(old.values(), key=lambda j: j.get("postedDate") or j.get("firstSeen") or "", reverse=True),
               open(jobs_path, "w"), indent=1, ensure_ascii=False)
     now = dt.datetime.now()

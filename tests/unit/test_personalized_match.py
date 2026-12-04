@@ -10,6 +10,7 @@ def test_experience_range():
     assert experience_details("Required: 2-4 years of experience")["label"] == "2–4 years"
     assert experience_details("Minimum 3+ years of experience")["min"] == 3
     assert experience_details("Founded 20 years ago")["min"] is None
+    assert experience_details("Founded 20 years ago. Required: 2-4 years of experience.")["min"] == 2
 
 def test_unrated_without_resume():
     result = match({"title": "Data Analyst", "descriptionText": "2 years of experience"}, None)

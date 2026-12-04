@@ -36,6 +36,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from contextvars import ContextVar
 from email.utils import parsedate_to_datetime
 from functools import cache
@@ -550,6 +551,31 @@ def to_date(value):
     return None
 
 
+_CLOSED_POSTING = re.compile(
+    r"(?i)(?:sorry[,!.]?\s+)?(?:"
+    r"(?:(?:this|the|that) (?:job(?: posting)?|position|vacancy|requisition)|"
+    r"the (?:job|position) you are looking for|the requested (?:job|position)) "
+    r"(?:is (?:no longer (?:available|accepting applications|open)|not available|closed)|"
+    r"has (?:expired|(?:already )?been (?:filled|closed|removed))|no longer exists|"
+    r"is being filled)|(?:job|position|posting) not found|(?:this )?job (?:has )?expired"
+    r")[.!]?"
+)
+
+
+def closed_posting_message(text):
+    """Match explicit posting notices while ignoring scripts and incidental phrases."""
+    text = re.sub(r"(?is)<template\b[^>]*>.*?</template>", "", text)
+    text = re.sub(r"(?i)</(?:button|title|section)>", "\n", text)
+    for line in strip_html(text).splitlines():
+        if _CLOSED_POSTING.fullmatch(" ".join(line.split())):
+            return "official page says posting closed"
+    return None
+
+
+def closed_detail(reason):
+    return {"open": False, "closedReason": reason}
+
+
 def closing_from_description(text):
     """Only accept explicit application deadlines; no inferred dates."""
     for line in (text or "").splitlines():
@@ -726,7 +752,11 @@ def workday_detail(base, path):
                 "descriptionText": "", "postedDate": None}
     if status != 200:
         raise RuntimeError(f"HTTP {status}")
-    info = json.loads(text).get("jobPostingInfo", {})
+    info = json.loads(text).get("jobPostingInfo")
+    if not isinstance(info, dict) or not info:
+        raise ValueError("Workday detail contains no posting")
+    if info.get("canApply") is False:
+        return closed_detail("official Workday detail no longer accepts applications")
     loc = " | ".join(str(v) for v in [info.get("location", "")] + (info.get("additionalLocations") or []) if v)
     closing = to_date(info.get("endDate"))
     ended = bool(closing and closing < today())
@@ -896,6 +926,9 @@ def eightfold_detail(host, domain, pid, workday_host=None):
     return result
 
 
+SMARTRECRUITERS_APPLY = re.compile(r'<a\b[^>]*data-sr-track="apply"[^>]*>')
+
+
 def smartrecruiters_public_detail(url):
     """Read structured data on a public SmartRecruiters posting."""
     status, page = http(url, accept="text/html")
@@ -903,6 +936,9 @@ def smartrecruiters_public_detail(url):
         return {"open": False, "closedReason": f"official detail HTTP {status}"}
     if status != 200:
         raise RuntimeError(f"SmartRecruiters detail HTTP {status}")
+    reason = closed_posting_message(page)
+    if reason and not SMARTRECRUITERS_APPLY.search(page):
+        return closed_detail(reason)
     posted = re.search(r'<meta itemprop="datePosted" content="([^"]+)"', page)
     description = re.findall(r'(?s)<section class="job-section"[^>]*>(.*?)</section>', page)
     text = "\n".join(filter(None, map(strip_html, description)))
@@ -916,7 +952,7 @@ def smartrecruiters_public_detail(url):
 def verify_smartrecruiters_index_row(row):
     """Require the permitted official detail to confirm each indexed opening."""
     status, page = http(row["applyLink"], accept="text/html", timeout=8, max_bytes=2_000_000)
-    if status != 200 or not re.search(r'<a\b[^>]*data-sr-track="apply"[^>]*>', page):
+    if status != 200 or not SMARTRECRUITERS_APPLY.search(page):
         return None
     posted = re.search(r'<meta itemprop="datePosted" content="([^"]+)"', page)
     city = re.search(r'<meta itemprop="addressLocality" content="([^"]+)"', page)
@@ -1161,6 +1197,8 @@ def sf_detail(url, opener, *, employer=None):
                 break
     description = "\n".join(filter(None, descriptions))
     if not description:
+        if reason := closed_posting_message(page):
+            return closed_detail(reason)
         raise ValueError("SuccessFactors detail has no job description")
     req = label(r"Req ID|Request ID|Job Id|Requisition Number")
     if not req:
@@ -2163,6 +2201,8 @@ def jsonld_detail(url, *, bnp_application=False, strict=True, workday_host=None,
     if jp is None and fallback:
         jp = fallback(url, page)
     if jp is None:
+        if reason := closed_posting_message(page):
+            return closed_detail(reason)
         raise ValueError("job detail page has no recognized posting data")
     expired = to_date(jp.get("validThrough"))
     locations = jp.get("jobLocation") or []
@@ -2544,19 +2584,24 @@ def zwayam_search(c, offset, branches, *, facet="Branch"):
     return payload["data"]
 
 
-def zwayam_detail(c, job_id, slug, reference):
+def zwayam_detail(c, job_id, slug, reference, *, require_date=True):
     pause(PAUSE)
     detail = get_json(f"https://{c['api_host']}/jobs-service/v1/jobs/careersite",
                       {"jobUrl": slug, "jobId": str(job_id), "externalSource": "CareerSite",
                        "campusUrl": "empty", "companyId": c["company_id"]})
-    if detail.get("id") != job_id or str(detail.get("referenceNumber")) != reference:
+    if detail.get("id") != job_id or (reference is not None and str(detail.get("referenceNumber")) != reference):
         raise ValueError("Zwayam job detail does not match the listing")
     fields = detail.get("jobConfigurationData") or {}
     posted = to_date(str(fields.get("Posted On", "")).replace("-", " "))
-    if not posted:
+    if require_date and not posted:
         raise ValueError("Zwayam detail does not have a parseable Posted On date")
-    return {"postedDate": posted, "descriptionText": strip_html(fields.get("Job Description") or ""),
-            "open": detail.get("status") == 1}
+    status = detail.get("status")
+    if type(status) is not int:
+        raise ValueError("Zwayam detail has an unknown posting status")
+    if status != 1:
+        return closed_detail("official Zwayam detail is inactive")
+    return {"postedDate": posted, "descriptionText": strip_html(fields.get("Job Description") or fields.get("Description") or ""),
+            "open": True}
 
 
 def zwayam(c):
@@ -3189,6 +3234,9 @@ def collect_company(c, cutoff, status, roles):
             det.get("postedDate") or listing_date
         )
         closed = det.get("closedReason")
+        description = det.get("descriptionText", "")
+        if not closed and description and len(description) <= 360:
+            closed = closed_posting_message(description)
         explicit_end = det.get("closingDate") or stub.get("closingDate")
         if explicit_end and explicit_end < today():
             closed = closed or f"official closing date {explicit_end} passed"
@@ -3335,7 +3383,7 @@ def order_collection_lanes(lanes, previous):
 
 
 def collect(days, only=None, status_path=None, workers=1, deadline=None, previous=None,
-            mode="full", known=None, apify_cache=None):
+            mode="full", known=None, apify_cache=None, audit_feed=None, audit_results=None):
     KNOWN_DETAILS.clear()
     KNOWN_DETAILS.update(known or {})
     if workers < 1:
@@ -3452,6 +3500,14 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
     with ThreadPoolExecutor(max_workers=workers) as pool:
         list(pool.map(collect_host, lanes))
     supplement_restricted_sources()
+    if mode == "full" and audit_feed and audit_results:
+        try:
+            saved = json.loads(Path(audit_feed).read_text(encoding="utf-8"))
+            current = [row for group in roles.values() for row in group]
+            updates = audit_published_jobs(saved, current, companies)
+            Path(audit_results).write_text(json.dumps(updates), encoding="utf-8")
+        except (OSError, ValueError) as error:
+            log(f"Published job audit unavailable: {type(error).__name__}")
     for st in status.values():
         st.setdefault("state", source_state(st))
     for company_roles in roles.values():
@@ -3466,21 +3522,146 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
 
 
 # ---------------------------------------------------------------- check
+def workday_detail_url(link):
+    url = urllib.parse.urlsplit(link)
+    host, path = url.hostname or "", url.path
+    path = re.sub(r"^/[a-z]{2}-[a-z]{2}/", "/", path, flags=re.I).removesuffix("/apply")
+    if host.endswith(".myworkdayjobs.com"):
+        match = re.fullmatch(r"/([^/]+)(/job/.+)", path)
+        if match:
+            site, posting = match.groups()
+            return f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}", posting
+    elif host.endswith(".myworkdaysite.com"):
+        match = re.fullmatch(r"/recruiting/([^/]+)/([^/]+)(/job/.+)", path)
+        if match:
+            tenant, site, posting = match.groups()
+            return f"https://{host}/wday/cxs/{tenant}/{site}", posting
+    return None
+
+
+def published_job_detail(job, company):
+    link = job["applyLink"]
+    url = urllib.parse.urlsplit(link)
+    host = url.hostname
+    if url.scheme != "https" or not host or url.username or url.password:
+        return {}
+    workday = workday_detail_url(link)
+    alternatives = [company, *company.get("fallbacks", [])]
+    permitted = {config.get("host") for config in alternatives}
+    permitted.update(urllib.parse.urlsplit(config.get(key) or "").hostname
+                     for config in alternatives for key in ("career_url", "supplied_career_url"))
+    if workday and (host in permitted or any(config.get("workday_host") == host for config in alternatives)):
+        try:
+            return workday_detail(*workday)
+        except ValueError:
+            return jsonld_detail(link, strict=False)
+    if host == "jobs.smartrecruiters.com" and company.get("slug"):
+        if url.path.lstrip("/").split("/", 1)[0].casefold() == company["slug"].casefold():
+            return smartrecruiters_public_detail(link)
+    if host not in permitted:
+        return {}
+    source = job.get("source")
+    if source == "sf_rss" and SF_JOB_PATH.fullmatch(url.path):
+        opener = urllib.request.build_opener(RobotsPolicy(), SuccessFactorsJobRedirect())
+        return sf_detail(link, opener, employer=company.get("detail_employer"))
+    if source == company.get("type") == "zwayam_location":
+        posting = re.fullmatch(r".+/jobview/([a-z0-9_-]+)", url.path, re.I)
+        ids = urllib.parse.parse_qs(url.query).get("id", [])
+        if posting and len(ids) == 1 and ids[0] == str(job.get("reqId")) and ids[0].isdigit():
+            return zwayam_detail(company, int(ids[0]), posting[1], None, require_date=False)
+    return jsonld_detail(link, strict=False, fallback=siemens_posting if host == "jobs.siemens.com" else None)
+
+
+def audit_published_jobs(saved, current, companies, *, budget=75, limit=32):
+    """Revisit a rotating subset of missing details and old postings on full refreshes."""
+    if not isinstance(saved, list):
+        return []
+    companies_by_name = {c["name"]: c for c in companies if c.get("enabled", True)}
+    refreshed = {(row["company"], row["applyLink"]) for row in current if row.get("descriptionText")
+                 and not row.get("detailPending") and not row.get("liveStatusUnverified")}
+    now = _utcnow()
+    pending, stale = [], []
+    for row in saved:
+        if not isinstance(row, dict) or not all(isinstance(row.get(field), str) and row[field]
+                                                for field in ("id", "company", "applyLink")):
+            continue
+        if (row["company"] not in companies_by_name or row.get("status") == "closed"
+                or (row.get("closingDate") or "9999") < today()
+                or (row["company"], row["applyLink"]) in refreshed):
+            continue
+        if detail_is_fresh({"detailCheckedAt": row.get("detailAuditAt")}, now, 20):
+            continue
+        if row.get("detailPending") or row.get("liveStatusUnverified") or not row.get("descriptionText"):
+            pending.append(row)
+        elif not detail_is_fresh(row, now, 48):
+            stale.append(row)
+    lanes = {}
+    for candidates, quota in ((pending, limit * 3 // 4), (stale, limit - limit * 3 // 4)):
+        counts = {}
+        selected = 0
+        for row in sorted(candidates, key=lambda row: row.get("detailAuditAt") or ""):
+            if selected >= quota:
+                break
+            host = urllib.parse.urlsplit(row["applyLink"]).hostname
+            if not host or counts.get(host, 0) >= 3:
+                continue
+            group, interval = rate_group(host)
+            lanes.setdefault(group if interval else host, []).append(row)
+            counts[host] = counts.get(host, 0) + 1
+            selected += 1
+
+    expires = time.monotonic() + budget
+
+    def audit_lane(rows):
+        updates = []
+        token = _company_deadline.set(expires)
+        try:
+            for row in rows:
+                if time.monotonic() >= expires:
+                    break
+                update = {"id": row["id"], "applyLink": row["applyLink"],
+                          "detailAuditAt": _utcnow().isoformat(timespec="seconds")}
+                try:
+                    detail = published_job_detail(row, companies_by_name[row["company"]])
+                    reason = detail.get("closedReason")
+                    closing = detail.get("closingDate")
+                    description = detail.get("descriptionText")
+                    if closing and closing < today():
+                        reason = reason or f"official closing date {closing} passed"
+                    if description and len(description) <= 360:
+                        reason = reason or closed_posting_message(description)
+                    if reason:
+                        update["reason"] = reason
+                    elif description and detail.get("open", True) and (
+                        not detail.get("location") or location_ok(detail["location"])
+                    ):
+                        update["detail"] = {k: detail[k] for k in ("descriptionText", "postedDate",
+                            "closingDate", "officialReqId", "officialApplicationUrl", "location") if detail.get(k)}
+                        update["verifiedLocation"] = location_ok(detail.get("location"))
+                except CollectionDeadline:
+                    break
+                except Exception as exc:
+                    log(f"Could not recheck {row['company']} posting {row['id']}: {type(exc).__name__}")
+                updates.append(update)
+        finally:
+            _company_deadline.reset(token)
+        return updates
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        updates = [update for lane in executor.map(audit_lane, lanes.values()) for update in lane]
+    log(f"Rechecked {len(updates)} published jobs, recovered {sum('detail' in u for u in updates)} details, "
+        f"confirmed {sum('reason' in u for u in updates)} closures")
+    return updates
+
+
 def check_one(link):
     """Return (alive, reason) for one official apply link. alive is None when we could not tell."""
     u = urllib.parse.urlparse(link)
     host, path = u.netloc, u.path
     try:
-        if "myworkdayjobs.com" in host:
-            m = re.match(r"/(?:[a-z]{2}-[A-Z]{2}/)?([^/]+)(/job/.+)", path)
-            site, jpath = m.groups()
-            det = workday_detail(f"https://{host}/wday/cxs/{host.split('.')[0]}/{site}", jpath)
-            return det["open"], "" if det["open"] else "closed on Workday"
-        if "myworkdaysite.com" in host:
-            m = re.match(r"/(?:[a-z]{2}-[A-Z]{2}/)?recruiting/([^/]+)/([^/]+)(/job/.+)", path)
-            tenant, site, jpath = m.groups()
-            det = workday_detail(f"https://{host}/wday/cxs/{tenant}/{site}", jpath)
-            return det["open"], "" if det["open"] else "closed on Workday"
+        if workday := workday_detail_url(link):
+            det = workday_detail(*workday)
+            return det["open"], det.get("closedReason", "") if not det["open"] else ""
         if "oraclecloud.com" in host:
             m = re.search(r"/sites/([^/]+)/job/(\d+)", path)
             det = oracle_detail(f"https://{host}/hcmRestApi/resources/latest", m.group(1), m.group(2))
@@ -3507,9 +3688,8 @@ def check_one(link):
             return False, f"HTTP {status}"
         if status != 200:
             return None, f"HTTP {status}"
-        if re.search(r"no longer (available|accepting)|job (has )?expired|position (has been )?filled|"
-                     r"job not found|job you are looking for", page, re.I):
-            return False, "page says closed"
+        if reason := closed_posting_message(page):
+            return False, reason
         jp = jsonld_posting(page)
         if jp and to_date(jp.get("validThrough")) and to_date(jp["validThrough"]) < today():
             return False, "validThrough passed"
@@ -3570,7 +3750,9 @@ def main(argv):
     try:
         apify_cache = argv[argv.index("--apify-cache") + 1] if "--apify-cache" in argv else None
         collect(days, only, status_path, workers, previous=previous, mode=mode, known=known,
-                apify_cache=apify_cache)
+                apify_cache=apify_cache,
+                audit_feed=argv[argv.index("--audit-feed") + 1] if "--audit-feed" in argv else None,
+                audit_results=argv[argv.index("--audit-results") + 1] if "--audit-results" in argv else None)
     finally:
         if robots_cache:
             save_robots_cache(robots_cache)

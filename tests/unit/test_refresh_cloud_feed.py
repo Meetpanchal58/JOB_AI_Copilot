@@ -457,3 +457,40 @@ def test_refresh_shares_apify_cache_between_full_and_quick_runs(monkeypatch):
     assert json.loads(bucket.store[refresh.APIFY_CACHE_BLOB][0]) == expected
     assert json.loads(bucket.store["meta.json"][0])["sources"]["Employer"]["state"] == "blocked"
     assert json.loads(bucket.store["jobs.json"][0])[0]["listingProvenance"] == "apify"
+
+
+def test_refresh_applies_audit_to_retained_rows_without_overwriting_newer_details(monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    bucket = Bucket()
+    jobs = [{"id": f"acme_{i}", "company": "Acme", "reqId": str(i), "status": "open",
+             "applyLink": f"https://jobs.example.test/{i}", "location": "Mumbai",
+             "detailPending": True, "liveStatusUnverified": True}
+            for i in range(4)]
+    bucket.blob("jobs.json").upload_from_string(json.dumps(jobs))
+    statuses = {"Acme": {"type": "workday", "listed": 1, "kept": 1, "state": "ok"}}
+    fresh = {**jobs[3], "descriptionText": "Current description", "detailPending": False,
+             "detailCheckedAt": "2026-12-04T12:30:00+00:00"}
+    fake_collector(monkeypatch, statuses, [fresh])
+    run = refresh.subprocess.run
+
+    def collector_with_audit(cmd, **kwargs):
+        run(cmd, **kwargs)
+        audit_path = cmd[cmd.index("--audit-results") + 1]
+        updates = [{"id": j["id"], "applyLink": j["applyLink"], "detailAuditAt": "2026-12-04T12:00:00+00:00"}
+                   for j in jobs]
+        updates[0].update(detail={"descriptionText": JD, "postedDate": "2026-12-02"}, verifiedLocation=True)
+        updates[1]["reason"] = "official detail HTTP 410"
+        updates[3]["reason"] = "stale closure"
+        with open(audit_path, "w") as output:
+            json.dump(updates, output)
+
+    monkeypatch.setattr(refresh.subprocess, "run", collector_with_audit)
+    refresh.refresh(bucket, days=7)
+    feed = {job["id"]: job for job in json.loads(bucket.store["jobs.json"][0])}
+    assert feed["acme_0"]["descriptionText"] == JD
+    assert "detailPending" not in feed["acme_0"]
+    assert "liveStatusUnverified" not in feed["acme_0"]
+    assert feed["acme_1"]["status"] == "closed"
+    assert feed["acme_2"]["status"] == "open" and feed["acme_2"]["detailPending"]
+    assert feed["acme_3"]["status"] == "open" and feed["acme_3"]["descriptionText"] == "Current description"
+    assert json.loads(bucket.store["meta.json"][0])["newCount"] == 0

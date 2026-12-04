@@ -281,6 +281,9 @@ def _refresh_feed(bucket, days, workers, mode):
                    "--status", str(status_path), "--workers", str(workers), "--mode", mode]
         jobs_path = work / "jobs.json"
         jobs_generation, meta_generation = _download_feed(bucket, jobs_path)
+        audit_path = work / "detail-audit.json"
+        if mode == "full" and jobs_path.is_file():
+            command += ["--audit-feed", str(jobs_path), "--audit-results", str(audit_path)]
         known = known_details(jobs_path)
         if known:
             known_path = work / "known_details.json"
@@ -410,7 +413,9 @@ def _merge_and_publish(bucket, work, listings, closures, sources, published, mod
                        jobs_generation, meta_generation, collect_started, collect_finished):
     jobs_path = work / "jobs.json"
     sources = json.loads(json.dumps(sources))
-    build_feed(listings, out=work, closures=closures)
+    audit_path = work / "detail-audit.json"
+    audits = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.is_file() else []
+    build_feed(listings, out=work, closures=closures, audits=audits)
     meta_path = work / "meta.json"
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     # Only sources that returned listings without errors count as successful; empty, partial and

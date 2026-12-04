@@ -152,7 +152,9 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         }
 
     acme = job("Acme", "Thane and Pune", "BA", "recommended", "high", 80, target=True)
+    acme["fixture_match"]["experience"] = {"min": 2, "max": 5, "label": "2–5 years"}
     beacon = job("Beacon", "Mumbai", "Data Engineer", "recommended", "very_high", 97, yesterday)
+    beacon["fixture_match"]["experience"] = {"min": 3, "max": None, "label": "3+ years"}
     stretch = job("Cobalt", "Andheri", "DA", "stretch", "medium", 60)
     old = job("Dune", "Vashi", "ML Engineer", "recommended", "low", 40, older)
     closed = job("Closed", "Mumbai", "AI Engineer", "recommended", "high", 80, status="closed")
@@ -177,6 +179,17 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         # The default view is Recommended + stretch; narrow it to Recommended for the facet checks below.
         expect(count).to_have_text("3 listings")
         expect(page.locator("#relevance-selection")).to_have_text("2 selected")
+        choose_hosted_filters(page, "experience", "1 to under 3 years", "3 to under 5 years")
+        expect(cards).to_have_count(2)
+        choose_hosted_filters(page, "company", "Acme")
+        expect(cards).to_have_count(1)
+        expect(cards.first).to_contain_text("2–5 years")
+        choose_hosted_filters(page, "company", "All companies")
+        choose_hosted_filters(page, "experience", "All experience")
+        choose_hosted_filters(page, "experience", "Not specified")
+        expect(cards).to_have_count(1)
+        expect(cards.first).to_contain_text("Cobalt vacancy")
+        choose_hosted_filters(page, "experience", "All experience")
         choose_hosted_filters(page, "relevance", "Stretch roles")
         expect(count).to_have_text("2 listings")
         expect(company.locator("label")).to_have_text(["All companies", "Acme", "Beacon", "Cobalt", "Dune"])
