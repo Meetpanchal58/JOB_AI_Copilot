@@ -1161,13 +1161,17 @@
       "name": "Bajaj Allianz (General & Life)",
       "target": false,
       "cities": "Mumbai metro",
-      "type": "none",
+      "type": "zwayam_location",
       "verified": false,
-      "reason": "The public board covers General Insurance only. Original posting dates and an official Life Insurance inventory remain unverified.",
+      "coverage_status": "provisional",
+      "note": "This board covers General Insurance. The corresponding Life Insurance inventory is pending, and original publication dates are unavailable.",
+      "host": "jobs.bajajgeneral.com",
+      "api_host": "apic2.zwayam.com",
+      "company_id": "15061",
       "score": 8,
       "decision": "Keep",
       "enabled": true,
-      "career_url": "https://jobs.bajajgeneral.com/bajajgeneral/",
+      "career_url": "https://jobs.bajajgeneral.com/bajajgeneral",
       "evidence": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html"
     },
     {
@@ -2308,14 +2312,18 @@
     },
     {
       "name": "Worldline",
-      "type": "none",
+      "type": "sf_rss",
       "cities": "Mumbai metro",
       "enabled": true,
       "career_url": "https://jobs.worldline.com/",
+      "host": "jobs.worldline.com",
+      "public_route": "sitemap",
+      "sitemap_city_pattern": "(Navi-Mumbai|Mumbai|Thane|Bombay)-(.+)",
       "evidence": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
       "portal_evidence": "Employer office directory gives Mumbai address for Worldline India",
       "verified": false,
-      "reason": "The official Mumbai search depends on an API excluded by robots.txt. The public sitemap cannot confirm a complete Mumbai inventory."
+      "coverage_status": "provisional",
+      "note": "Public job sitemap covers postings with an explicit Mumbai-area primary city. The blocked search API may include additional workplaces."
     },
     {
       "name": "Netflix",

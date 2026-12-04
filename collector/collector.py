@@ -1116,7 +1116,7 @@ def sf_detail(url, opener, *, employer=None):
     description = "\n".join(filter(None, descriptions))
     if not description:
         raise ValueError("SuccessFactors detail has no job description")
-    req = label(r"Req ID|Job Id|Requisition Number")
+    req = label(r"Req ID|Request ID|Job Id|Requisition Number")
     if not req:
         number = re.search(r"\bJob (?:Number|ID)\s*[:#]?\s*(\d+)", description, re.I)
         req = number[1] if number else ""
@@ -1138,14 +1138,16 @@ def sf_detail(url, opener, *, employer=None):
         stated = re.search(r"(?im)^Location:\s*([^\n]+)", description)
         if stated and location_ok(stated[1]):
             location = stated[1].strip()
+    title = re.search(r'(?is)<span\b[^>]*\bitemprop="title"[^>]*>(.*?)</span>', page)
     return {"descriptionText": description, "postedDate": dates[0], "closingDate": dates[1],
-            "location": location if location_ok(location) else "", "officialReqId": req}
+            "location": location if location_ok(location) else "", "officialReqId": req,
+            **({"title": strip_html(title[1])} if title else {})}
 
 
 def sf_public(c):
     origin = "https://" + c["host"]
     opener = urllib.request.build_opener(RobotsPolicy(), SuccessFactorsJobRedirect())
-    seen = set()
+    seen, canonical_seen = set(), set()
     for href, title, location, posted in sf_public_rows(c, origin, opener):
         url = urllib.parse.urljoin(origin, href)
         parts = urllib.parse.urlsplit(url)
@@ -1155,8 +1157,22 @@ def sf_public(c):
         if match[1] in seen:
             continue
         seen.add(match[1])
-        yield {"reqId": match[1], "title": title, "location": location, "postedDate": posted,
-               "applyLink": url, "detail": lambda url=url: sf_detail(url, opener, employer=c.get("detail_employer"))}
+        if c.get("sitemap_city_pattern"):
+            posting = sf_detail(url, opener, employer=c.get("detail_employer"))
+            if not posting.get("open", True):
+                continue
+            if not location_ok(posting.get("location", "")) or not posting.get("postedDate") or not posting.get("officialReqId"):
+                raise ValueError("SuccessFactors detail does not confirm location, posting date and requisition")
+            req_id = posting["officialReqId"]
+            if req_id in canonical_seen:
+                continue
+            canonical_seen.add(req_id)
+            yield {"reqId": req_id, "title": posting.get("title") or title, "location": posting["location"],
+                   "postedDate": posting["postedDate"], "applyLink": url, "detailInline": True,
+                   "detail": lambda posting=posting: posting}
+        else:
+            yield {"reqId": match[1], "title": title, "location": location, "postedDate": posted,
+                   "applyLink": url, "detail": lambda url=url: sf_detail(url, opener, employer=c.get("detail_employer"))}
 
 
 def sf_public_rows(c, origin, opener):
@@ -1172,14 +1188,21 @@ def sf_public_rows(c, origin, opener):
                 if location_ok(location) and title_ok(title):
                     yield item.findtext("link", ""), title, location, None
         else:
+            if c.get("sitemap_city_pattern") and root.tag.rsplit("}", 1)[-1] != "urlset":
+                raise ValueError("SuccessFactors sitemap has no job URL set")
+            city_pattern = c.get("sitemap_city_pattern", r"([^-]+)-(.+)")
             for item in root.findall("./{*}url/{*}loc"):
                 href = item.text or ""
                 path = urllib.parse.urlsplit(href).path
-                slug = urllib.parse.unquote(path.split("/")[2]) if SF_JOB_PATH.fullmatch(path) else ""
-                location, _, title = slug.partition("-")
-                title = title.replace("-", " ")
-                if location_ok(location) and title_ok(title):
-                    yield href, title, location, None
+                match = SF_JOB_PATH.fullmatch(path)
+                if not match:
+                    continue
+                slug = urllib.parse.unquote(path.rstrip("/").rsplit("/", 2)[-2])
+                fields = re.fullmatch(city_pattern, slug, re.I)
+                if fields:
+                    location, title = (part.replace("-", " ") for part in fields.groups())
+                    if location_ok(location) and title_ok(title):
+                        yield href, title, location, None
         return
 
     category = c.get("category_path")
@@ -2522,8 +2545,8 @@ def zwayam_modified(value):
     return to_date(str(value))
 
 
-def crisil(c):
-    """Read CRISIL's Zwayam inventory, whose location facet allows overlapping cities."""
+def zwayam_location(c):
+    """Read a Zwayam inventory whose location facet permits overlapping cities."""
     inventory = zwayam_search(c, 0, [])
     branches = [bucket["key"] for bucket in inventory["facets"]["Location"]
                 if bucket["doc_count"] and location_ok(bucket["key"])]
@@ -2537,14 +2560,14 @@ def crisil(c):
         total, rows = page["totalCount"], page["data"]
         if (not isinstance(total, int) or total < 0 or (expected is not None and total != expected)
                 or offset + len(rows) > total or (not rows and offset < total)):
-            raise ValueError("CRISIL inventory count does not match pagination")
+            raise ValueError("Zwayam location inventory count does not match pagination")
         expected = total
         for hit in rows:
             row = hit["_source"]
             job_id, slug = row["id"], row["jobUrl"]
             if (not isinstance(job_id, int) or job_id in seen
                     or not re.fullmatch(r"[a-z0-9_-]+", slug, re.I)):
-                raise ValueError("CRISIL inventory has an invalid or repeated posting")
+                raise ValueError("Zwayam location inventory has an invalid or repeated posting")
             seen.add(job_id)
             if row.get("status") != 1 or row.get("displayStatus") != "Open":
                 continue
@@ -2553,10 +2576,13 @@ def crisil(c):
                    "postedDate": None, "applyLink": f"{c['career_url']}/jobview/{slug}?id={job_id}",
                    "detailInline": True, "detail": lambda description=description: {"descriptionText": description}}
         if bool(page["hasMoreData"]) != (len(seen) < expected):
-            raise ValueError("CRISIL inventory continuation does not match pagination")
+            raise ValueError("Zwayam location inventory continuation does not match pagination")
         if len(seen) < expected:
             pause(PAUSE)
 
+
+
+crisil = zwayam_location
 
 def workday_apply_url(url, host):
     parts = urllib.parse.urlsplit(url)
@@ -2822,7 +2848,7 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
             "novo_nordisk": novo_nordisk, "nse_careers": nse_careers,
-            "upstox": upstox, "bookmyshow": bookmyshow}
+            "upstox": upstox, "bookmyshow": bookmyshow, "zwayam_location": zwayam_location}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",

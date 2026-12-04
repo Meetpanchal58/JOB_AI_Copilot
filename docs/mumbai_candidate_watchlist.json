@@ -2812,7 +2812,7 @@
       "mumbai_evidence_url": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html",
       "evidence_scope": "Bajaj General publishes Mumbai branches. Bajaj Life separately confirms Mumbai branches. Only General's career portal is recorded here.",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "zwayam_location",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -2823,12 +2823,17 @@
         "https://branch.bajajlifeinsurance.com/location/maharashtra/mumbai"
       ],
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai operations. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 45,
+        "in_cities": 45,
+        "kept": 45,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:48:48+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://jobs.bajajgeneral.com/bajajgeneral/",
       "supplied_portal_scope": "Bajaj General Insurance only.",
-      "connector_followup_blocker": "The verified board covers General Insurance only. Target postings need an authoritative Posted On date, and no official external Life inventory is verified."
+      "connector_followup_blocker": "The official Zwayam board covers General Insurance only. Dates are unknown and the separate Life Insurance inventory remains unverified."
     },
     {
       "company": "IndiGo",
@@ -3348,7 +3353,7 @@
       "mumbai_evidence_url": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
       "evidence_scope": "Employer office directory gives Mumbai address for Worldline India",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "sf_rss",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -3356,11 +3361,16 @@
         "title": "Jobs at Worldline"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:47:27+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://jobs.worldline.com/",
-      "connector_followup_blocker": "The official jobs search loaded but did not expose a verifiable listing inventory in the response. A permitted Mumbai query and original detail dates remain unverified."
+      "connector_followup_blocker": "The public sitemap covers explicitly named Mumbai-area primary cities. The official search API remains excluded by robots.txt, so inventory for secondary locations is unverified."
     },
     {
       "company": "Netflix",

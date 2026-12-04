@@ -473,3 +473,29 @@ def test_bookmyshow_reconciles_inventory_and_uses_the_official_detail_date(monke
     data["meta"]["total"] += 1
     with pytest.raises(ValueError, match="complete advertised inventory"):
         list(collector.bookmyshow(config))
+
+
+def test_worldline_sitemap_checks_multiword_locations_and_canonical_details(monkeypatch):
+    origin = "https://jobs.worldline.com"
+    mumbai_url = f"{origin}/job/Navi-Mumbai-Data-Analyst-MH/100/"
+    other_url = f"{origin}/job/Pune-Data-Analyst-MH/200/"
+    sitemap = f"<urlset><url><loc>{mumbai_url}</loc></url><url><loc>{other_url}</loc></url></urlset>"
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, sitemap))
+    config = {"host": "jobs.worldline.com", "public_route": "sitemap",
+              "sitemap_city_pattern": "(Navi-Mumbai|Mumbai|Thane|Bombay)-(.+)"}
+    posting = {"location": "India - Navi Mumbai", "postedDate": "2026-12-04", "officialReqId": "300"}
+
+    def detail(url, opener, *, employer):
+        assert url == mumbai_url
+        return posting
+
+    monkeypatch.setattr(collector, "sf_detail", detail)
+    role, = collector.sf_public(config)
+
+    assert role["reqId"] == "300"
+    assert role["applyLink"] == mumbai_url
+    assert role["postedDate"] == posting["postedDate"]
+
+    posting["location"] = "Pune"
+    with pytest.raises(ValueError, match="does not confirm location"):
+        list(collector.sf_public(config))
