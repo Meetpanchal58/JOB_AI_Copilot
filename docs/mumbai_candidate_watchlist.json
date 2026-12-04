@@ -1501,23 +1501,25 @@
     {
       "company": "Google",
       "cohort": "baseline_mumbai_configured",
-      "career_portal": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+      "career_portal": "https://www.google.com/about/careers/applications/jobs/results/?location=Mumbai%2C%20India",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://about.google/company-info/locations/",
       "evidence_scope": "Official global office directory includes Mumbai",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "google_careers",
       "eligibility": "mumbai_evidenced",
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically."
+        "state": "partial",
+        "listed": 20,
+        "in_cities": 20,
+        "kept": 20,
+        "checked_at": "2026-12-04T08:24:33+00:00",
+        "error": "blocked: robots.txt excludes /about/careers/applications/jobs/results/ on https://www.google.com",
+        "listing_complete": false
       },
       "supplied_portal_lead": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
-      "connector_followup_blocker": "The robots policy excludes the supplied jobs search path. No permitted Google-published equivalent is verified."
+      "connector_followup_blocker": "The Mumbai-filtered first page returned 20 of 38 advertised jobs with official detail and application links. Pagination is excluded by robots.txt and publication dates remain unknown."
     },
     {
       "company": "GSK",
@@ -1826,7 +1828,7 @@
       "mumbai_evidence_url": "https://upstox.com/contact-us/",
       "evidence_scope": "Employer lists its Mumbai operating office and branches",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "upstox",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -1834,14 +1836,16 @@
         "title": "Careers – Latest Opening at Upstox"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "upstox.com/careers is JS-rendered"
+        "state": "ok",
+        "listed": 7,
+        "in_cities": 6,
+        "kept": 6,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:10:35+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://upstox.com/careers/",
-      "connector_followup_blocker": "The official jobs API returned HTTP 200 with 58 records. Seven were flagged for the careers page, six listing Mumbai. Creation and update timestamps do not establish original publication dates. The linked Darwinbox detail host redirects robots.txt outside its canonical URL, so detail access and official publication dates remain unverified."
+      "collector_evidence": "The official careers page publishes seven active openings and links to Darwinbox. The six Mumbai listings have unknown publication dates. The application destination is supplied by the official careers frontend."
     },
     {
       "company": "Abbott",
@@ -2388,17 +2392,18 @@
       "mumbai_evidence_url": "https://www.nseindia.in/static/contact/contact-us",
       "evidence_scope": "Mumbai corporate office listed by NSE",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "nse_careers",
       "eligibility": "mumbai_evidenced",
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "error": null
       },
       "supplied_portal_lead": "https://www.nseindia.in/static/careers-at-nse/jobs",
-      "connector_followup_blocker": "The official Jobs@NSE page reported no active vacancies, but the collector has no validated listing or explicit-empty parser for this board."
+      "connector_followup_blocker": "The explicit zero-vacancy notice is monitored. A populated board is needed to validate requisition IDs, dates, Mumbai locations and application links."
     },
     {
       "company": "Novartis",
@@ -2809,7 +2814,7 @@
       "mumbai_evidence_url": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html",
       "evidence_scope": "Bajaj General publishes Mumbai branches. Bajaj Life separately confirms Mumbai branches. Only General's career portal is recorded here.",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "zwayam_location",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -2820,12 +2825,17 @@
         "https://branch.bajajlifeinsurance.com/location/maharashtra/mumbai"
       ],
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai operations. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 45,
+        "in_cities": 45,
+        "kept": 45,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:48:48+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://jobs.bajajgeneral.com/bajajgeneral/",
       "supplied_portal_scope": "Bajaj General Insurance only.",
-      "connector_followup_blocker": "The verified board covers General Insurance only. Target postings need an authoritative Posted On date, and no official external Life inventory is verified."
+      "connector_followup_blocker": "The official Zwayam board covers General Insurance only. Dates are unknown and the separate Life Insurance inventory remains unverified."
     },
     {
       "company": "IndiGo",
@@ -3199,7 +3209,7 @@
       "mumbai_evidence_url": "https://in.bookmyshow.com/careers/job-view/executive-customer-experience/230728",
       "evidence_scope": "Mumbai office address in official vacancy",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "bookmyshow",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -3207,11 +3217,16 @@
         "title": "Careers Opportunities, Current Job Openings & Vacancies at BookMyShow"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "ok",
+        "listed": 23,
+        "in_cities": 20,
+        "kept": 9,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:13:46+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://in.bookmyshow.com/careers/",
-      "connector_followup_blocker": "The official careers page loaded but did not expose a verifiable complete job inventory in the recorded response."
+      "collector_evidence": "The official careers API returned all 23 advertised openings. The linked Trakstar details supplied posting dates and matching posting IDs."
     },
     {
       "company": "Bain",
@@ -3340,7 +3355,7 @@
       "mumbai_evidence_url": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
       "evidence_scope": "Employer office directory gives Mumbai address for Worldline India",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "sf_rss",
       "eligibility": "mumbai_evidenced",
       "career_portal_transport_check": {
         "result": "http_observed",
@@ -3348,11 +3363,16 @@
         "title": "Jobs at Worldline"
       },
       "native_collection": {
-        "state": "unconfigured",
-        "error": "Official Mumbai employer evidence. Automated inventory coverage pending."
+        "state": "empty",
+        "listed": 0,
+        "in_cities": 0,
+        "kept": 0,
+        "listing_complete": true,
+        "checked_at": "2026-12-04T07:47:27+00:00",
+        "error": null
       },
       "supplied_portal_lead": "https://jobs.worldline.com/",
-      "connector_followup_blocker": "The official jobs search loaded but did not expose a verifiable listing inventory in the response. A permitted Mumbai query and original detail dates remain unverified."
+      "connector_followup_blocker": "The public sitemap covers explicitly named Mumbai-area primary cities. The official search API remains excluded by robots.txt, so inventory for secondary locations is unverified."
     },
     {
       "company": "Netflix",

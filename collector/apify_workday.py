@@ -59,9 +59,14 @@ def company_alias(company):
 
 
 def cache_key(company, days):
-    return json.dumps([ACTOR_URL, company["name"], company_alias(company), company.get("host"),
-                       company.get("tenant"), company.get("apify_site", company.get("site")),
-                       bool(company.get("target")), days])
+    site = company.get("site")
+    alias = company.get("apify_site") or site
+    boards = sorted({site, alias}) if site and alias != site else site
+    key = [ACTOR_URL, company["name"], company_alias(company), company.get("host"),
+           company.get("tenant"), boards, bool(company.get("target")), days]
+    if company.get("apify_req_pattern"):
+        key.append(company["apify_req_pattern"])
+    return json.dumps(key)
 
 
 def read_cache(path, now):
@@ -76,7 +81,7 @@ def read_cache(path, now):
             and 0 <= now - entry["at"] < CACHE_SECONDS and isinstance(entry.get("rows"), list)
             and all(isinstance(row, dict) and all(isinstance(row.get(field), str)
                         for field in ("reqId", "postedDate", "applyLink")) for row in entry["rows"])
-            and isinstance(entry.get("summary"), dict)}
+            and isinstance(entry.get("summary"), dict) and not entry["summary"].get("possibly_truncated")}
 
 
 def save_cache(path, entries):
@@ -93,7 +98,11 @@ def save_cache(path, entries):
 
 def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
     """Read fresh per-company results or fetch all cache misses in provider-sized batches."""
-    if not os.getenv("APIFY_TOKEN") or not companies:
+    if not companies:
+        return
+    if not os.getenv("APIFY_TOKEN"):
+        for company in companies:
+            statuses[company["name"]]["apify_fallback"] = {"error": "missing_token"}
         return
     # A cached query may cross midnight. Include an extra day and enforce the actual cutoff locally.
     days = max(1, min(365, (dt.date.today() - dt.date.fromisoformat(cutoff)).days + 1))
@@ -107,38 +116,44 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining):
         else:
             add_rows(company, entry, cutoff, statuses, roles, cached=True)
 
-    def run(batch):
+    earliest = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+
+    def publish(batch, rows, *, truncated=False, error=None):
+        complete = not truncated and error is None
+        for company in batch:
+            summary = {"batch_rows": len(rows), "possibly_truncated": truncated, "live_verified": False}
+            if error:
+                summary["error"] = error
+            entry = {"at": time.time(), "rows": normalize(company, rows, earliest), "summary": summary}
+            if complete:
+                entries[cache_key(company, days)] = entry
+            add_rows(company, entry, cutoff, statuses, roles, cached=False)
+        if complete:
+            try:
+                save_cache(cache_path, entries)
+            except OSError:
+                for company in batch:
+                    statuses[company["name"]]["apify_fallback"]["cache_error"] = "write failed"
+
+    def run(batch, parent_rows=None):
         budget = min(30, remaining())
         if budget < 2:
-            for company in batch:
-                statuses[company["name"]]["apify_fallback"] = {"error": "deadline"}
+            publish(batch, parent_rows or [], truncated=parent_rows is not None, error="deadline")
             return
         try:
             rows = fetch(list(dict.fromkeys(map(company_alias, batch))), days, budget)
         except Exception as error:
             # Exception messages can contain private provider request/response data.
-            for company in batch:
-                statuses[company["name"]]["apify_fallback"] = {"error": type(error).__name__}
+            publish(batch, parent_rows or [], truncated=parent_rows is not None, error=type(error).__name__)
             return
         truncated = len(rows) == ITEM_LIMIT
         if truncated and len(batch) > 1:
-            # One large employer can crowd out the rest of a batch.
+            # Keep usable rows from this response if a narrower query fails.
             midpoint = len(batch) // 2
-            run(batch[:midpoint])
-            run(batch[midpoint:])
+            run(batch[:midpoint], rows)
+            run(batch[midpoint:], rows)
             return
-        earliest = (dt.date.today() - dt.timedelta(days=days)).isoformat()
-        for company in batch:
-            entry = {"at": time.time(), "rows": normalize(company, rows, earliest),
-                     "summary": {"batch_rows": len(rows), "possibly_truncated": truncated,
-                                 "live_verified": False}}
-            entries[cache_key(company, days)] = entry
-            add_rows(company, entry, cutoff, statuses, roles, cached=False)
-        try:
-            save_cache(cache_path, entries)
-        except OSError:
-            for company in batch:
-                statuses[company["name"]]["apify_fallback"]["cache_error"] = "write failed"
+        publish(batch, rows, truncated=truncated)
 
     for start in range(0, len(pending), BATCH_SIZE):
         run(pending[start:start + BATCH_SIZE])
@@ -188,7 +203,9 @@ def normalize(c, rows, cutoff):
     if not host or not site:
         return []
     root = "/recruiting/" + c.get("tenant", "") + "/" if host.endswith(".myworkdaysite.com") else "/"
-    prefixes = tuple(root + board + "/job/" for board in {site, c.get("apify_site", site)})
+    prefixes = tuple(root + board + "/job/" for board in {site, c.get("apify_site") or site})
+    id_pattern = c.get("apify_req_pattern", r"[A-Za-z0-9-]*[0-9][A-Za-z0-9-]*")
+    identifier_pattern = re.compile(r"_(?:" + id_pattern + r")$")
     result = []
     for item in rows:
         if not isinstance(item, dict) or item.get("source") != "workday":
@@ -209,11 +226,11 @@ def normalize(c, rows, cutoff):
                 break
         if posting_path is None:
             continue
-        _, separator, req = path.rsplit("/", 1)[-1].rpartition("_")
-        if not separator:
+        slug = path.rsplit("/", 1)[-1]
+        identifier = identifier_pattern.search(slug)
+        if not identifier:
             continue
-        if not re.fullmatch(r"[A-Za-z0-9-]*[0-9][A-Za-z0-9-]*", req):
-            continue
+        req = identifier[0][1:]
         title, posted = item.get("title"), item.get("date_posted")
         if not isinstance(title, str) or not title.strip() or not isinstance(posted, str):
             continue

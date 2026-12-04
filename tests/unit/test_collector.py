@@ -409,3 +409,139 @@ def test_sitemap_connector_uses_jsonld_fields_and_skips_unrelated_urls(monkeypat
     assert stub["location"] == "Mumbai"
     assert stub["applyLink"] == job
     assert stub["detail"]()["descriptionText"] == "Analyze datasets"
+
+
+@pytest.mark.parametrize(
+    ("page", "state"),
+    [
+        ("<p>At the moment, we do not have any active vacancies. However, check back later.</p>", "empty"),
+        ("<p>Applications are open.</p>", "failed"),
+        ("<script>At the moment, we do not have any active vacancies.</script>", "failed"),
+    ],
+)
+def test_nse_careers_only_accepts_the_official_empty_notice(monkeypatch, page, state):
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+
+    result = collector.collect(7, only="National Stock Exchange (NSE)")["National Stock Exchange (NSE)"]
+
+    assert result["state"] == state
+    assert result.get("listing_complete", False) == (state == "empty")
+    assert result["kept"] == 0
+
+
+def test_upstox_reads_the_embedded_jobs_without_using_creation_as_publication(monkeypatch):
+    jobs = [{"id": "a6a72fa32e6f62", "title": "Analyst", "location": "Mumbai",
+             "description": "SQL and reporting", "postedDate": "2026-08-05", "isActive": True}]
+    state = json.dumps({"initialJobs": jobs})
+    page = f"<script>self.__next_f.push([1,{json.dumps(state)}])</script>"
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    config = {"career_url": "https://upstox.com/careers/", "application_host": "upstox.darwinbox.in"}
+
+    role, = collector.upstox(config)
+
+    assert role["postedDate"] is None
+    assert role["detail"]()["descriptionText"] == "SQL and reporting"
+    assert role["applyLink"] == (
+        "https://upstox.darwinbox.in/ms/candidatev2/main/careers/jobDetails/a6a72fa32e6f62?from=all"
+    )
+
+
+def test_bookmyshow_reconciles_inventory_and_uses_the_official_detail_date(monkeypatch):
+    link = "https://bookmyshow.hire.trakstar.com/jobs/fk0za98/"
+    row = {
+        "id": 123, "state": "Published", "is_private": False, "is_archived": False, "tags": [],
+        "title": "Analyst", "description": "<p>SQL and reporting</p>", "hosted_url": link,
+        "location": {"city": "Mumbai", "state": "Maharashtra", "country": "India"},
+        "created_date": 1,
+    }
+    data = {"meta": {"offset": 0, "total": 2, "limit": 100},
+            "objects": [row, {**row, "id": 124, "tags": ["Offline"]}]}
+    monkeypatch.setattr(collector, "get_json", lambda *args, **kwargs: data)
+
+    def detail(url, *, strict):
+        assert url == link
+        return {"open": True, "officialReqId": "fk0za98", "postedDate": "2026-12-04"}
+
+    monkeypatch.setattr(collector, "jsonld_detail", detail)
+    config = {"host": "in.bookmyshow.com", "application_host": "bookmyshow.hire.trakstar.com"}
+    role, = collector.bookmyshow(config)
+    assert role["reqId"] == 123
+    assert role["postedDate"] is None
+    assert role["detail"]()["descriptionText"] == "SQL and reporting"
+    assert role["detail"]()["postedDate"] == "2026-12-04"
+
+    data["meta"]["total"] += 1
+    with pytest.raises(ValueError, match="complete advertised inventory"):
+        list(collector.bookmyshow(config))
+
+
+def test_worldline_sitemap_checks_multiword_locations_and_canonical_details(monkeypatch):
+    origin = "https://jobs.worldline.com"
+    mumbai_url = f"{origin}/job/Navi-Mumbai-Data-Analyst-MH/100/"
+    other_url = f"{origin}/job/Pune-Data-Analyst-MH/200/"
+    sitemap = f"<urlset><url><loc>{mumbai_url}</loc></url><url><loc>{other_url}</loc></url></urlset>"
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, sitemap))
+    config = {"host": "jobs.worldline.com", "public_route": "sitemap",
+              "sitemap_city_pattern": "(Navi-Mumbai|Mumbai|Thane|Bombay)-(.+)"}
+    posting = {"location": "India - Navi Mumbai", "postedDate": "2026-12-04", "officialReqId": "300"}
+
+    def detail(url, opener, *, employer):
+        assert url == mumbai_url
+        return posting
+
+    monkeypatch.setattr(collector, "sf_detail", detail)
+    role, = collector.sf_public(config)
+
+    assert role["reqId"] == "300"
+    assert role["applyLink"] == mumbai_url
+    assert role["postedDate"] == posting["postedDate"]
+
+    posting["location"] = "Pune"
+    with pytest.raises(ValueError, match="does not confirm location"):
+        list(collector.sf_public(config))
+
+
+def test_google_keeps_public_mumbai_jobs_when_next_page_is_excluded(monkeypatch, capsys):
+    root = "https://www.google.com/about/careers/applications/jobs/results"
+    listing = f"""
+    <span class="SWhIm">2</span> jobs matched
+    <li class="lLd3Je" ssk='18:123'>
+      <h3>Analyst</h3><span class="r0wTof ">Gurugram, India</span>
+      <span class="r0wTof p3oCrc">; Mumbai, India</span>
+      <a href="jobs/results/123-analyst?location=Mumbai" aria-label="Learn more about Analyst"></a>
+    </li>
+    <a href="{root}/?location=Mumbai&amp;page=2" aria-label="Go to next page"></a>
+    """
+    detail = """
+    <meta property="og:url" content="https://careers.google.com/jobs/results/123">
+    <a id="apply-action-button"></a>
+    <div><h3>About the job</h3><p>Analyze data</p></div>
+    """
+
+    def http(url, **kwargs):
+        if url == f"{root}/123-analyst":
+            return 200, detail
+        if "page=2" in url:
+            raise collector.RobotsPathExcluded("robots.txt excludes the next page")
+        return 200, listing
+
+    monkeypatch.setattr(collector, "http", http)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    result = collector.collect(7, only="Google")["Google"]
+
+    assert result["state"] == "partial"
+    assert result["kept"] == 1
+    job = json.loads(capsys.readouterr().out)
+    assert job["reqId"] == "123"
+    assert job["postingDateUnknown"] is True
+    assert job["location"] == "Gurugram, India | Mumbai, India"
+    assert job["applyLink"] == f"{root}/123-analyst"
+
+
+def test_cli_selects_every_company_argument(monkeypatch):
+    captured = []
+    monkeypatch.setattr(collector, "collect", lambda *args, **kwargs: captured.append(args))
+    monkeypatch.setattr(collector, "install_portal_policy", lambda: None)
+    collector.main(["--company", "First", "--company", "Second", "--workers", "4"])
+    assert captured[0][1] == ["First", "Second"]
+    assert captured[0][3] == 4

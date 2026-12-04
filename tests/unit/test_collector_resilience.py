@@ -1315,3 +1315,21 @@ def test_novo_nordisk_collects_unique_mumbai_requisitions(monkeypatch, posting_d
     assert roles[0]["officialReqId"] == "349465"
     assert roles[0]["postedDate"] == posting_date
     assert roles[0].get("postingDateUnknown", False) is (posting_date is None)
+def test_paginated_structured_board_checks_page_and_requisition(monkeypatch):
+    def http(url, **kwargs):
+        number = 2 if "/page/2?" in url else 1
+        rid = f"R{number}"
+        job = {
+            "requisitionID": rid, "title": "Analyst", "locations": [{"locationText": "Mumbai"}],
+            "originalURL": f"analyst/job/{number:032x}",
+            "applyURL": f"https://example.wd1.myworkdayjobs.com/Search/job/Mumbai/Analyst_{rid}-1",
+        }
+        return 200, "window.__PRELOAD_STATE__ = " + json.dumps({"jobSearch": {
+            "params": {"page_number": number, "filter": {"country": ["India"]}},
+            "totalJob": 2, "jobs": [job],
+        }})
+
+    monkeypatch.setattr(collector, "http", http)
+    config = {"career_url": "https://example.test/jobs?filter%5Bcountry%5D%5B0%5D=India",
+              "workday_host": "example.wd1.myworkdayjobs.com"}
+    assert [job["reqId"] for job in collector.paginated_structured_board(config)] == ["R1", "R2"]
