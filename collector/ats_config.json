@@ -2073,7 +2073,7 @@
       "target": true,
       "type": "novartis",
       "verified": false,
-      "career_url": "https://www.novartis.com/careers/career-search?country%5B0%5D=LOC_IN&sort=asc&order=Job%20Title",
+      "career_url": "https://www.novartis.com/careers/career-search?country%5B0%5D=LOC_IN&sort=desc&order=Job%20Title",
       "cities": "Mumbai metro",
       "supplied_career_url": "https://www.novartis.com/careers/career-search",
       "host": "www.novartis.com"
