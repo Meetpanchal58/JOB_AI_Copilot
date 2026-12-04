@@ -1343,3 +1343,50 @@ def test_eightfold_verified_inventory_rejects_truncated_page(monkeypatch):
         list(collector.eightfold({
             "host": "example.test", "domain": "example.test", "verify_inventory": True, "search_terms": [""],
         }))
+
+
+def test_official_closure_notices_are_distinct_from_scripts_and_uncertain_responses(monkeypatch):
+    link = "https://jobs.example.test/opening/123"
+    page = '<main><button disabled>Sorry, this job has expired</button><a href="/search">Search jobs</a></main>'
+    monkeypatch.setattr(collector, "http", lambda *_args, **_kwargs: (200, page))
+    assert collector.check_one(link) == (False, "official page says posting closed")
+    assert collector.closed_posting_message("<h2>This position has already been filled.</h2>")
+    assert collector.closed_posting_message("<p>This job no longer exists.</p>")
+    assert not collector.closed_posting_message(
+        '<script>const error = "<h2>This position has been filled</h2>";</script>'
+        "<p>Recruiters track when a position has been filled and record the outcome.</p>"
+    )
+    monkeypatch.setattr(collector, "http", lambda *_args, **_kwargs: (403, "Access blocked"))
+    assert collector.check_one(link)[0] is None
+
+
+def test_full_audit_distinguishes_closures_recovery_and_blocked_access(monkeypatch):
+    jobs = [{"id": str(i), "company": "Acme", "applyLink": f"https://jobs.example.test/{i}",
+             "status": "open", "detailPending": True} for i in range(3)]
+
+    def detail(job, company):
+        if job["id"] == "0":
+            return {"open": True, "location": "Mumbai", "descriptionText": "Two years of analysis experience."}
+        if job["id"] == "1":
+            return collector.closed_detail("official detail HTTP 410")
+        raise collector.Blocked("temporarily blocked")
+
+    monkeypatch.setattr(collector, "published_job_detail", detail)
+    first, second, third = collector.audit_published_jobs(jobs, [], [{"name": "Acme"}])
+    assert first["verifiedLocation"] and first["detail"]["descriptionText"].startswith("Two years")
+    assert second["reason"] == "official detail HTTP 410"
+    assert "reason" not in third and "detail" not in third
+    assert third["detailAuditAt"]
+
+
+def test_zwayam_detail_recovers_description_when_original_date_is_unavailable(monkeypatch):
+    response = {"id": 123, "status": 1, "jobConfigurationData": {"Description": "<p>3 years of experience</p>"}}
+    monkeypatch.setattr(collector, "pause", lambda *_: None)
+    monkeypatch.setattr(collector, "get_json", lambda *_args, **_kwargs: response)
+    config = {"api_host": "careers.example.test", "company_id": "1"}
+    detail = collector.zwayam_detail(config, 123, "analyst", None, require_date=False)
+    assert detail == {"descriptionText": "3 years of experience", "postedDate": None, "open": True}
+    with pytest.raises(ValueError, match="Posted On"):
+        collector.zwayam_detail(config, 123, "analyst", None)
+    with pytest.raises(ValueError, match="does not match"):
+        collector.zwayam_detail(config, 456, "analyst", None, require_date=False)

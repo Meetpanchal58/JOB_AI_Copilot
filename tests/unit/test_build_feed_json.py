@@ -70,3 +70,20 @@ def test_merge_excludes_retired_source_from_saved_and_incoming_jobs(tmp_path):
     main(listings, out=tmp_path)
 
     assert [job["id"] for job in json.loads(feed.read_text())] == ["acme_1"]
+
+
+def test_later_index_row_cannot_replace_officially_recovered_detail(tmp_path):
+    listings = tmp_path / "listings.jsonl"
+    row = {"company": "Acme", "reqId": "1", "location": "Mumbai",
+           "applyLink": "https://example.com/1", "listingProvenance": "apify",
+           "liveStatusUnverified": True, "detailPending": True}
+    listings.write_text(json.dumps(row))
+    main(listings, out=tmp_path)
+    main(listings, out=tmp_path, audits=[
+        {"id": "acme_1", "applyLink": row["applyLink"], "detailAuditAt": "2026-12-04T12:00:00+00:00",
+         "detail": {"descriptionText": "Official job description."}, "verifiedLocation": True}
+    ])
+    main(listings, out=tmp_path)
+    [saved] = json.loads((tmp_path / "jobs.json").read_text())
+    assert saved["descriptionText"] == "Official job description."
+    assert not saved.get("liveStatusUnverified") and not saved.get("detailPending")
