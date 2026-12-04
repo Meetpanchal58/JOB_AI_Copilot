@@ -115,3 +115,25 @@ def test_robots_request_accepts_plain_text_and_reports_policy(monkeypatch):
     assert seen == ['text/plain, */*;q=0.8']
     assert policies == ['User-agent: *\nDisallow: /x\n']
     assert not rules.can_fetch(p.PROBE_AGENT, 'https://example.com/x')
+
+
+def test_pending_audit_checks_enabled_pending_urls_and_reports_restrictions(monkeypatch):
+    from collector import collector, portal_probe
+
+    config = {"companies": [
+        {"name": "Readable", "type": "none", "career_url": "https://first.example/jobs"},
+        {"name": "Blocked", "type": "none", "career_url": "https://second.example/jobs"},
+        {"name": "Disabled", "type": "none", "enabled": False},
+        {"name": "Active", "type": "workday"},
+    ]}
+
+    def http(url, **kwargs):
+        if "second.example" in url:
+            raise collector.PortalRestricted("robots policy")
+        assert url == "https://first.example/jobs"
+        return 200, '<script type="application/ld+json">{"@type":"JobPosting","title":"Analyst"}</script>'
+
+    monkeypatch.setattr(collector, "http", http)
+    first, second = portal_probe.audit_pending(config, workers=2)
+    assert first["probe"] == {"state": "http_response", "status": 200, "embedded_job_postings": 1}
+    assert second["probe"] == {"state": "restricted", "error": "robots policy"}

@@ -337,7 +337,7 @@
       "target": false,
       "type": "none",
       "verified": false,
-      "reason": "careers.media.net listing is JS-rendered; not on Lever/Greenhouse",
+      "reason": "Public department pages expose openings. Sampled details lack explicit Mumbai locations and publication dates.",
       "score": 6,
       "decision": "Your call (your pick, below cutoff)",
       "cities": "Mumbai",
@@ -854,7 +854,7 @@
       "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "Official Mumbai operations or hiring evidence. Automated inventory coverage pending.",
+      "reason": "The employer-linked Darwinbox tenant redirects robots.txt outside the policy path.",
       "score": 9,
       "decision": "Keep",
       "enabled": true,
@@ -885,7 +885,7 @@
       "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "Official Mumbai operations. Automated inventory coverage pending.",
+      "reason": "The official jobs origin redirects robots.txt. The reviewed HirePro route covers campus hiring only.",
       "score": 9,
       "decision": "Keep",
       "enabled": true,
@@ -1161,13 +1161,17 @@
       "name": "Bajaj Allianz (General & Life)",
       "target": false,
       "cities": "Mumbai metro",
-      "type": "none",
+      "type": "zwayam_location",
       "verified": false,
-      "reason": "Official Mumbai operations. Automated inventory coverage pending.",
+      "coverage_status": "provisional",
+      "note": "This board covers General Insurance. The corresponding Life Insurance inventory is pending, and original publication dates are unavailable.",
+      "host": "jobs.bajajgeneral.com",
+      "api_host": "apic2.zwayam.com",
+      "company_id": "15061",
       "score": 8,
       "decision": "Keep",
       "enabled": true,
-      "career_url": "https://jobs.bajajgeneral.com/bajajgeneral/",
+      "career_url": "https://jobs.bajajgeneral.com/bajajgeneral",
       "evidence": "https://www.bajajgeneralinsurance.com/branch-locator/office-in-mumbai.html"
     },
     {
@@ -1235,10 +1239,12 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
-      "type": "none",
-      "reason": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically.",
+      "type": "google_careers",
+      "host": "www.google.com",
+      "coverage_status": "provisional",
+      "note": "Collects accessible Mumbai search pages. An excluded next page leaves the source partial.",
       "verified": false,
-      "career_url": "https://www.google.com/about/careers/applications/jobs/results/?location=India"
+      "career_url": "https://www.google.com/about/careers/applications/jobs/results/?location=Mumbai%2C%20India"
     },
     {
       "name": "Groww",
@@ -1329,7 +1335,7 @@
       "cities": "Mumbai",
       "type": "none",
       "verified": false,
-      "reason": "careers page 403",
+      "reason": "The iSmartHire lead covers frontline sales and redirects robots.txt outside the policy path.",
       "score": 8,
       "decision": "Keep",
       "career_url": "https://ismarthire.iciciprulife.com/Career/Default.aspx"
@@ -1340,7 +1346,7 @@
       "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "Official Mumbai hiring location. Automated inventory coverage pending.",
+      "reason": "The official careers origin returns HTTP 403 for robots.txt.",
       "score": 8,
       "decision": "Keep",
       "enabled": true,
@@ -1364,7 +1370,7 @@
       "cities": "Mumbai",
       "type": "none",
       "verified": false,
-      "reason": "no machine-readable listing found",
+      "reason": "The parent openings route is excluded by robots.txt. The AI Labs board covers a different employer scope.",
       "score": 8,
       "decision": "Keep",
       "career_url": "https://www.ltfinance.com/careers"
@@ -1388,7 +1394,7 @@
       "verified": false,
       "score": 8,
       "decision": "Keep",
-      "reason": "Official Mumbai-based India joint venture. External jobs inventory pending.",
+      "reason": "The India help page links the joint venture's Darwinbox board. The tenant redirects robots.txt outside the policy path.",
       "enabled": true,
       "career_url": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22",
       "evidence": "https://www.marksandspencer.in/help?secId=%22faq-00-00%22"
@@ -1574,7 +1580,7 @@
       "cities": "Bengaluru, Mumbai",
       "type": "none",
       "verified": false,
-      "reason": "tataneu.com/careers is JS-rendered",
+      "reason": "The corporate careers page loads, but the dedicated jobs tenant was inactive and the group listing returned HTTP 403.",
       "score": 8,
       "decision": "Keep",
       "career_url": "https://www.tatadigital.in/work-with-us"
@@ -1599,9 +1605,10 @@
       "name": "Upstox",
       "target": false,
       "cities": "Mumbai",
-      "type": "none",
+      "type": "upstox",
       "verified": false,
-      "reason": "upstox.com/careers is JS-rendered",
+      "host": "upstox.com",
+      "application_host": "upstox.darwinbox.in",
       "score": 8,
       "decision": "Keep",
       "career_url": "https://upstox.com/careers/"
@@ -1612,7 +1619,7 @@
       "cities": "Mumbai metro",
       "type": "none",
       "verified": false,
-      "reason": "Official employer office in Mumbai. Automated inventory coverage pending.",
+      "reason": "The jobs origin returns HTML for robots.txt. Ownership and completeness of the alternate inventory remain unverified.",
       "score": 8,
       "decision": "Keep",
       "enabled": true,
@@ -1963,7 +1970,21 @@
       "cities": "Mumbai metro",
       "host": "mmc.wd1.myworkdayjobs.com",
       "tenant": "mmc",
-      "site": "mmc"
+      "site": "mmc",
+      "fallbacks": [
+        {
+          "type": "phenom",
+          "verified": true,
+          "host": "careers.marsh.com",
+          "career_url": "https://careers.marsh.com/global/en/search-results",
+          "locale": "global/en",
+          "page_id": "page23-ds",
+          "selected_fields": {
+            "country": ["India"],
+            "city": ["Mumbai", "Thane", "Navi Mumbai"]
+          }
+        }
+      ]
     },
     {
       "name": "McKinsey & Company (QuantumBlack)",
@@ -1996,11 +2017,12 @@
     {
       "name": "National Stock Exchange (NSE)",
       "target": true,
-      "type": "none",
+      "type": "nse_careers",
       "verified": false,
+      "host": "www.nseindia.in",
       "career_url": "https://www.nseindia.in/static/careers-at-nse/jobs",
       "cities": "Mumbai metro",
-      "reason": "The official Jobs@NSE page reports zero active vacancies and provides a general recruiting email. No structured listing format was available to validate."
+      "last_live_check": "2026-12-04: The official Jobs@NSE page confirms zero active vacancies. The adapter flags changes to the notice for review."
     },
     {
       "name": "Novartis",
@@ -2032,6 +2054,8 @@
       "host": "pwc.wd3.myworkdayjobs.com",
       "tenant": "pwc",
       "site": "Global_Experienced_Careers",
+      "apify_site": "global_experienced_careers",
+      "apify_req_pattern": "(?:DB_)?[A-Za-z0-9-]*[0-9][A-Za-z0-9-]*",
       "location_facet": "locations"
     },
     {
@@ -2223,7 +2247,7 @@
       "evidence": "https://www.purplle.com/contactus",
       "portal_evidence": "Ghatkopar office",
       "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "reason": "The official page shows selected email application links. The linked ATS redirects robots.txt outside the policy path."
     },
     {
       "name": "Bloomberg",
@@ -2234,18 +2258,20 @@
       "evidence": "https://www.bloomberg.com/company/careers/global-roles/working-at-bloomberg-in-mumbai-pune/",
       "portal_evidence": "Mumbai operations described by employer",
       "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "reason": "The official openings page returned HTTP 403. A permitted public Mumbai inventory remains unverified."
     },
     {
       "name": "BookMyShow",
-      "type": "none",
+      "type": "bookmyshow",
       "cities": "Mumbai metro",
       "enabled": true,
-      "career_url": "https://in.bookmyshow.com/careers/",
+      "career_url": "https://in.bookmyshow.com/careers/job-listing",
+      "host": "in.bookmyshow.com",
+      "application_host": "bookmyshow.hire.trakstar.com",
       "evidence": "https://in.bookmyshow.com/careers/job-view/executive-customer-experience/230728",
       "portal_evidence": "Mumbai office address in official vacancy",
-      "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "verified": true,
+      "last_live_check": "2026-12-04: 23 public listings, 20 in Mumbai and nine in the seven-day collector window."
     },
     {
       "name": "Cargill",
@@ -2304,14 +2330,18 @@
     },
     {
       "name": "Worldline",
-      "type": "none",
+      "type": "sf_rss",
       "cities": "Mumbai metro",
       "enabled": true,
       "career_url": "https://jobs.worldline.com/",
+      "host": "jobs.worldline.com",
+      "public_route": "sitemap",
+      "sitemap_city_pattern": "(Navi-Mumbai|Mumbai|Thane|Bombay)-(.+)",
       "evidence": "https://worldline.com/fr-lu/home/main-navigation/git/office-locations",
       "portal_evidence": "Employer office directory gives Mumbai address for Worldline India",
       "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "coverage_status": "provisional",
+      "note": "Public job sitemap covers postings with an explicit Mumbai-area primary city. The blocked search API may include additional workplaces."
     },
     {
       "name": "Netflix",
@@ -2322,7 +2352,7 @@
       "evidence": "https://jobs.netflix.com/locations/mumbai?location=Mumbai%2C+India",
       "portal_evidence": "Official Mumbai office and locally filtered career portal",
       "verified": false,
-      "reason": "Official Mumbai employer evidence. Automated inventory coverage pending."
+      "reason": "The official Mumbai page loads. The linked Eightfold inventory returned HTTP 403."
     }
   ]
 }
