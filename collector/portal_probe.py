@@ -12,9 +12,16 @@ from xml.etree import ElementTree
 
 CONFIG = Path(__file__).with_name("ats_config.json")
 
+def retired_names(config):
+    names = {name.casefold() for name in config.get("retired_companies", [])}
+    names.update(row["name"].casefold() for row in config["companies"] if row.get("retired"))
+    return names
+
+
 def registry(config):
+    retired = retired_names(config)
     for company in config["companies"]:
-        if company.get("enabled", True):
+        if company.get("enabled", True) and company["name"].casefold() not in retired:
             yield {"company": company["name"], "type": company["type"],
                    "verified": company.get("verified", False),
                    "career_url": company.get("career_url"),
