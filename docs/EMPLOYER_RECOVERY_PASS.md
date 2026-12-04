@@ -13,7 +13,7 @@ Scope is the Mumbai analytics shortlist reviewed on December 4. A recovery requi
 | Reliance Retail | The retailer-specific board returned HTML for robots.txt in staging. Group listings alone cannot establish Retail coverage. |
 | Marico | Its employer-linked Sense board returned HTML for robots.txt in staging. |
 | HDFC Bank | The RippleHire robots URL redirected outside its canonical policy path in staging. |
-| Croma | Both official Croma careers URLs returned generic store pages without job records or ATS links in staging execution `job-ai-feed-refresh-staging-db9sr`. A connector requires an employer-linked inventory. |
+| Croma | Both official Croma careers URLs returned generic store pages without job records or ATS links in staging execution `job-ai-feed-refresh-staging-db9sr`. The official Tata Jobs directory names Infiniti Retail and sends listing requests to `/bin/tata/jobPostingsFilterServlet`. A form POST to that route returned HTTP 403 from staging in `job-ai-feed-refresh-staging-slswr`. No usable employer-linked inventory was verified. |
 | Zepto | Its careers entry returned 202 without inventory data in staging. |
 | Fynd | Its careers entry links the hiring.fynd.com board in an iframe. That host returned HTML in place of robots.txt in the staging check. |
 | Circana | Its careers entry redirected in staging. |
