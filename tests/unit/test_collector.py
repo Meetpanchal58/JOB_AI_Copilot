@@ -499,3 +499,40 @@ def test_worldline_sitemap_checks_multiword_locations_and_canonical_details(monk
     posting["location"] = "Pune"
     with pytest.raises(ValueError, match="does not confirm location"):
         list(collector.sf_public(config))
+
+
+def test_google_keeps_public_mumbai_jobs_when_next_page_is_excluded(monkeypatch, capsys):
+    root = "https://www.google.com/about/careers/applications/jobs/results"
+    listing = f"""
+    <span class="SWhIm">2</span> jobs matched
+    <li class="lLd3Je" ssk='18:123'>
+      <h3>Analyst</h3><span class="r0wTof ">Gurugram, India</span>
+      <span class="r0wTof p3oCrc">; Mumbai, India</span>
+      <a href="jobs/results/123-analyst?location=Mumbai" aria-label="Learn more about Analyst"></a>
+    </li>
+    <a href="{root}/?location=Mumbai&amp;page=2" aria-label="Go to next page"></a>
+    """
+    detail = """
+    <meta property="og:url" content="https://careers.google.com/jobs/results/123">
+    <a id="apply-action-button"></a>
+    <div><h3>About the job</h3><p>Analyze data</p></div>
+    """
+
+    def http(url, **kwargs):
+        if url == f"{root}/123-analyst":
+            return 200, detail
+        if "page=2" in url:
+            raise collector.RobotsPathExcluded("robots.txt excludes the next page")
+        return 200, listing
+
+    monkeypatch.setattr(collector, "http", http)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    result = collector.collect(7, only="Google")["Google"]
+
+    assert result["state"] == "partial"
+    assert result["kept"] == 1
+    job = json.loads(capsys.readouterr().out)
+    assert job["reqId"] == "123"
+    assert job["postingDateUnknown"] is True
+    assert job["location"] == "Gurugram, India | Mumbai, India"
+    assert job["applyLink"] == f"{root}/123-analyst"

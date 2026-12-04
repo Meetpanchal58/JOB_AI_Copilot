@@ -1962,7 +1962,7 @@ def npci(c):
 
 def html_job_board(c, *, cards, link, title, location, detail_path, next_page, detail,
                    remaining_count=None, requisition=None, detail_origin=None, listing_path=None,
-                   total_count=None, posted=None, empty_marker=None):
+                   total_count=None, posted=None, empty_marker=None, detail_base=None):
     start = c["career_url"]
     origin = urllib.parse.urlsplit(start)
     detail_origin = detail_origin or (origin.scheme, origin.netloc)
@@ -1997,10 +1997,14 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
         for card in job_cards:
             href = re.search(link, card, re.S)
             job_title = re.search(title, card, re.S)
-            job_location = re.search(location, card, re.S)
+            if callable(location):
+                job_location = location(card)
+            else:
+                match = re.search(location, card, re.S)
+                job_location = match[1] if match else None
             if not (href and job_title and job_location):
                 raise ValueError("Job card schema changed")
-            detail_url = urllib.parse.urljoin(start, html.unescape(href[1]))
+            detail_url = urllib.parse.urljoin(detail_base or start, html.unescape(href[1]))
             parts = urllib.parse.urlsplit(detail_url)
             if (parts.scheme, parts.netloc) != detail_origin or not re.fullmatch(detail_path, parts.path):
                 raise ValueError("Unexpected job detail URL")
@@ -2013,7 +2017,7 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
             seen_jobs.add(job_id)
             new_jobs += 1
             date = re.search(posted, card, re.S) if posted else None
-            yield {"title": strip_html(job_title[1]), "location": strip_html(job_location[1]),
+            yield {"title": strip_html(job_title[1]), "location": strip_html(job_location),
                    "reqId": job_id, "postedDate": to_date(strip_html(date[1])) if date else None, "applyLink": detail_url,
                    "detail": lambda detail_url=detail_url: detail(detail_url)}
         if not new_jobs:
@@ -2033,6 +2037,42 @@ def html_job_board(c, *, cards, link, title, location, detail_path, next_page, d
     if expected_total is not None and len(seen_jobs) != expected_total:
         raise ValueError(f"Listing count mismatch: {len(seen_jobs)} of {expected_total} advertised jobs")
 
+
+def google_careers_detail(url):
+    status, page = http(url, accept="text/html", max_bytes=4_000_000)
+    if status in (404, 410):
+        return {"open": False, "closedReason": f"official detail HTTP {status}"}
+    if status != 200:
+        raise RuntimeError(f"Google job detail HTTP {status}")
+
+    rid = urllib.parse.urlsplit(url).path.rsplit("/", 1)[-1].split("-", 1)[0]
+    canonical = re.search(r'<meta property="og:url" content="https://careers\.google\.com/jobs/results/(\d+)"', page)
+    if not canonical or canonical[1] != rid or 'id="apply-action-button"' not in page:
+        raise ValueError("Google job detail does not confirm the requisition and application link")
+    sections = re.findall(r"(?is)<h3[^>]*>(?:About the job|Responsibilities|Minimum qualifications:?)</h3>(.*?)</div>", page)
+    description = strip_html("\n".join(sections))
+    if not description:
+        raise ValueError("Google job detail has no job description")
+    posting = jsonld_posting(page, strict=False) or {}
+    return {"officialReqId": rid, "descriptionText": description, "postedDate": to_date(posting.get("datePosted"))}
+
+
+def google_careers(c):
+    yield from html_job_board(
+        c,
+        cards=r"""(<li class="lLd3Je" ssk=['"]\d+:\d+['"][^>]*>.*?<a\b[^>]+aria-label="Learn more about [^"]+"[^>]*></a>)""",
+        link=r'href="(jobs/results/\d+-[a-z0-9-]+)(?:\?[^"]*)?" aria-label="Learn more about ',
+        title=r'<h3[^>]*>(.*?)</h3>',
+        location=lambda card: " | ".join(dict.fromkeys(
+            value.lstrip("; ") for value in re.findall(r'<span class="r0wTof(?: [^"]*)?">([^<]+)', card)
+        )),
+        detail_base="https://www.google.com/about/careers/applications/",
+        detail_path=r"/about/careers/applications/jobs/results/\d+-[a-z0-9-]+",
+        requisition=r'href="jobs/results/(\d+)-[a-z0-9-]+(?:\?[^"]*)?" aria-label="Learn more about ',
+        next_page=r'href="([^"]+)" aria-label="Go to next page"',
+        total_count=r'<span class="SWhIm">([\d,]+)</span>\s*jobs matched',
+        detail=google_careers_detail,
+    )
 
 def teamtailor(c):
     """Collect the employer's public, location-filtered Teamtailor board."""
@@ -2848,7 +2888,8 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "employer_xml_feed": employer_xml_feed,
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
             "novo_nordisk": novo_nordisk, "nse_careers": nse_careers,
-            "upstox": upstox, "bookmyshow": bookmyshow, "zwayam_location": zwayam_location}
+            "upstox": upstox, "bookmyshow": bookmyshow, "zwayam_location": zwayam_location,
+            "google_careers": google_careers}
 
 # These adapters use a shared URL regardless of the company slug.
 SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",

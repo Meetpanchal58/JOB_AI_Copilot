@@ -41,3 +41,9 @@ The registry's pending entries record the current employer-specific blocker. On 
 ## Workday fallback
 
 The [earlier authenticated staging run](PR29_BULK_RECOVERY.md#configured-workday-cohort) sent all 29 eligible blocked Workday employers to the fallback and accepted 39 listings from 12 employers. The other 17 had zero eligible results. The latest connector work does not establish that all native Workday boards are reachable. The new sources use their employers' public data.
+
+## Next follow-up
+
+Google's official Mumbai search advertised 38 matches. The first page supplied 20 distinct jobs, including five that named Mumbai as an alternate location. The live collector confirmed each job on its official detail page and retained all 20 with unknown publication dates. The robots policy excludes the next page, so the collector reports partial coverage. This brings the watchlist to 111 entries with a source and 23 pending, in addition to eight disabled and one excluded.
+
+A December 4 transport recheck of the 23 remaining registry URLs found eleven robots-policy failures, one origin HTTP 403, one redirect and ten HTTP 200 responses. A landing-page success does not establish inventory access. The Reliance group portal's Retail functional-area search returned no recognized job rows with or without a Mumbai filter. The dedicated board remains restricted. Media.net exposed seven role details across twelve department pages, four explicitly outside Mumbai and three without a location. McKinsey's India landing page links back to the restricted inventory and its corporate sitemap contains no job-detail URLs. The legacy Netflix and Microsoft search APIs tested returned HTTP 404.

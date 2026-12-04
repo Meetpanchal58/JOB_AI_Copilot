@@ -1239,10 +1239,12 @@
       "score": 8,
       "decision": "Keep",
       "cities": "Mumbai metro",
-      "type": "none",
-      "reason": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically.",
+      "type": "google_careers",
+      "host": "www.google.com",
+      "coverage_status": "provisional",
+      "note": "Collects accessible Mumbai search pages. An excluded next page leaves the source partial.",
       "verified": false,
-      "career_url": "https://www.google.com/about/careers/applications/jobs/results/?location=India"
+      "career_url": "https://www.google.com/about/careers/applications/jobs/results/?location=Mumbai%2C%20India"
     },
     {
       "name": "Groww",

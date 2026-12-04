@@ -1501,23 +1501,25 @@
     {
       "company": "Google",
       "cohort": "baseline_mumbai_configured",
-      "career_portal": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
+      "career_portal": "https://www.google.com/about/careers/applications/jobs/results/?location=Mumbai%2C%20India",
       "portal_status": "official_employer_page_reviewed",
       "mumbai_presence": "official_employer_evidence",
       "mumbai_evidence_url": "https://about.google/company-info/locations/",
       "evidence_scope": "Official global office directory includes Mumbai",
       "registry_state": "enabled",
-      "adapter": "none",
+      "adapter": "google_careers",
       "eligibility": "mumbai_evidenced",
       "native_collection": {
-        "state": "unconfigured",
-        "listed": null,
-        "in_cities": null,
-        "kept": null,
-        "error": "2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically."
+        "state": "partial",
+        "listed": 20,
+        "in_cities": 20,
+        "kept": 20,
+        "checked_at": "2026-12-04T08:24:33+00:00",
+        "error": "blocked: robots.txt excludes /about/careers/applications/jobs/results/ on https://www.google.com",
+        "listing_complete": false
       },
       "supplied_portal_lead": "https://www.google.com/about/careers/applications/jobs/results/?location=India",
-      "connector_followup_blocker": "The robots policy excludes the supplied jobs search path. No permitted Google-published equivalent is verified."
+      "connector_followup_blocker": "The Mumbai-filtered first page returned 20 of 38 advertised jobs with official detail and application links. Pagination is excluded by robots.txt and publication dates remain unknown."
     },
     {
       "company": "GSK",
