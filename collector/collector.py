@@ -2676,6 +2676,51 @@ def structured_search_board(c):
         raise ValueError(f"Structured job board exposes {len(jobs)} of {total} records in its initial page")
 
 
+def kantar_careers(c):
+    """Read Kantar's complete public careers inventory independently of Workday."""
+    origin = f"https://{c['host']}"
+    data = get_json(f"{origin}/api/careers/GetJobs?pageSize=100", max_bytes=4_000_000)
+    rows, total, pager = data["Report_Entry"], data["TotalJobs"], data["Pager"]
+    if (not isinstance(rows, list) or type(total) is not int or total != len(rows)
+            or pager["TotalItems"] != total or pager["CurrentPage"] != 1
+            or pager["TotalPages"] > 1):
+        raise ValueError("Kantar careers inventory does not match the advertised count")
+    seen = set()
+    for row in rows:
+        reference = re.match(r"^(R[0-9]+)\b", row["Job_Req_ID"])
+        if reference is None or reference[1] in seen:
+            raise ValueError("Kantar careers inventory contains an invalid or duplicate requisition")
+        rid = reference[1]
+        seen.add(rid)
+        if row["Country"] != "India" or not location_ok(row["Primary_Location"]):
+            continue
+        application = row["externalApplyURL"]
+        parsed = urllib.parse.urlsplit(application)
+        if (not workday_apply_url(application, c["workday_host"])
+                or not parsed.path.startswith("/KANTAR/job/")
+                or not parsed.path.endswith(f"_{rid}/apply")):
+            raise ValueError("Kantar application URL does not match the requisition")
+        description = strip_html(row["Additional_Job_Description"])
+        if not row["Job_Post_Title"].strip() or not description:
+            raise ValueError("Kantar listing does not supply a title and description")
+
+        def detail(rid=rid, application=application, description=description):
+            status, page = http(f"{origin}/job-description?referenceID={rid}", accept="text/html")
+            if status in (404, 410):
+                return {"open": False, "closedReason": f"official detail HTTP {status}"}
+            if status != 200:
+                raise RuntimeError(f"Kantar detail HTTP {status}")
+            ref = re.search(r"Ref:\s*</span>\s*<span[^>]*>\s*(R[0-9]+)\s*</span>", page)
+            links = re.findall(r'href="([^"]+)"', page)
+            if not ref or ref[1] != rid or application not in map(html.unescape, links):
+                raise ValueError("Kantar detail does not corroborate the listed application")
+            return {"descriptionText": description, "officialReqId": rid, "officialApplicationUrl": application}
+
+        # The careers report's Start_Date is distinct from the Workday publication date.
+        yield {"title": row["Job_Post_Title"], "location": row["Primary_Location"], "reqId": rid,
+               "postedDate": None, "applyLink": application.removesuffix("/apply"), "detail": detail}
+
+
 def bookmyshow_detail(url, slug, description):
     detail = jsonld_detail(url, strict=False)
     if detail["open"]:
@@ -2948,6 +2993,7 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "my_next_hire": my_next_hire, "peoplestrong": peoplestrong, "skima": skima, "zwayam": zwayam,
             "novo_nordisk": novo_nordisk, "nse_careers": nse_careers,
             "upstox": upstox, "bookmyshow": bookmyshow, "zwayam_location": zwayam_location,
+            "kantar_careers": kantar_careers,
             "google_careers": google_careers}
 
 # These adapters use a shared URL regardless of the company slug.

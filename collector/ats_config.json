@@ -1959,6 +1959,15 @@
       "search_terms": [
         "Mumbai",
         "Thane"
+      ],
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "kantar_careers",
+          "host": "careers.kantar.com",
+          "career_url": "https://careers.kantar.com/job-search",
+          "workday_host": "kantar.wd3.myworkdayjobs.com"
+        }
       ]
     },
     {
