@@ -24,7 +24,7 @@ The registry's pending entries record the current employer-specific blocker. On 
 | Flipkart | The official jobs origin redirects robots.txt. The reviewed HirePro route covers campus hiring only. |
 | Google | 2026-11-26: google.com robots.txt disallows /about/careers/applications/jobs/results; not collected automatically. |
 | ICICI Prudential Life | The iSmartHire lead covers frontline sales and redirects robots.txt outside the policy path. |
-| IndiGo | The official careers origin returns HTTP 403 for robots.txt. |
+| IndiGo | The official careers origin returns HTTP 403 for robots.txt. An alternate IndiGo-branded Param board reports zero jobs. Its relationship to the current primary job inventory is unverified. |
 | L&T Finance | The parent openings route is excluded by robots.txt. The AI Labs board covers a different employer scope. |
 | Marks & Spencer | The India help page links the joint venture's Darwinbox board. The tenant redirects robots.txt outside the policy path. |
 | Tata Digital (Tata Neu) | The corporate careers page loads, but the dedicated jobs tenant was inactive and the group listing returned HTTP 403. |
