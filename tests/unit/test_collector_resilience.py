@@ -1333,3 +1333,13 @@ def test_paginated_structured_board_checks_page_and_requisition(monkeypatch):
     config = {"career_url": "https://example.test/jobs?filter%5Bcountry%5D%5B0%5D=India",
               "workday_host": "example.wd1.myworkdayjobs.com"}
     assert [job["reqId"] for job in collector.paginated_structured_board(config)] == ["R1", "R2"]
+
+
+def test_eightfold_verified_inventory_rejects_truncated_page(monkeypatch):
+    monkeypatch.setattr(collector, "get_json", lambda *a, **k: {"data": {"count": 2, "positions": [
+        {"id": 1, "name": "Analyst", "locations": ["Mumbai"]},
+    ]}})
+    with pytest.raises(ValueError, match="count mismatch"):
+        list(collector.eightfold({
+            "host": "example.test", "domain": "example.test", "verify_inventory": True, "search_terms": [""],
+        }))

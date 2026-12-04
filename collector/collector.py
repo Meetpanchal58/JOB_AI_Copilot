@@ -839,10 +839,24 @@ def eightfold(c):
     for city, term in [(ci, t) for ci in CITY_TERMS
                        for t in c.get("search_terms", SEARCH_TERMS)]:
         start = 0
+        expected = None
+        query_ids = set()
         while start < 100:
             d = get_json(f"https://{host}/api/pcsx/search?domain={domain}&query={urllib.parse.quote(term)}"
                          f"&location={urllib.parse.quote(city)}&start={start}&sort_by=timestamp")
-            positions = d.get("data", {}).get("positions", [])
+            data = d.get("data", {})
+            positions = data.get("positions", [])
+            if c.get("verify_inventory"):
+                total = data.get("count")
+                if type(total) is not int or total < 0 or (expected is not None and total != expected):
+                    raise ValueError("Eightfold inventory count changed during pagination")
+                expected = total
+                ids = {p["id"] for p in positions}
+                if len(ids) != len(positions) or query_ids & ids:
+                    raise ValueError("Eightfold pagination repeated positions")
+                query_ids.update(ids)
+                if len(query_ids) > total or (len(positions) < 10 and len(query_ids) != total):
+                    raise ValueError(f"Eightfold count mismatch: {len(query_ids)} of {total}")
             for p in positions:
                 pid = p["id"]
                 if pid in seen:
@@ -851,23 +865,35 @@ def eightfold(c):
                 yield {"title": p.get("name", ""), "location": " | ".join(p.get("locations", [])),
                        "reqId": p.get("displayJobId") or pid, "postedDate": to_date(p.get("postedTs")),
                        "applyLink": f"https://{host}/careers/job/{pid}",
-                       "detail": lambda pid=pid: eightfold_detail(host, domain, pid)}
+                       "detail": lambda pid=pid: eightfold_detail(host, domain, pid, c.get("workday_host"))}
             start += 10
-            if len(positions) < 10:
+            if len(positions) < 10 or (expected is not None and len(query_ids) == expected):
                 break
             pause(PAUSE)
+        if expected is not None and len(query_ids) != expected:
+            raise ValueError(f"Eightfold pagination capped at {len(query_ids)} of {expected}")
         pause(PAUSE)
 
 
-def eightfold_detail(host, domain, pid):
+def eightfold_detail(host, domain, pid, workday_host=None):
     status, text = http(f"https://{host}/api/pcsx/position_details?position_id={pid}&domain={domain}&hl=en")
     if status not in (200, 404, 410):
         raise RuntimeError(f"HTTP {status}")
     d = json.loads(text).get("data") if status == 200 else None
     if not d:
         return {"open": False, "descriptionText": "", "postedDate": None}
-    return {"postedDate": to_date(d.get("postedTs")), "descriptionText": strip_html(d.get("jobDescription")),
-            "open": True}
+    result = {"postedDate": to_date(d.get("postedTs")), "descriptionText": strip_html(d.get("jobDescription")),
+              "open": True}
+    if workday_host:
+        action = d.get("positionUserActions", {}).get("applyAction") or {}
+        parts = urllib.parse.urlsplit(action.get("applyUrl") or "")
+        application = parts._replace(query="", fragment="").geturl()
+        req = d.get("displayJobId")
+        if (str(d.get("id")) != str(pid) or not req or not workday_apply_url(application, workday_host)
+                or not re.search(r"_" + re.escape(req) + r"(?:-\d+)?/apply$", parts.path)):
+            raise ValueError("Eightfold job has no matching official application URL")
+        result.update(officialReqId=req, officialApplicationUrl=application)
+    return result
 
 
 def smartrecruiters_public_detail(url):

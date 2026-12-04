@@ -109,7 +109,19 @@
       "decision": "Keep",
       "cities": "Mumbai metro",
       "last_live_check": "2026-11-28: seven-day collector verified (40 listed, 23 retained, window complete)",
-      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External"
+      "supplied_career_url": "https://ms.wd5.myworkdayjobs.com/External",
+      "fallbacks": [
+        {
+          "verified": true,
+          "type": "eightfold",
+          "host": "morganstanley.eightfold.ai",
+          "domain": "morganstanley.com",
+          "search_terms": [""],
+          "verify_inventory": true,
+          "workday_host": "ms.wd5.myworkdayjobs.com",
+          "career_url": "https://morganstanley.eightfold.ai/careers/search"
+        }
+      ]
     },
     {
       "name": "Mastercard",
