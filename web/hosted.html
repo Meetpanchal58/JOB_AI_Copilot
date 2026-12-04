@@ -112,14 +112,33 @@ a.primary, button.primary { background: var(--accent); color: #121e36; border-co
 .actions, .scores { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions { margin-top: 13px; border-top: 1px solid var(--border); padding-top: 12px; }
 .actions .push { margin-left: auto; }
-.review, .jd { background: var(--inset); border-radius: 9px; padding: 16px; margin-top: 12px; }
+.review { background: var(--inset); border-radius: 9px; padding: 16px; margin-top: 12px; }
 .scores > div, .choice { background: #1b2a3e; border-radius: 8px; padding: 10px 12px; }
 .scores > div { flex: 1; min-width: 115px; }
 .scores strong { font-size: 23px; display: block; }
 .choice { display: block; margin: 6px 0; cursor: pointer; }
 .choice small { display: block; margin-left: 20px; }
 .choice input { accent-color: var(--accent); }
-.jd { font: 13px/1.65 system-ui; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 440px; overflow: auto; }
+#description-dialog {
+  width: min(760px, calc(100% - 28px));
+  max-height: min(86dvh, 780px);
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid #405575;
+  border-radius: 15px;
+  color: inherit;
+  box-shadow: 0 22px 60px #03060dbb;
+}
+#description-dialog[open] { display: flex; flex-direction: column; }
+#description-dialog::backdrop { background: #060a12b8; }
+.description-header, .description-footer { padding: 14px 18px; }
+.description-header { display: flex; align-items: flex-start; gap: 14px; justify-content: space-between; border-bottom: 1px solid var(--border); }
+.description-header button { flex: none; }
+.description-header h2 { margin-top: 0; }
+.description-header .meta { margin-top: 6px; }
+.jd { overflow: auto; overscroll-behavior: contain; margin: 0; padding: 16px 18px; min-height: 0; font: inherit; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.description-footer { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); }
+.description-footer:empty { display: none; }
 .explain { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
 .explain summary { cursor: pointer; color: var(--accent); }
 .explain .scores { margin: 12px 0; }
@@ -191,6 +210,17 @@ a.primary, button.primary { background: var(--accent); color: #121e36; border-co
   </div>
 </header>
 <main id="feed" aria-label="Job listings"></main>
+<dialog id="description-dialog" aria-labelledby="description-title">
+  <div class="description-header">
+    <div>
+      <h2 id="description-title"></h2>
+      <div id="description-details" class="meta"></div>
+    </div>
+    <button id="close-description" type="button">Close</button>
+  </div>
+  <div id="description-text" class="jd" tabindex="0" aria-label="Job description"></div>
+  <div id="description-actions" class="description-footer"></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id), E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 let jobs=[], features={}, version="", busy=false, tab="discover";
@@ -445,12 +475,45 @@ $("reset-filters").onclick=()=>{
   setSort("date");
   render();
 };
+function employerLink(job,label){
+  try{
+    const url=new URL(job.applyLink);
+    if(url.protocol!=="https:")return null;
+    const link=E("a",label,"action primary");
+    link.href=url.href;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    return link;
+  }catch{return null;}
+}
+function showDescription(job){
+  const dialog=$("description-dialog");
+  $("description-title").textContent=job.title;
+  const requirements=job.match?.experience?.label;
+  const details=[job.company,cleanLoc(job.location),requirements&&requirements!=="Not specified"
+    ? "Experience: "+requirements : "",job.postedDate?"Posted: "+job.postedDate:""];
+  $("description-details").replaceChildren(...details.filter(Boolean).map(detail=>E("span",detail,"chip")));
+  const content=$("description-text");
+  const description=job.descriptionText?.trim();
+  content.textContent=description||"This listing has no saved description. Open the employer page for the full details.";
+  const link=employerLink(job,"Open employer page");
+  $("description-actions").replaceChildren(...(link?[link]:[]));
+  dialog.showModal();
+  content.scrollTop=0;
+}
+$("close-description").onclick=()=>$("description-dialog").close();
+
 function row(j,record=null){const r=E("article",null,"job"),top=E("div",null,"jobtop"),identity=E("div",null,"identity"),brand=E("div",(j.company||"Job").split(/[^a-zA-Z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join(""),"companymark"),details=E("div"),m=j.match||{};
 details.append(E("div",(j.company||"Unknown company")+(j.target?" · Target company":""),"company"),E("h2",j.title));const meta=E("div",null,"meta");if(j.liveStatusUnverified===true)meta.append(E("span","Unverified","chip"));for(const v of [cleanLoc(j.location),roleLabel(m.role),"Experience: "+(m.experience?.label||"Not specified"),j.postedDate?"Posted: "+j.postedDate:j.firstSeen?"Posting date unknown · First seen: "+j.firstSeen:"Posting date unknown",j.closingDate?"Closes: "+j.closingDate:"Closing date not published"])if(v)meta.append(E("span",v,"chip"));details.append(meta);identity.append(brand,details);
 const match=E("div",null,"matchbox"),num=E("div",m.score==null?"—":String(m.score),"matchnumber");num.append(E("small"," / 100"));match.append(E("small","Job match"),num,E("div",(labels[m.priority]||"Not rated")+" priority","priority "+(m.priority||"unrated")));if(m.score!=null){const bar=E("div",null,"track"),fill=E("span");fill.style.width=Math.max(0,Math.min(100,m.score))+"%";bar.append(fill);match.append(bar)}top.append(identity,match);r.append(top);
 const why=E("details",null,"explain");why.append(E("summary","Why this match?"));const scores=E("div",null,"scores");scores.append(metric("Resume skill coverage",m.skills_coverage),metric("Career interest alignment",m.interest_alignment),metric("Responsibility fit",m.responsibility_fit),metric("Experience fit",m.experience_fit),metric("Education fit",m.education_fit));why.append(scores,E("p",m.visibility_reason||""),E("p",m.education_reason||""),E("p",m.experience?.min!=null?"Experience requirement: "+m.experience.label+(m.candidate_years!=null?" · Your experience: "+m.candidate_years+" years":""):"Experience requirement not specified"),E("p","Matched: "+(m.matched_skills?.join(", ")||"Not available")),E("p","Gaps: "+(m.missing_skills?.join(", ")||"None identified")),E("p","Analysis: "+(m.analysis_method||"deterministic")),E("p","Role classification: "+(m.role_confidence||"unknown")+" confidence"+(m.role_evidence?.length?" · "+m.role_evidence.join(", "):"")),E("small","Match is a relevance estimate, not a hiring probability. Missing factors are not scored."));if(features.tailoring&&j.descriptionText&&!record){const output=E("div");const ai=button("AI role review (optional)",async()=>{ai.disabled=true;output.textContent="Reviewing job description…";try{const d=await api("api/semantic-review",{job_id:j.id});output.replaceChildren(E("p","AI suggested role: "+d.role),E("p",d.summary));for(const q of d.evidence)output.append(E("p",q,"muted"))}catch(e){output.textContent=e.message}finally{ai.disabled=false}});why.append(ai,output)}r.append(why);
-const actions=E("div",null,"actions");try{const u=new URL(j.applyLink);if(u.protocol==="https:"){const a=E("a",record?"Open employer portal":j.liveStatusUnverified===true?"View posting":"Apply on company site","action primary");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";actions.append(a)}}catch(e){}
-const jd=E("pre",j.descriptionText||"The employer’s job description could not be retrieved. Open the employer page for details.","jd");jd.hidden=true;actions.append(button("Job description",()=>{jd.hidden=!jd.hidden}));const review=E("div",null,"review");review.hidden=true;if(features.tailoring&&!record){const b=button("Tailor resume",()=>review.hidden?inspect(j,review,b):review.hidden=true);b.disabled=!j.descriptionText;actions.append(b)}if(!record)actions.append(button("Mark as applied",()=>markApplied(j),"push"));r.append(actions,jd,review);
+const actions=E("div",null,"actions");
+const apply=employerLink(j,record?"Open employer portal":j.liveStatusUnverified===true?"View posting":"Apply on company site");
+if(apply)actions.append(apply);
+const descriptionButton=button("Job description",()=>showDescription(j));
+descriptionButton.setAttribute("aria-haspopup","dialog");
+actions.append(descriptionButton);
+const review=E("div",null,"review");review.hidden=true;if(features.tailoring&&!record){const b=button("Tailor resume",()=>review.hidden?inspect(j,review,b):review.hidden=true);b.disabled=!j.descriptionText;actions.append(b)}if(!record)actions.append(button("Mark as applied",()=>markApplied(j),"push"));r.append(actions,review);
 if(record){const status=E("div",null,"trackerstatus"),label=E("label","Application status"),select=E("select");for(const s of states){const o=E("option",s);o.value=s;select.append(o)}select.value=record.status;label.append(select);select.onchange=()=>{if(!persist({...tracked,[j.id]:{...record,status:select.value}}))select.value=record.status};status.append(label,E("small","Applied "+new Date(record.appliedAt).toLocaleDateString()),button("Move back to feed",()=>{const next={...tracked};delete next[j.id];if(persist(next))render()}));r.append(status)}return r}
 function metric(label,value){const d=E("div");d.append(E("small",label),E("strong",value==null?"N/A":value+"%"));return d}
 async function inspect(j,out,btn){out.hidden=false;btn.disabled=true;out.textContent="Analyzing job requirements…";try{const d=await api("api/tailor",{job_id:j.id,preview:true});out.replaceChildren();out.append(E("h2","ATS keyword review"));const scores=E("div",null,"scores");scores.append(metric("Base skills coverage",d.ats_before),metric("Full resume coverage",d.full_resume_before));out.append(scores,E("p","Estimated coverage of identifiable JD keywords, not an employer ATS score.","muted"));const add=[],remove=[],extra=[];function choices(title,items,arr){out.append(E("h3",title));if(!items.length)out.append(E("small","None"));for(const i of items){const label=E("label",null,"choice"),c=E("input");c.type="checkbox";arr.push([c,i.keyword]);label.append(c,document.createTextNode(" "+i.keyword+(i.mandatory?" (required)":"")),E("small",i.evidence||i.reason));out.append(label)}}choices("Add verified keywords",d.suggestions.add,add);choices("Remove less relevant skills (optional)",d.suggestions.remove,remove);out.append(E("p","Already matched: "+(d.matched.join(", ")||"None")));out.append(E("h3","Confirm additional skills"),E("p","Select only skills you genuinely know and can discuss in an interview. These are not evidenced in your current resume.","muted"));for(const k of d.missing){const label=E("label",null,"choice"),input=E("input");input.type="checkbox";extra.push([input,k]);label.append(input,document.createTextNode(" "+k),E("small","Self-confirmed skill"));out.append(label)}if(!d.missing.length)out.append(E("small","No additional skills identified."));const result=E("div");const go=button("Tailor selected skills",async()=>{go.disabled=true;result.textContent="Generating PDF…";try{const selected=a=>a.filter(([c])=>c.checked).map(([,k])=>k);const v=await api("api/tailor",{job_id:j.id,selected_add:selected(add),selected_remove:selected(remove),confirmed_extra:selected(extra)});result.replaceChildren();const sc=E("div",null,"scores");sc.append(metric("Before",v.ats_before),metric("After",v.ats_after),metric("Full resume after",v.full_resume_after));result.append(sc,E("p","Added: "+(v.added.join(", ")||"None")+" · Removed: "+(v.removed.join(", ")||"None")),E("p","PDF pages: "+v.pages+(v.layout_warning?" — consider fewer keywords for readability.":""),"muted"));const a=E("a","Download tailored PDF","action primary");a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(v.pdf_base64),c=>c.charCodeAt(0))],{type:"application/pdf"}));a.download=v.file_name;result.append(a)}catch(e){result.textContent=e.message}finally{go.disabled=false}},"primary");out.append(go,result)}catch(e){out.textContent=e.message}finally{btn.disabled=false}}

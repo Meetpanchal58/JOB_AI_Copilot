@@ -118,6 +118,12 @@ def test_dashboard_filters_collected_roles_and_links_to_local_app(dashboard, tmp
         choose_hosted_filters(page, "priority", "Not rated")
         expect(cards).to_have_count(7)
         expect(page.get_by_text("Posting date unknown", exact=False)).to_have_count(1)
+        undated = cards.filter(has_text="Undated analyst")
+        undated.get_by_role("button", name="Job description").click()
+        dialog = page.get_by_role("dialog", name="Undated analyst")
+        expect(dialog.get_by_label("Job description")).to_contain_text("no saved description")
+        dialog.get_by_role("button", name="Close").click()
+        expect(dialog).to_be_hidden()
         expect(page.locator("#city")).to_have_count(0)
         cards.first.get_by_role("button", name="Mark as applied").click()
         expect(cards).to_have_count(6)
@@ -202,7 +208,14 @@ def test_dashboard_facets_follow_scope_and_feed_refresh(dashboard, tmp_path, mon
         expect(cards.first).to_contain_text("Beacon vacancy")
         first = cards.first
         first.get_by_role("button", name="Job description").click()
-        expect(first.locator(".jd")).to_be_visible()
+        dialog = page.get_by_role("dialog", name="Beacon vacancy")
+        expect(dialog).to_be_visible()
+        expect(dialog.get_by_label("Job description")).to_have_text("Review business requirements.")
+        expect(dialog.get_by_role("link", name="Open employer page")).to_have_attribute(
+            "href", "https://careers.example.test/jobs/Beacon"
+        )
+        page.keyboard.press("Escape")
+        expect(dialog).to_be_hidden()
         expect(first.get_by_role("link", name="Apply on company site")).to_have_attribute(
             "href", "https://careers.example.test/jobs/Beacon"
         )
