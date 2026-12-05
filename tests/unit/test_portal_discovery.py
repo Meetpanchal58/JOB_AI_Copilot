@@ -195,7 +195,48 @@ def test_discovers_workday_and_verifies_listing_with_matching_detail():
 @pytest.mark.parametrize("url, expected", [
     ("https://jj.wd5.myworkdayjobs.com/JJ", "https://jj.wd5.myworkdayjobs.com/wday/cxs/jj/JJ/jobs"),
     ("https://wd1.myworkdaysite.com/recruiting/acme/External", "https://wd1.myworkdaysite.com/wday/cxs/acme/External/jobs"),
-    ("https://jobs.smartrecruiters.com/Acme", "https://api.smartrecruiters.com/v1/companies/Acme/postings?country=in&limit=100&offset=0"),
+    ("https://jobs.smartrecruiters.com/Acme", "https://api.smartrecruiters.com/v1/companies/Acme/postings?limit=100&offset=0"),
 ])
 def test_native_board_routes(url, expected):
     assert discovery.board_api(url)[0] == expected
+
+
+def test_supplied_ashby_board_is_verified_without_search():
+    board = "https://jobs.ashbyhq.com/acme"
+    job = f"{board}/e1ce-123"
+    api = "https://api.ashbyhq.com/posting-api/job-board/acme"
+    pages = {
+        api: json.dumps({"jobs": [
+            {"title": "Data Analyst", "location": "Pune", "secondaryLocations": [{"location": "Mumbai"}],
+             "jobUrl": job, "descriptionPlain": "Analyze sales", "isListed": True},
+            {"title": "Unlisted", "jobUrl": f"{board}/xyz", "isListed": False},
+        ]}),
+        job: "<title>Data Analyst at Acme</title>",
+    }
+
+    def fetch(url):
+        return (200, pages[url], None) if url in pages else (404, "", None)
+
+    result = discovery.discover("Acme", career_url=board, fetch=fetch,
+                                search=lambda _: pytest.fail("official URL should avoid search"))
+    assert result.validation_status == "verified"
+    assert result.configuration["type"] == "ashby"
+    assert result.official_website is None
+    assert result.total_jobs_discovered == 1
+    assert result.supported_locations == ["Pune | Mumbai"]
+
+
+def test_health_apply_adds_verified_fallback_without_replacing_primary(monkeypatch, tmp_path):
+    registry = tmp_path / "registry.json"
+    cache = tmp_path / "cache.json"
+    status = tmp_path / "status.json"
+    original = {"name": "Acme", "type": "lever", "slug": "old", "career_url": CAREER, "target": True}
+    registry.write_text(json.dumps({"companies": [original]}))
+    status.write_text(json.dumps({"Acme": {"state": "failed", "career_url": ROOT + "new-careers"}}))
+    replacement = {"type": "greenhouse", "slug": "acme", "career_url": BOARD, "verified": True}
+    monkeypatch.setattr(discovery, "discover", lambda *a, **kw: discovery.DiscoveryResult(
+        "Acme", validation_status="verified", configuration=replacement))
+    args = ["--health", str(status), "--registry", str(registry), "--cache", str(cache), "--apply"]
+    discovery.main(args)
+    discovery.main(args)
+    assert json.loads(registry.read_text())["companies"] == [{**original, "fallbacks": [replacement]}]

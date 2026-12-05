@@ -1390,3 +1390,42 @@ def test_zwayam_detail_recovers_description_when_original_date_is_unavailable(mo
         collector.zwayam_detail(config, 123, "analyst", None)
     with pytest.raises(ValueError, match="does not match"):
         collector.zwayam_detail(config, 456, "analyst", None, require_date=False)
+
+
+def test_ashby_keeps_secondary_mumbai_location_and_ignores_unlisted_rows(monkeypatch):
+    url = "https://jobs.ashbyhq.com/acme/abc-123"
+    monkeypatch.setattr(collector, "get_json", lambda _: {"jobs": [
+        {"jobUrl": url, "title": "Analyst", "location": "Pune",
+         "secondaryLocations": [{"location": "Mumbai, India"}], "descriptionHtml": "<p>Collect data.</p>",
+         "publishedAt": "2026-12-04T02:00:00Z"},
+        {"isListed": False},
+    ]})
+    [role] = list(collector.ashby({"slug": "acme"}))
+    assert collector.location_ok(role["location"])
+    assert role["reqId"] == "abc-123"
+    assert role["postedDate"] == "2026-12-04"
+    assert role["detail"]()["descriptionText"] == "Collect data."
+
+
+def test_greenhouse_date_ignores_last_modified_timestamp(monkeypatch):
+    row = {"id": 42, "updated_at": "2026-12-04T03:00:00Z"}
+    monkeypatch.setattr(collector, "get_json", lambda _: {"jobs": [row], "meta": {"total": 1}})
+    [role] = list(collector.greenhouse({"slug": "acme"}))
+    assert role["postedDate"] is None
+    row["first_published"] = "2026-11-27T03:00:00Z"
+    [role] = list(collector.greenhouse({"slug": "acme"}))
+    assert role["postedDate"] == "2026-11-27"
+
+
+def test_smartrecruiters_paginates_without_request_country_filter(monkeypatch):
+    urls = []
+    def read(url):
+        urls.append(url)
+        offset = len(urls) - 1
+        return {"content": [{"id": str(offset), "location": {"city": "Mumbai"}}], "totalFound": 2}
+
+    monkeypatch.setattr(collector, "get_json", read)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    assert [r["reqId"] for r in collector.smartrecruiters({"slug": "acme"})] == ["0", "1"]
+    assert "country=" not in urls[0]
+    assert urls[1].endswith("&offset=1")

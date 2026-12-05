@@ -177,3 +177,26 @@ def test_jobo_workday_rejects_conflicting_primary_location(monkeypatch, tmp_path
     assert accepted["reqId"] == "101"
     assert accepted["liveStatusUnverified"] is True
     assert statuses["General Mills"]["apify_fallback"]["provider"] == "jobo"
+
+
+def test_charge_budget_stops_saturated_batch_splits_without_caching(monkeypatch, tmp_path):
+    from decimal import Decimal
+
+    monkeypatch.setenv("APIFY_TOKEN", "test-token")
+    monkeypatch.setattr(apify_workday, "MAX_REFRESH_CHARGE_USD", Decimal("0.02"))
+    monkeypatch.setattr(apify_workday, "ITEM_LIMIT", 1)
+    calls = []
+
+    def fetch(aliases, days, timeout):
+        calls.append(aliases)
+        return [{"source": "workday"}]
+
+    monkeypatch.setattr(apify_workday, "fetch", fetch)
+    companies = [{"name": "One"}, {"name": "Two"}]
+    status = {"One": {}, "Two": {}}
+    cache = tmp_path / "apify.json"
+    apify_workday.supplement(companies, dt.date.today().isoformat(), status,
+                             {"One": [], "Two": []}, cache, lambda: 30)
+    assert calls == [["One", "Two"]]
+    assert all(source["apify_fallback"]["error"] == "charge_budget" for source in status.values())
+    assert not cache.exists()

@@ -18,7 +18,8 @@ from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 from urllib.request import Request, build_opener
 from xml.etree import ElementTree
 
-from .portal_probe import CONFIG, NoRedirect, PROBE_AGENT, extract_postings, probe, read_robots, sitemap_links
+from . import public_boards
+from .portal_probe import CONFIG, NoRedirect, PROBE_AGENT, extract_postings, probe, read_robots, retired_names, sitemap_links
 
 QUERIES = (
     "official careers", "current job openings India", "careers search jobs", "recruitment portal",
@@ -26,6 +27,7 @@ QUERIES = (
 )
 ATS = {
     "workday": r"myworkday(?:jobs|site)\.com|/wday/cxs/",
+    "ashby": r"ashbyhq\.com",
     "greenhouse": r"greenhouse\.io",
     "lever": r"(?:jobs|api)(?:\.eu)?\.lever\.co",
     "oracle": r"oraclecloud\.com|recruitingCEJob",
@@ -239,13 +241,20 @@ def board_api(url):
     if domain in {"boards.greenhouse.io", "job-boards.greenhouse.io"} and (
         len(path) == 1 or path == ["embed", "job_board"] or (len(path) == 3 and path[1] == "jobs" and path[2].isdigit())
     ):
-        return f"https://boards-api.greenhouse.io/v1/boards/{quote(slug)}/jobs?content=true", {"type": "greenhouse", "slug": slug}
+        config = {"type": "greenhouse", "slug": slug}
+        return public_boards.endpoint(config["type"], config), config
     if domain in {"jobs.lever.co", "jobs.eu.lever.co"}:
         api = "api.eu.lever.co" if domain == "jobs.eu.lever.co" else "api.lever.co"
-        return f"https://{api}/v0/postings/{quote(slug)}?mode=json", {"type": "lever", "slug": slug, "api_host": api}
-    if domain == "jobs.smartrecruiters.com":
-        base = f"https://api.smartrecruiters.com/v1/companies/{quote(slug)}/postings"
-        return base + "?country=in&limit=100&offset=0", {"type": "smartrecruiters", "slug": slug}
+        config = {"type": "lever", "slug": slug, "api_host": api}
+        return public_boards.endpoint(config["type"], config), config
+    if domain == "jobs.ashbyhq.com" and (len(path) == 1 or (
+        len(path) == 2 and re.fullmatch(r"[a-z0-9-]+", path[1], re.I)
+    )):
+        config = {"type": "ashby", "slug": slug}
+        return public_boards.endpoint(config["type"], config), config
+    if domain in {"jobs.smartrecruiters.com", "careers.smartrecruiters.com"}:
+        config = {"type": "smartrecruiters", "slug": slug}
+        return public_boards.endpoint(config["type"], config), config
     workday = re.fullmatch(r"([a-z0-9-]+)\.wd[0-9]+\.myworkdayjobs\.com", domain)
     workday_site = re.fullmatch(r"(?:[a-z0-9-]+\.)?wd[0-9]+\.myworkdaysite\.com", domain)
     clean_path = path[1:] if len(path) > 1 and re.fullmatch(r"[a-z]{2}-[A-Za-z]{2}", path[0]) else path
@@ -342,7 +351,7 @@ def verify_native_sample(result, endpoint, config, fetch):
             return row["title"], detail.get("location") or row.get("locationsText"), rid, detail.get("jobDescription"), base + path
     elif kind == "smartrecruiters":
         data = read(endpoint)
-        rows, total = data["content"], data["totalFound"]
+        rows, total = public_boards.rows(kind, data)
         base = endpoint.split("?", 1)[0]
 
         def fields(row):
@@ -411,19 +420,18 @@ def verify_board(result, url, fetch):
     if status != 200:
         raise ValueError(f"Listing API HTTP {status}")
     data = json.loads(body)
-    if config["type"] == "greenhouse":
-        rows = data["jobs"]
-        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-            raise ValueError("Greenhouse API did not return a jobs list")
-        jobs = [(r.get("title"), (r.get("location") or {}).get("name"), r.get("id"), r.get("content"), r.get("absolute_url")) for r in rows]
-        total = (data.get("meta") or {}).get("total")
-        if total is not None and total != len(rows):
-            raise ValueError("Listing API total differs from returned count")
+    kind = config["type"]
+    rows, _ = public_boards.rows(kind, data)
+    if kind == "greenhouse":
+        jobs = [(r.get("title"), (r.get("location") or {}).get("name"), r.get("id"),
+                 r.get("content"), r.get("absolute_url")) for r in rows]
+    elif kind == "ashby":
+        jobs = [(r.get("title"), public_boards.ashby_location(r),
+                 urlsplit(r.get("jobUrl") or "").path.rstrip("/").rsplit("/", 1)[-1],
+                 r.get("descriptionPlain") or r.get("descriptionHtml"), r.get("jobUrl")) for r in rows]
     else:
-        if not isinstance(data, list) or any(not isinstance(row, dict) for row in data):
-            raise ValueError("Lever API did not return a postings list")
         jobs = [(r.get("text"), (r.get("categories") or {}).get("location"), r.get("id"),
-                 r.get("descriptionPlain") or r.get("description"), r.get("hostedUrl")) for r in data]
+                 r.get("descriptionPlain") or r.get("description"), r.get("hostedUrl")) for r in rows]
     result.job_listing_url = url
     result.public_api_endpoint = endpoint
     result.extraction_method = "ats_api"
@@ -454,7 +462,7 @@ def verify_board(result, url, fetch):
     raise ValueError("Representative application page or required job fields could not be verified")
 
 
-def discover(company, *, website=None, search=brave_search, fetch=None, browser=None, rank=None):
+def discover(company, *, website=None, career_url=None, search=brave_search, fetch=None, browser=None, rank=None):
     """Return evidence and a safe registry proposal for one company.
 
     Search returns mappings with URL and title. The optional ranker chooses an
@@ -464,7 +472,8 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
     fetch = fetch or PortalHTTP()
     hits = []
     errors = []
-    for suffix in QUERIES:
+    reviewed_career = candidate_url(career_url) if career_url else None
+    for suffix in (() if reviewed_career else QUERIES):
         try:
             hits.extend(search(f"{company} {suffix}"))
         except (HTTPError, OSError, ValueError) as error:
@@ -472,7 +481,13 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
             if isinstance(error, ValueError) or isinstance(error, HTTPError) and error.code in (401, 403, 429):
                 break
 
-    if website:
+    if reviewed_career and not website:
+        root = reviewed_career
+        domain = host(root).removeprefix("www.")
+        result.careers_landing_url = root
+        result.confidence_score = 65
+        result.verification_evidence.append({"kind": "registry_career_url", "url": root})
+    elif website:
         root = candidate_url(website)
         if not root or detect_ats(root) != "custom":
             result.failure_reason = "Provide a reviewed corporate website"
@@ -501,8 +516,14 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
         result.confidence_score = 45
         result.verification_evidence.append({"kind": "search_corroboration", "url": root, "hits": votes})
 
-    result.official_website = root
+    result.official_website = root if website or not reviewed_career else None
     queue = [(root, None)]
+    if reviewed_career:
+        result.careers_landing_url = reviewed_career
+        provider = detect_ats(reviewed_career)
+        if provider != "custom":
+            result.ats_provider = provider
+        queue.insert(0, (reviewed_career, reviewed_career))
     queue.extend((hit["url"], None) for hit in hits if candidate_url(hit.get("url", ""))
                  and on_domain(hit["url"], domain) and CAREERS.search(urlsplit(hit["url"]).path))
     if isinstance(fetch, PortalHTTP):
@@ -513,10 +534,20 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
     queue.append((urljoin(root, "/sitemap.xml"), None))
     visited = set()
     blocked = []
+    inventory_blocks = []
     browser_attempts = 0
 
+    def record_block(url, reason):
+        message = f"{host(url)}: {reason}"
+        blocked.append(message)
+        path = urlsplit(url).path
+        if (url in {root, reviewed_career, result.careers_landing_url} or board_api(url)
+                or (CAREERS.search(path) and not path.endswith(".xml"))):
+            inventory_blocks.append(message)
+
     def enqueue(url, origin):
-        if candidate_url(url) and (on_domain(url, domain) or detect_ats(url) != "custom") and url not in visited:
+        if (candidate_url(url) and (on_domain(url, domain) or detect_ats(url) != "custom") and url not in visited
+                and not re.search(r"/(?:news|newsletters|press-releases|blog)/", urlsplit(url).path, re.I)):
             queue.insert(0, (url, origin))
 
     while queue and len(visited) < 24:
@@ -542,7 +573,7 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
             if not 200 <= status < 300:
                 continue
             if CHALLENGE.search(body):
-                blocked.append(f"{host(url)}: access challenge")
+                record_block(url, "access challenge")
                 continue
             if urlsplit(url).path.endswith(".xml"):
                 kind, links = sitemap_links(body)
@@ -559,6 +590,9 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
             if on_domain(url, domain) and CAREERS.search(urlsplit(url).path) and not result.careers_landing_url:
                 result.careers_landing_url = url
             html = PortalHTML(body, url)
+            provider = detect_ats(url, body)
+            if result.ats_provider is None and provider != "custom":
+                result.ats_provider = provider
             postings = extract_postings(html.blocks)
             links = html.links
             method = "json_ld"
@@ -566,7 +600,7 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
                 browser_attempts += 1
                 rendered = browser(url)
                 if rendered.get("state") in ("blocked", "restricted"):
-                    blocked.append(f"{host(url)}: browser access restricted")
+                    record_block(url, "browser access restricted")
                     continue
                 if rendered.get("state") == "redirect_review":
                     enqueue(urljoin(url, rendered["url"]), origin or url)
@@ -607,12 +641,12 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
                 if CAREERS.search(urlsplit(link).path + " " + label) or board_api(link):
                     enqueue(link, origin or url)
         except Restricted as error:
-            blocked.append(f"{host(url)}: {error}")
+            record_block(url, error)
         except (OSError, ValueError, TypeError, KeyError, ElementTree.ParseError) as error:
             errors.append(f"{host(url)}: {error}")
 
     if result.validation_status in ("verified", "no_openings"):
-        if website is None:
+        if website is None and not reviewed_career:
             result.configuration = None
             result.validation_status = "partially_verified"
             result.failure_reason = "Confirm the inferred corporate website with --website before activation"
@@ -623,9 +657,9 @@ def discover(company, *, website=None, search=brave_search, fetch=None, browser=
     elif result.total_jobs_discovered:
         result.validation_status = "partially_verified"
         result.failure_reason = result.failure_reason or "Listings observed, but pagination or representative application proof is incomplete"
-    elif blocked:
+    elif inventory_blocks:
         result.validation_status = "blocked"
-        result.failure_reason = blocked[-1]
+        result.failure_reason = inventory_blocks[0]
     else:
         result.failure_reason = errors[-1] if errors else "No validated job listing endpoint found"
     result.verification_evidence.extend({"kind": "restriction", "reason": reason} for reason in dict.fromkeys(blocked))
@@ -753,12 +787,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--company")
+    group.add_argument("--company-list", type=Path, help="Probe reviewed URLs for names listed one per line")
     group.add_argument("--unconfigured", action="store_true")
     group.add_argument("--health", type=Path, help="Rediscover new and repeatedly failing sources from a collector status JSON")
     parser.add_argument("--website", help="Reviewed corporate website for a single company")
     parser.add_argument("--registry", type=Path, default=CONFIG)
     parser.add_argument("--cache", type=Path, default=Path(".cache/portal-discovery.json"))
-    parser.add_argument("--apply", action="store_true", help="Activate verified candidates for previously unconfigured companies")
+    parser.add_argument("--apply", action="store_true",
+                        help="Activate verified new sources and add verified alternatives for blocked/failed sources with --health")
     parser.add_argument("--wikidata", action="store_true", help="Use keyless Wikidata website discovery")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--no-browser", action="store_true")
@@ -769,17 +805,22 @@ def main(argv=None):
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
     snapshot = args.registry.read_bytes()
     entries = registry["companies"]
+    retired = retired_names(registry)
     cache = json.loads(args.cache.read_text(encoding="utf-8")) if args.cache.exists() else {}
     records = cache.setdefault("records", {})
     health = cache.setdefault("health", {})
     if args.company:
         companies = [next((entry for entry in entries if entry["name"].casefold() == args.company.casefold()),
                           {"name": args.company, "type": "none"})]
+    elif args.company_list:
+        names = {name.strip().casefold() for name in args.company_list.read_text(encoding="utf-8").splitlines() if name.strip()}
+        companies = [entry for entry in entries if entry["name"].casefold() in names
+                     and entry["name"].casefold() not in retired and entry.get("enabled", True)]
     else:
         statuses = json.loads(args.health.read_text(encoding="utf-8")) if args.health else {}
         companies = []
         for entry in entries:
-            if not entry.get("enabled", True):
+            if not entry.get("enabled", True) or entry["name"].casefold() in retired:
                 continue
             name = entry["name"]
             if entry["type"] == "none":
@@ -801,32 +842,45 @@ def main(argv=None):
     updated = False
     for entry in companies:
         website = args.website or entry.get("official_website")
-        key = json.dumps([entry["name"].casefold(), website, "wikidata" if args.wikidata else "brave"])
+        career_url = entry.get("supplied_career_url") or entry.get("career_url")
+        key = json.dumps([entry["name"].casefold(), website, career_url, "wikidata" if args.wikidata else "brave"])
         saved = records.get(key, {})
         now = time.time()
         if not args.force and now - saved.get("attempted_at", 0) < (86400 * 30 if saved.get("result", {}).get("validation_status") == "verified" and not args.health else 86400):
             result = saved["result"]
         else:
             browser = None if args.no_browser else lambda url: render_portal(url, args.cdp)
-            if args.wikidata and not website:
+            if args.wikidata and not website and not career_url:
                 outcome = discover_from_wikidata(entry["name"], browser=browser)
             else:
-                outcome = discover(entry["name"], website=website,
+                outcome = discover(entry["name"], website=website, career_url=career_url,
                                    search=(lambda _: []) if args.wikidata else brave_search,
                                    browser=browser, rank=choose_with_openai)
             result = asdict(outcome)
             records[key] = {"attempted_at": now, "result": result,
                             "last_known_good": result if result["configuration"] else saved.get("last_known_good")}
-        if (args.apply and entry.get("type") == "none"
-                and result["validation_status"] == "verified" and result["configuration"]):
-            if entry not in entries:
-                entries.append(entry)
-            for field in ("slug", "site", "tenant", "api_host", "feed_url", "location_facet",
-                          "country_facet", "search_terms", "detail_location"):
-                entry.pop(field, None)
-            entry.update(result["configuration"], official_website=result["official_website"])
-            entry.pop("reason", None)
-            updated = True
+        proposal = result["configuration"]
+        if (args.apply and result["validation_status"] == "verified" and proposal
+                and proposal.get("verified") is True and proposal.get("type") in public_boards.HOSTS
+                and entry.get("enabled", True) and entry["name"].casefold() not in retired):
+            if entry.get("type") == "none":
+                if entry not in entries:
+                    entries.append(entry)
+                for field in ("slug", "site", "tenant", "api_host", "feed_url", "location_facet",
+                              "country_facet", "search_terms", "detail_location"):
+                    entry.pop(field, None)
+                entry.update(proposal)
+                if result["official_website"]:
+                    entry["official_website"] = result["official_website"]
+                entry.pop("reason", None)
+                updated = True
+            elif args.health and statuses.get(entry["name"], {}).get("state") in {"blocked", "failed"}:
+                endpoint = public_boards.endpoint(proposal["type"], proposal)
+                existing = [entry, *entry.get("fallbacks", [])]
+                if not any(item.get("slug") and item.get("type") in public_boards.HOSTS
+                           and public_boards.endpoint(item["type"], item) == endpoint for item in existing):
+                    entry.setdefault("fallbacks", []).append(proposal)
+                    updated = True
         outputs.append(result)
         atomic_json(args.cache, cache)
     if args.health and not outputs:
