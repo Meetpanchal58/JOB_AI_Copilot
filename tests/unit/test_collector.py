@@ -110,11 +110,7 @@ def test_oracle_reuses_requisition_details_across_city_results(monkeypatch):
     assert requested_ids == [42]
 
 
-def test_data_engineering_and_mumbai_filters():
-    for title in ("Data Engineer", "ML Engineer", "AI Engineer", "Generative AI Developer", "Business Intelligence Engineer"):
-        assert collector.title_ok(title), title
-    for title in ("HR Analyst", "Recruitment Analyst", "Software Engineer", "Data Entry Analyst"):
-        assert not collector.title_ok(title), title
+def test_mumbai_filters():
     for location in ("Navi Mumbai", "Thane", "IN-Mumbai", "Pune | Mumbai"):
         assert collector.location_ok(location)
     for location in ("Pune", "Remote - India", "Gurugram", "Elsewhere | {'city': 'Mumbai'}"):
@@ -565,3 +561,22 @@ def test_cli_selects_every_company_argument(monkeypatch):
     collector.main(["--company", "First", "--company", "Second", "--workers", "4"])
     assert captured[0][1] == ["First", "Second"]
     assert captured[0][3] == 4
+
+
+def test_workday_fallback_runs_after_primary_redirect_is_refused(monkeypatch, tmp_path):
+    from collector import apify_workday
+
+    source = {"name": "Employer", "type": "workday", "host": "employer.wd5.myworkdayjobs.com",
+              "tenant": "employer", "site": "Careers"}
+    _quick_config(tmp_path, monkeypatch, [source], {"workday": collector.workday})
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (303, ""))
+    fallback = []
+
+    def supplement(companies, cutoff, statuses, roles, cache, remaining, **kwargs):
+        fallback.extend(c["name"] for c in companies)
+
+    monkeypatch.setattr(apify_workday, "supplement", supplement)
+    status = collector.collect(7)
+    assert status["Employer"]["state"] == "failed"
+    assert "HTTP 303" in status["Employer"]["error"]
+    assert fallback == ["Employer"]

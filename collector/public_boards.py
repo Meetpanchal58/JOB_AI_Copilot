@@ -58,12 +58,6 @@ def ashby_location(row):
     locations = [row.get("location")]
     locations.extend(location.get("location") for location in row.get("secondaryLocations") or ()
                      if isinstance(location, dict))
-    if row.get("isRemote") or row.get("workplaceType") == "Remote":
-        countries = [(row.get("address") or {}).get("postalAddress") or {}]
-        countries.extend((item.get("address") or {}).get("postalAddress") or {}
-                         for item in row.get("secondaryLocations") or () if isinstance(item, dict))
-        if any(str(item.get("addressCountry", "")).casefold() in {"india", "in"} for item in countries):
-            locations.append("Remote India")
     return " | ".join(dict.fromkeys(location for location in locations if isinstance(location, str) and location))
 
 
