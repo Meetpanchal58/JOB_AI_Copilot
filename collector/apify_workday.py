@@ -3,11 +3,13 @@ import datetime as dt
 import json
 import os
 import re
+import sys
 import tempfile
 import time
 import urllib.parse
 import urllib.request
 
+from decimal import Decimal
 from pathlib import Path
 
 try:
@@ -23,6 +25,8 @@ FANTASTIC_ITEM_LIMIT = 200
 FANTASTIC_CHARGE_CAP = "0.06"
 JOBO_ACTOR_URL = "https://api.apify.com/v2/acts/jobo.world~ats-jobs-api/run-sync-get-dataset-items"
 JOBO_ITEM_LIMIT = 10
+JOBO_CHARGE_CAPS = {"smartrecruiters": "0.045", "workday": "0.21"}
+MAX_REFRESH_CHARGE_USD = Decimal("0.50")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -58,7 +62,8 @@ def fetch_fantastic(companies, timeout):
 
 
 def fetch_jobo(domains, days, timeout, *, source="smartrecruiters"):
-    limit, charge = (50, "0.21") if source == "workday" else (JOBO_ITEM_LIMIT, "0.045")
+    limit = 50 if source == "workday" else JOBO_ITEM_LIMIT
+    charge = JOBO_CHARGE_CAPS[source]
     payload = {"companies_include": domains, "sources": [source],
                "locations": ["Mumbai", "Navi Mumbai", "Thane"],
                "posted_after": f"{days} days ago", "page_size": limit}
@@ -156,6 +161,17 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining, *, ver
             add_rows(company, entry, cutoff, statuses, roles, cached=True, verify_jobo=verify_jobo)
 
     earliest = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    reserved = Decimal(0)
+    calls = 0
+
+    def reserve(charge_cap):
+        nonlocal reserved, calls
+        amount = Decimal(charge_cap)
+        if reserved + amount > MAX_REFRESH_CHARGE_USD:
+            return False
+        reserved += amount
+        calls += 1
+        return True
 
     def publish(batch, rows, *, truncated=False, error=None):
         complete = not truncated and error is None
@@ -181,9 +197,12 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining, *, ver
         if budget < 2:
             publish(batch, parent_rows or [], truncated=parent_rows is not None, error="deadline")
             return
+        fantastic = batch[0].get("apify_fantastic")
+        if not reserve(FANTASTIC_CHARGE_CAP if fantastic else CHARGE_CAP):
+            publish(batch, parent_rows or [], truncated=parent_rows is not None, error="charge_budget")
+            return
         try:
             aliases = list(dict.fromkeys(map(company_alias, batch)))
-            fantastic = batch[0].get("apify_fantastic")
             rows = fetch_fantastic(aliases, budget) if fantastic else fetch(aliases, days, budget)
         except Exception as error:
             # Exception messages can contain private provider request/response data.
@@ -207,6 +226,9 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining, *, ver
         if budget < 2:
             publish(jobo, [], error="deadline")
             continue
+        if not reserve(JOBO_CHARGE_CAPS[source]):
+            publish(jobo, [], error="charge_budget")
+            continue
         domains = list(dict.fromkeys(c["apify_jobo_domain"] for c in jobo))
         try:
             if source == "workday":
@@ -223,6 +245,8 @@ def supplement(companies, cutoff, statuses, roles, cache_path, remaining, *, ver
                  and bool(company.get("apify_fantastic")) == fantastic]
         for start in range(0, len(group), BATCH_SIZE):
             run(group[start:start + BATCH_SIZE])
+    print(f"Apify fallback: {calls} provider calls, USD {reserved} reserved at request caps, "
+          f"{len(companies) - len(pending)} cached company results", file=sys.stderr)
 
 
 def workday_path(url):

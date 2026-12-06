@@ -46,9 +46,11 @@ from statistics import median
 from xml.etree import ElementTree
 
 try:
+    from . import public_boards
     from .locations import clean_location, location_ok
     from .portal_probe import NoRedirect, extract_postings, parse_robots, read_robots, sitemap_links
 except ImportError:  # Direct script invocation
+    import public_boards
     from locations import clean_location, location_ok
     from portal_probe import NoRedirect, extract_postings, parse_robots, read_robots, sitemap_links
 
@@ -86,14 +88,6 @@ def is_peoplestrong_host(host):
     return bool(host and host.endswith(".peoplestrong.com"))
 
 CITY_TERMS = ["Mumbai"]
-TITLE_OK = re.compile(r"analy|data scien|decision scien|applied (ai|scien)|machine learning|\bml\b|"
-                      r"\bai\b|gen ?ai|\bllm|insight|experiment|causal|forecast|pricing|revenue|growth|"
-                      r"marketing science|measurement|attribution|\bcrm\b|personali[sz]|recommend|"
-                      r"product analy|strategy|data|statistic|quant|modell?ing|business intelligence|\bbi\b", re.I)
-TITLE_BAD = re.compile(r"\bintern\b|internship|trainee|apprentice|director|vice president|\bvp\b|\bsvp\b|"
-                       r"\bavp\b|managing director|\bmd\b|\bhead\b|chief|engineer|developer|devops|\bsre\b|"
-                       r"architect|administrator|technician|legal|counsel|nurse", re.I)
-DATA_ONLY_BAD = re.compile(r"data (entry|center|centre)|database admin", re.I)
 SEARCH_TERMS = ["analytics", "data scientist", "data", "insights", "machine learning", "pricing", "analyst", "AI engineer", "data engineer", "generative AI"]
 
 
@@ -594,18 +588,6 @@ def jsonld_posting(page, *, strict=True):
 
 
 
-TECH_ENGINEERING = re.compile(r"\b(?:data|analytics|machine learning|ml|ai|gen\s*ai|generative ai|llm|business intelligence|mlops|etl)\s+(?:\w+\s+){0,2}(?:engineer\w*|developer\w*)\b|\b(?:engineer|developer)\w*\s*[-,:/]\s*(?:data|analytics|machine learning|ml|ai|genai|llm)\b", re.I)
-UNRELATED_TITLE = re.compile(r"\b(?:hr|human resources|recruitment|recruiting|talent acquisition|payroll|accounts payable|accounts receivable|customer service|help desk|desktop support|sales representative|legal|compliance officer)\b", re.I)
-
-def title_ok(title):
-    title = title or ""
-    if UNRELATED_TITLE.search(title) or DATA_ONLY_BAD.search(title):
-        return False
-    # Only strip engineering exclusions for explicitly data/AI engineering titles.
-    check = re.sub(r"\b(?:engineer\w*|developer\w*|devops)\b", "", title, flags=re.I) if TECH_ENGINEERING.search(title) else title
-    return bool(title) and not TITLE_BAD.search(check) and bool(TITLE_OK.search(title) or TECH_ENGINEERING.search(title))
-
-
 def today():
     return dt.date.today().isoformat()
 
@@ -651,6 +633,8 @@ def workday(c):
     for facets, term, max_pages in queries:
         query_paths = set()
         expected_total = None
+        previous_hint = None
+        dates_are_ordered = True
         for page in range(max_pages):
             body = {"appliedFacets": facets, "limit": 20, "offset": page * 20, "searchText": term}
             status, text = http(f"{base}/jobs", body)
@@ -696,15 +680,21 @@ def workday(c):
                 yield {"title": p.get("title", ""), "location": p.get("locationsText", ""),
                        "reqId": (p.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0],
                        "applyLink": public + path, "postedDate": None, "postedHint": hint,
-                       "detail": lambda path=path: workday_detail(base, path)}
+                       "needsDetailLocation": not p.get("locationsText") or bool(re.search(
+                           r"\b(?:multiple|\d+) locations?\b", p["locationsText"], re.I
+                       )), "detail": lambda path=path: workday_detail(base, path)}
             if page * 20 + len(posts) >= total:
                 if len(query_paths) != total:
                     raise ValueError(f"Workday count mismatch: {len(query_paths)} of {total}")
                 break
             if len(posts) < body["limit"]:
                 raise ValueError(f"Workday short page at offset {body['offset']}: {len(posts)} of {body['limit']}")
-            # Newest-first listing: once a page ends past the window, later pages are older still.
-            if not term and cutoff and hints and hints[-1] and hints[-1] < cutoff:
+            # Only use the advertised newest-first order while observed dates support it.
+            for hint in hints:
+                if hint is None or (previous_hint and hint > previous_hint):
+                    dates_are_ordered = False
+                previous_hint = hint
+            if not term and cutoff and dates_are_ordered and hints and hints[0] < cutoff:
                 break
             pause(PAUSE)
         else:
@@ -1065,11 +1055,14 @@ def smartrecruiters(c):
         return
     slug = c["slug"]
     offset = 0
+    expected_total = None
     seen = set()
     while True:
-        d = get_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?country=in&limit=100&offset={offset}")
-        page = d["content"]
-        total = d["totalFound"]
+        payload = get_json(public_boards.endpoint("smartrecruiters", c, offset=offset))
+        page, total = public_boards.rows("smartrecruiters", payload)
+        if offset and total != expected_total:
+            raise ValueError(f"SmartRecruiters inventory changed during pagination: {expected_total} to {total}")
+        expected_total = total
         if not page and offset < total:
             raise RuntimeError(f"pagination ended at {offset} of {total} postings")
         for p in page:
@@ -1103,49 +1096,85 @@ def smartrecruiters_detail(slug, pid):
 
 
 def lever(c):
-    slug = c["slug"]
-    api = c.get("api_host", "api.lever.co")  # api.eu.lever.co for EU-hosted boards
-    for p in get_json(f"https://{api}/v0/postings/{urllib.parse.quote(slug)}?mode=json"):
-        cats = p.get("categories", {})
+    rows, _ = public_boards.rows("lever", get_json(public_boards.endpoint("lever", c)))
+    for p in rows:
+        cats = p.get("categories") or {}
         loc = " | ".join([cats.get("location", "")] + (cats.get("allLocations") or []))
         if str(p.get("workplaceType", "")).lower() == "remote" and re.search(r"\bindia\b", loc, re.I):
             loc = "Remote India | " + loc
-        text = p.get("descriptionPlain", "") + "\n" + "\n".join(
-            f"{l.get('text', '')}\n{strip_html(l.get('content', ''))}" for l in p.get("lists", []))
+        text = (p.get("descriptionPlain") or strip_html(p.get("description"))) + "\n" + "\n".join(
+            f"{l.get('text', '')}\n{strip_html(l.get('content', ''))}" for l in p.get("lists") or ())
         posted = to_date(p.get("createdAt"))
         yield {"title": p.get("text", ""), "location": loc, "reqId": p["id"], "postedDate": posted,
-               "applyLink": p.get("hostedUrl"),
+               "applyLink": p.get("hostedUrl"), "detailInline": True,
                "detail": lambda text=text, posted=posted: {"postedDate": posted, "descriptionText": text, "open": True}}
 
 
 def greenhouse(c):
-    slug = c["slug"]
-    for p in get_json(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true").get("jobs", []):
-        text = strip_html(html.unescape(p.get("content", "")))
-        posted = to_date(p.get("first_published") or p.get("updated_at"))
+    rows, _ = public_boards.rows("greenhouse", get_json(public_boards.endpoint("greenhouse", c)))
+    for p in rows:
+        text = strip_html(html.unescape(p.get("content") or ""))
+        posted = to_date(p.get("first_published"))
         yield {"title": p.get("title", ""), "location": (p.get("location") or {}).get("name", ""), "reqId": p["id"],
-               "postedDate": posted, "applyLink": p.get("absolute_url"),
+               "postedDate": posted, "applyLink": p.get("absolute_url"), "detailInline": True,
                "detail": lambda text=text, posted=posted: {"postedDate": posted, "descriptionText": text, "open": True}}
 
 
+def ashby(c):
+    rows, _ = public_boards.rows("ashby", get_json(public_boards.endpoint("ashby", c)))
+    for row in rows:
+        url = row["jobUrl"]
+        if not public_boards.is_job_url("ashby", c["slug"], url):
+            raise ValueError("Ashby listing has an unrecognized canonical job URL")
+        job_id = urllib.parse.urlsplit(url).path.strip("/").rsplit("/", 1)[-1]
+        posted = to_date(row.get("publishedAt"))
+        description = row.get("descriptionPlain") or strip_html(row.get("descriptionHtml"))
+        yield {"title": row["title"], "location": public_boards.ashby_location(row), "reqId": job_id,
+               "postedDate": posted, "applyLink": url, "detailInline": True,
+               "detail": lambda description=description, posted=posted: {
+                   "postedDate": posted, "descriptionText": description, "open": True,
+               }}
+
+
 def amazon(c):
-    seen = set()
-    city, state = "Mumbai", "Maharashtra"
-    for term in c.get("search_terms", SEARCH_TERMS):
-        d = get_json("https://www.amazon.jobs/en/search.json?" + urllib.parse.urlencode(
-            {"base_query": term, "loc_query": f"{city}, {state}, IND", "city": city, "country": "IND",
-             "result_limit": 100, "sort": "recent"}))
-        for j in d.get("jobs", []):
-            if j["id_icims"] in seen:
-                continue
-            seen.add(j["id_icims"])
-            text = "\n".join(strip_html(j.get(k)) for k in ("description", "basic_qualifications", "preferred_qualifications"))
-            posted = to_date(j.get("posted_date"))
-            yield {"title": j.get("title", ""), "location": j.get("normalized_location") or j.get("location", ""),
-                   "reqId": j["id_icims"], "postedDate": posted,
-                   "applyLink": "https://www.amazon.jobs" + j.get("job_path", ""),
-                   "detail": lambda text=text, posted=posted: {"postedDate": posted, "descriptionText": text, "open": True}}
-        pause(PAUSE)
+    """Page the official metro inventories without title keywords."""
+    unique_jobs = set()
+    for city in ("Mumbai", "Navi Mumbai", "Thane"):
+        city_jobs = set()
+        total = None
+        offset = 0
+        while total is None or offset < total:
+            query = urllib.parse.urlencode({
+                "base_query": "", "loc_query": f"{city}, Maharashtra, IND", "city": city,
+                "country": "IND", "result_limit": 25, "offset": offset, "sort": "recent",
+            })
+            data = get_json("https://www.amazon.jobs/en/search.json?" + query)
+            rows, hits = data["jobs"], data["hits"]
+            if (not isinstance(rows, list) or type(hits) is not int or hits < offset + len(rows)
+                    or (total is not None and total != hits) or (not rows and offset < hits)):
+                raise ValueError(f"Amazon {city} inventory changed or ended early at offset {offset}")
+            total = hits
+            for row in rows:
+                req = row["id_icims"]
+                if req in city_jobs:
+                    raise ValueError(f"Amazon {city} pagination repeated posting {req}")
+                city_jobs.add(req)
+                if req in unique_jobs:
+                    continue
+                unique_jobs.add(req)
+                path = row["job_path"]
+                if not path.startswith("/") or path.startswith("//"):
+                    raise ValueError("Amazon returned an invalid job path")
+                description = "\n".join(strip_html(row.get(field)) for field in
+                                        ("description", "basic_qualifications", "preferred_qualifications")).strip()
+                posted = to_date(row.get("posted_date"))
+                yield {"title": row["title"], "location": row.get("normalized_location") or row.get("location", ""),
+                       "reqId": req, "postedDate": posted, "applyLink": "https://www.amazon.jobs" + path,
+                       "detailInline": True, "detail": lambda description=description, posted=posted: {
+                           "postedDate": posted, "descriptionText": description, "open": True,
+                       }}
+            offset += len(rows)
+            pause(PAUSE)
 
 
 SF_JOB_PATH = re.compile(r"/(?:(?:Nomura|PayU)/)?job/[^/]+/([0-9]+)(?:-[a-z]{2}_[A-Z]{2})?/?$")
@@ -1269,7 +1298,7 @@ def sf_public_rows(c, origin, opener):
             for item in root.findall("./channel/item"):
                 location = item.findtext("{http://base.google.com/ns/1.0}location", "")
                 title = item.findtext("title", "").removesuffix(f" ({location})")
-                if location_ok(location) and title_ok(title):
+                if title and location_ok(location):
                     yield item.findtext("link", ""), title, location, None
         else:
             if c.get("sitemap_city_pattern") and root.tag.rsplit("}", 1)[-1] != "urlset":
@@ -1285,7 +1314,7 @@ def sf_public_rows(c, origin, opener):
                 fields = re.fullmatch(city_pattern, slug, re.I)
                 if fields:
                     location, title = (part.replace("-", " ") for part in fields.groups())
-                    if location_ok(location) and title_ok(title):
+                    if title and location_ok(location):
                         yield href, title, location, None
         return
 
@@ -3077,7 +3106,7 @@ def sitemap_jsonld(c):
 
 
 ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "jio": jio, "workday": workday, "oracle": oracle, "eightfold": eightfold, "smartrecruiters": smartrecruiters,
-            "lever": lever, "greenhouse": greenhouse, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
+            "lever": lever, "greenhouse": greenhouse, "ashby": ashby, "amazon": amazon, "sf_rss": sf_rss, "radancy": radancy,
             "paradox": paradox, "icims": icims, "bofa": bofa, "phenom": phenom, "avature": avature, "jibe": jibe,
             "phonepe": phonepe, "bnp_paribas": bnp_paribas, "natwest": natwest,
             "citi_mumbai": citi_mumbai, "novartis": novartis, "equifax": equifax, "wtw": wtw, "atlassian": atlassian, "npci": npci, "servicenow": servicenow, "crisil": crisil, "hdfc_life": hdfc_life, "sitemap_jsonld": sitemap_jsonld, "structured_search": structured_search_board, "paginated_structured": paginated_structured_board, "employer_xml_feed": employer_xml_feed,
@@ -3088,8 +3117,7 @@ ADAPTERS = {"teamtailor": teamtailor, "beiersdorf": beiersdorf, "uber": uber, "j
             "google_careers": google_careers}
 
 # These adapters use a shared URL regardless of the company slug.
-SHARED_HOSTS = {"smartrecruiters": "api.smartrecruiters.com", "lever": "api.lever.co",
-                "greenhouse": "boards-api.greenhouse.io", "amazon": "www.amazon.jobs"}
+SHARED_HOSTS = {**public_boards.HOSTS, "amazon": "www.amazon.jobs"}
 
 # Source states written to the status file. Only "ok" counts as a successful collection.
 #   ok           listings returned and every request succeeded
@@ -3156,8 +3184,7 @@ def select_quick(companies, previous, now=None, stale_hours=None, blocked_streak
         if kind not in ADAPTERS or c.get("enabled", True) is False or not prev:
             selected.append(c)  # unconfigured/disabled entries only record their state; new sources run
             continue
-        host = (c.get("api_host") or SHARED_HOSTS.get(kind) or c.get("host") or kind).lower().rstrip(".")
-        paced = rate_group(host)[1] > 0
+        paced = rate_group(source_host(c))[1] > 0
         if paced and prev.get("state") == "blocked" and (prev.get("blocked_streak") or 0) >= blocked_streak:
             left.append(c)
             continue
@@ -3186,7 +3213,7 @@ def collect_company(c, cutoff, status, roles):
             # False as soon as any row lacks a usable listing date; the next run reads the full list daily instead.
             status["listing_dated"] = status.get("listing_dated", True) and bool(stub.pop("listingDated"))
         stub["location"] = clean_location(stub["location"])
-        if not location_ok(stub["location"]) and not c.get("detail_location"):
+        if not location_ok(stub["location"]) and not (c.get("detail_location") or stub.get("needsDetailLocation")):
             continue
         status["in_cities"] += 1
         # Collection is deliberately broader than recommendation. The profile matcher
@@ -3198,7 +3225,9 @@ def collect_company(c, cutoff, status, roles):
             continue
         if not listing_date_authoritative and stub.get("postedHint") and stub["postedHint"] < cutoff:
             continue  # the listing already shows the posting is older than the window
-        cached = known_detail(c["name"], stub["reqId"], c["type"], stub["applyLink"])
+        cached = None if c["type"] in {"ashby", "lever", "greenhouse"} else known_detail(
+            c["name"], stub["reqId"], c["type"], stub["applyLink"]
+        )
         if cached and c["type"] == "peoplestrong" and cached.get("postedDate") != listing_date:
             cached = None  # The detail must agree with the official posting date in this snapshot.
         try:
@@ -3269,7 +3298,12 @@ def collect_company(c, cutoff, status, roles):
 
 
 def source_host(c):
-    return (c.get("api_host") or SHARED_HOSTS.get(c["type"]) or c.get("host") or c["type"]).lower().rstrip(".")
+    kind = c["type"]
+    if kind == "smartrecruiters" and c.get("public_board"):
+        host = urllib.parse.urlsplit(c.get("career_url") or "").hostname
+        if host:
+            return host
+    return (c.get("api_host") or SHARED_HOSTS.get(kind) or c.get("host") or kind).lower().rstrip(".")
 
 
 def is_source_restriction(error):
@@ -3297,14 +3331,20 @@ def collect_with_fallback(c, cutoff, status, roles):
         status.update(trial)
         roles[first_role_index:] = retry_roles
         return
-    except (Blocked, RuntimeError) as primary:
-        if status["listed"] or not is_source_restriction(primary):
+    except CollectionDeadline:
+        raise
+    except (Blocked, OSError, ValueError, KeyError, RuntimeError) as primary:
+        if status["listed"]:
             raise
         attempts = []
-        for alternative in c.get("fallbacks", []):
+        alternatives = sorted(c.get("fallbacks", []), key=lambda route: (
+            route.get("type") not in public_boards.HOSTS, route.get("type") == "sitemap_jsonld"
+        ))
+        for alternative in alternatives:
             if alternative.get("verified") is not True or alternative.get("type") not in ADAPTERS:
                 continue
-            if source_host(alternative) == source_host(c) and not isinstance(primary, RobotsPathExcluded):
+            if (source_host(alternative) == source_host(c) and is_source_restriction(primary)
+                    and not isinstance(primary, RobotsPathExcluded)):
                 continue
             remaining()
             source = {**alternative, "name": c["name"], "target": c.get("target")}
@@ -3417,7 +3457,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
             status[name]["error"] = (f"skipped: full list read within the last {c['full_read_hours']} hours; "
                                      "last result kept")
         elif kind in ADAPTERS:
-            host = (c.get("api_host") or SHARED_HOSTS.get(kind) or c.get("host") or kind).lower().rstrip(".")
+            host = source_host(c)
             # Hosts in a paced rate group (all Workday tenants) share one lane, so waiting on that group
             # never occupies more than one worker and other career sites keep moving.
             group, interval = rate_group(host)
@@ -3428,17 +3468,15 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
     started = time.monotonic()
     limit = DEADLINE if deadline is None else deadline
 
-    def host_of(c):
-        return (c.get("api_host") or SHARED_HOSTS.get(c["type"]) or c.get("host") or c["type"]).lower().rstrip(".")
-
     def collect_host(group):
         blocked = {}
         for index, c in enumerate(group):
             name = c["name"]
             st = status[name]
             company_started = time.monotonic()
-            if host_of(c) in blocked:
-                st["error"] = f"skipped after host was {blocked[host_of(c)]}"
+            host = source_host(c)
+            if host in blocked:
+                st["error"] = f"skipped after host was {blocked[host]}"
             elif limit and company_started - started > limit:
                 st["error"] = f"skipped: run time budget of {limit:.0f}s reached"
             else:
@@ -3468,7 +3506,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                 except Blocked as e:
                     # A challenge on one Workday tenant says nothing about the next tenant's site, so only
                     # companies sharing the exact same host are skipped.
-                    blocked[host_of(c)] = st["error"] = f"blocked: {e}"
+                    blocked[host] = st["error"] = f"blocked: {e}"
                 except Exception as e:
                     st["error"] = f"blocked: {e}" if is_source_restriction(e) else f"{type(e).__name__}: {e}"
                 finally:
@@ -3487,6 +3525,7 @@ def collect(days, only=None, status_path=None, workers=1, deadline=None, previou
                     and c.get("enabled", True)
                     and (c.get("type") == "workday" or (mode == "full" and c.get("apify_jobo_domain")))
                     and (status[c["name"]].get("state") in {"blocked", "partial"}
+                         or (c["type"] == "workday" and status[c["name"]].get("state") == "failed")
                          or re.search(r"^skipped after host was blocked:|^CollectionDeadline:|\bHTTP 5\d\d\b",
                                       status[c["name"]].get("error") or ""))]
         # The hosted full refresh has time after the native deadline for the independent index.
@@ -3558,7 +3597,10 @@ def published_job_detail(job, company):
     if host == "jobs.smartrecruiters.com" and company.get("slug"):
         if url.path.lstrip("/").split("/", 1)[0].casefold() == company["slug"].casefold():
             return smartrecruiters_public_detail(link)
-    if host not in permitted:
+    if host not in permitted and not any(
+        config.get("slug") and public_boards.is_job_url(config.get("type"), config["slug"], link)
+        for config in alternatives
+    ):
         return {}
     source = job.get("source")
     if source == "sf_rss" and SF_JOB_PATH.fullmatch(url.path):
@@ -3596,6 +3638,7 @@ def audit_published_jobs(saved, current, companies, *, budget=75, limit=32):
         elif not detail_is_fresh(row, now, 48):
             stale.append(row)
     lanes = {}
+    now_wall = time.time()
     for candidates, quota in ((pending, limit * 3 // 4), (stale, limit - limit * 3 // 4)):
         counts = {}
         selected = 0
@@ -3603,7 +3646,7 @@ def audit_published_jobs(saved, current, companies, *, budget=75, limit=32):
             if selected >= quota:
                 break
             host = urllib.parse.urlsplit(row["applyLink"]).hostname
-            if not host or counts.get(host, 0) >= 3:
+            if not host or counts.get(host, 0) >= 3 or RATE_STATE.get(host, {}).get("until", 0) > now_wall:
                 continue
             group, interval = rate_group(host)
             lanes.setdefault(group if interval else host, []).append(row)

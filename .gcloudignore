@@ -47,6 +47,7 @@
 !collector/locations.py
 !collector/portal_probe.py
 !collector/portal_discovery.py
+!collector/public_boards.py
 !collector/requirements.txt
 !tools/
 !tools/build_feed_json.py

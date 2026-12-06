@@ -783,7 +783,6 @@ def test_description_first_keeps_role_without_title_keyword(monkeypatch):
                "postedDate": "2026-11-27", "applyLink": "https://example.com/jobs/123",
                "detail": lambda: {"descriptionText": "Build SQL dashboards and pricing models."}}
     monkeypatch.setitem(collector.ADAPTERS, "test", adapter)
-    assert not collector.title_ok("Commercial Associate")
     roles = []
     collector.collect_company({"name": "Acme", "type": "test"},
                               "2026-11-20", {"listed": 0, "in_cities": 0, "kept": 0}, roles)
@@ -1390,3 +1389,84 @@ def test_zwayam_detail_recovers_description_when_original_date_is_unavailable(mo
         collector.zwayam_detail(config, 123, "analyst", None)
     with pytest.raises(ValueError, match="does not match"):
         collector.zwayam_detail(config, 456, "analyst", None, require_date=False)
+
+
+def test_ashby_keeps_secondary_mumbai_location_and_ignores_unlisted_rows(monkeypatch):
+    url = "https://jobs.ashbyhq.com/acme/abc-123"
+    monkeypatch.setattr(collector, "get_json", lambda _: {"jobs": [
+        {"jobUrl": url, "title": "Analyst", "location": "Pune",
+         "secondaryLocations": [{"location": "Mumbai, India"}], "descriptionHtml": "<p>Collect data.</p>",
+         "publishedAt": "2026-12-04T02:00:00Z"},
+        {"isListed": False},
+    ]})
+    [role] = list(collector.ashby({"slug": "acme"}))
+    assert collector.location_ok(role["location"])
+    assert role["reqId"] == "abc-123"
+    assert role["postedDate"] == "2026-12-04"
+    assert role["detail"]()["descriptionText"] == "Collect data."
+
+
+def test_greenhouse_date_ignores_last_modified_timestamp(monkeypatch):
+    row = {"id": 42, "updated_at": "2026-12-04T03:00:00Z"}
+    monkeypatch.setattr(collector, "get_json", lambda _: {"jobs": [row], "meta": {"total": 1}})
+    [role] = list(collector.greenhouse({"slug": "acme"}))
+    assert role["postedDate"] is None
+    row["first_published"] = "2026-11-27T03:00:00Z"
+    [role] = list(collector.greenhouse({"slug": "acme"}))
+    assert role["postedDate"] == "2026-11-27"
+
+
+def test_smartrecruiters_paginates_without_request_country_filter(monkeypatch):
+    urls = []
+    def read(url):
+        urls.append(url)
+        offset = len(urls) - 1
+        return {"content": [{"id": str(offset), "location": {"city": "Mumbai"}}], "totalFound": 2}
+
+    monkeypatch.setattr(collector, "get_json", read)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    assert [r["reqId"] for r in collector.smartrecruiters({"slug": "acme"})] == ["0", "1"]
+    assert "country=" not in urls[0]
+    assert urls[1].endswith("&offset=1")
+
+
+def test_successfactors_sitemap_keeps_role_without_title_keyword(monkeypatch):
+    job_url = "https://jobs.example.test/job/Mumbai-Commercial-Associate/123/"
+    page = f"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+       <url><loc>{job_url}</loc></url>
+    </urlset>"""
+    monkeypatch.setattr(collector, "http", lambda *args, **kwargs: (200, page))
+    [job] = list(collector.sf_rss({"public_route": "sitemap", "host": "jobs.example.test"}))
+    assert job["title"] == "Commercial Associate"
+    assert job["applyLink"] == job_url
+
+
+def test_employer_hosted_smartrecruiters_inventory_uses_employer_rate_lane():
+    employer_board = {"type": "smartrecruiters", "public_board": "hm",
+                      "career_url": "https://career.hm.com/in-en/search/"}
+    assert collector.source_host(employer_board) == "career.hm.com"
+    assert collector.source_host({"type": "smartrecruiters"}) == "api.smartrecruiters.com"
+
+
+def test_amazon_pages_metro_inventory_and_keeps_jobs_without_keywords(monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+
+    calls = []
+    rows = [{"id_icims": str(i), "job_path": f"/jobs/{i}", "title": "Commercial Associate",
+             "location": "Mumbai", "description": "Build SQL dashboards"} for i in (1, 2)]
+    pages = {("Mumbai", "0"): rows[:1], ("Mumbai", "1"): rows[1:],
+             ("Navi Mumbai", "0"): rows[:1], ("Thane", "0"): []}
+
+    def read(url):
+        query = parse_qs(urlsplit(url).query, keep_blank_values=True)
+        assert query["base_query"] == [""]
+        city, offset = query["city"][0], query["offset"][0]
+        calls.append((city, offset))
+        return {"jobs": pages[city, offset], "hits": {"Mumbai": 2, "Navi Mumbai": 1, "Thane": 0}[city]}
+
+    monkeypatch.setattr(collector, "get_json", read)
+    monkeypatch.setattr(collector, "PAUSE", 0)
+    jobs = list(collector.amazon({}))
+    assert [job["reqId"] for job in jobs] == ["1", "2"]
+    assert all("SQL" in job["detail"]()["descriptionText"] for job in jobs)
+    assert calls == list(pages)
