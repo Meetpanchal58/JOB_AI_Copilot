@@ -143,18 +143,22 @@ to use your installed Chrome.
 | `collector/ats_config.json` | The companies: which hiring system each one uses, its host, site id and cities. Edit this to add or drop companies. |
 | `collector/browser_check.js` | Opens each apply link in headless Chromium and reports dead or closed postings (for sites that block plain HTTP checks). |
 | `collector/workday_browser_search.js` | Searches Workday sites that answer the collector with a Cloudflare challenge, through a real browser. |
+| `collector/mcp_collector.py` | Alternate collector: Job Seek MCP (primary) + freehire.me (fallback) for the Mumbai-tagged companies in `data/company_scores.csv`. See [MCP job radar](#mcp-job-radar-artifact-page) below. |
 | `tools/build_feed_json.py` | Turns collector output into `web/data/jobs.json` and `meta.json` for the page. |
+| `tools/classify_jobs.py` | Classifies `mcp_collector.py` output into Data Analyst / Business Analyst / Data Scientist, drops the rest, scores each opening against the resume. |
+| `tools/build_artifact.py` | Builds `web/artifact/index.html` from `data/job_listings_data.csv`. |
 | `tools/evaluate_agent.py` | Evaluation of Auto Apply against the mock portals, per ATS. |
 | `backend/` | The local FastAPI app: workflow, browser automation, ATS adapters, tailoring, database. |
 | `migrations/`, `alembic.ini` | Database schema (Alembic). |
 | `web/index.html` | The feed page and resume-tailoring panel. |
+| `web/artifact/` | The standalone, public "Analytics Job Radar" page (template + built `index.html`) — see below. |
 | `web/assets/` | Auto Apply, tracker, profile and answer-memory panels for the page. |
 | `scripts/` | Setup scripts, `init_private.py`, and the mock-portal demo. |
 | `tests/` | Unit, security, integration and end-to-end tests, plus the mock ATS portals. |
 | `private/` | Created on first run, gitignored: your resume, profile, database, browser profile, generated PDFs. |
 | `web/config/base_resume.example.json` | Template for your base resume. |
 | `web/fonts/` | Carlito fonts used to build the tailored resume PDF ([SIL Open Font License](web/fonts/OFL.txt)). |
-| `data/` | Snapshot of the original tracker and the company scoring sheet. |
+| `data/` | Snapshot of the original tracker, the company scoring sheet, and the MCP collector's raw/classified job listings. |
 | `docs/` | Final company list, collector status by company, and the first manual check report. |
 
 ## Collector setup
@@ -194,6 +198,43 @@ produced by the collector; add them to `jobs.json` by hand if you want them. Set
 on roles that close.
 
 To run it on a schedule, add a cron job (or a GitHub Actions workflow) that runs the three commands above.
+
+## MCP job radar artifact page
+
+A second, independent pipeline builds a public, self-contained "Analytics Job Radar" page at
+`web/artifact/index.html`, instead of scraping each company's own careers portal directly:
+
+1. **`collector/mcp_collector.py`** reads the Mumbai-tagged rows of `data/company_scores.csv`
+   (any row whose `primary_city` or `cities` mentions Mumbai) and, for each company, asks
+   [Job Seek](https://jseek.co/mcp) (primary) whether it has matching Mumbai postings for that
+   company; if not, it falls back to [freehire.me](https://freehire.me/api/v1)'s keyless public
+   API (`GET /companies`, `GET /jobs/search?company_slug=...&cities=Mumbai`). Company-name
+   variants in parentheses/ampersands (e.g. `"Zomato & Blinkit (Eternal)"`) are expanded into
+   plain aliases before lookup. Postings are kept only if first seen/posted in the last 7 days
+   (`--days` adjustable in the script), and a posting already attributed to one company in the
+   run is never attached to a second one. Output: `data/job_listings_data_raw.csv` and a run log
+   at `data/job_listings_collector_run.log`.
+2. **`tools/classify_jobs.py`** reads that raw CSV, classifies each opening's title/description
+   into `Data Analyst`, `Business Analyst` or `Data Scientist` (or drops it as out of scope),
+   scores it against Meet's resume skills, and writes the final `data/job_listings_data.csv`.
+3. **`tools/build_artifact.py`** embeds that CSV as JSON into `web/artifact/template.html` and
+   writes `web/artifact/index.html` — a single, dependency-free file with multi-select filters
+   (company, role type, location, source), a minimum-match-score slider, search, sorting, a
+   JD viewer and browser-local application tracking. Being self-contained, it also works if
+   copied out and pasted into Claude/ChatGPT as a canvas, not only when hosted.
+
+Run all three from the repository root, in order (`pip install -r requirements-mcp-collector.txt`
+first; `classify_jobs.py` and `build_artifact.py` use only the standard library):
+
+```
+pip install -r requirements-mcp-collector.txt
+python collector/mcp_collector.py
+python tools/classify_jobs.py
+python tools/build_artifact.py
+```
+
+`.github/workflows/pages.yml` redeploys `web/artifact/` to GitHub Pages on every push that
+touches it; enable Pages once for the repo (Settings → Pages → Source: GitHub Actions).
 
 ## Hosting the page
 
